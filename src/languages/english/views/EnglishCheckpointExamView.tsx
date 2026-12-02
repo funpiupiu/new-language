@@ -228,7 +228,13 @@ export function EnglishCheckpointExamView() {
 
   return (
     <AppShell
-      breadcrumb={exam.id === 'en-checkpoint-2' ? 'Bài thi Tổng hợp #2' : 'Bài thi Tổng hợp #1'}
+      breadcrumb={
+        exam.id === 'en-checkpoint-3'
+          ? 'Bài thi Tổng hợp #3'
+          : exam.id === 'en-checkpoint-2'
+            ? 'Bài thi Tổng hợp #2'
+            : 'Bài thi Tổng hợp #1'
+      }
       topbarControls={<StudyToolbarControls audioOnly />}
     >
       <div className="mx-auto max-w-[840px] px-5 py-7 md:px-10 md:py-9 space-y-7">

@@ -15,6 +15,7 @@
     "corpora:verify": "node scripts/verify-english-corpora.mjs",
     "lexicon:build": "node scripts/build-english-lexicon.mjs",
     "readings:build": "node scripts/build-english-science-readings.mjs",
+    "readings:b1b2": "node scripts/build-english-science-b1b2.mjs",
     "phrasal:build": "node scripts/build-english-phrasal-verbs.mjs"
   },
   "dependencies": {

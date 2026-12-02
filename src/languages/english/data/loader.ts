@@ -66,6 +66,8 @@ let metaCache: LexiconMeta | null = null;
 let metaInFlight: Promise<LexiconMeta | null> | null = null;
 let scienceReadingsCache: EnglishGradedText[] | null = null;
 let scienceReadingsInFlight: Promise<EnglishGradedText[]> | null = null;
+let scienceB1B2Cache: EnglishGradedText[] | null = null;
+let scienceB1B2InFlight: Promise<EnglishGradedText[]> | null = null;
 let phrasalCache: PhrasalVerbDataset | null = null;
 let phrasalInFlight: Promise<PhrasalVerbDataset | null> | null = null;
 
@@ -284,6 +286,25 @@ export async function loadScienceReadingsA2B1(): Promise<EnglishGradedText[]> {
   return scienceReadingsInFlight;
 }
 
+export async function loadScienceReadingsB1B2(): Promise<EnglishGradedText[]> {
+  if (scienceB1B2Cache) return scienceB1B2Cache;
+  if (scienceB1B2InFlight) return scienceB1B2InFlight;
+
+  scienceB1B2InFlight = fetch(dataUrl('readings-science-b1b2.json'))
+    .then(async (res) => {
+      if (!res.ok) return [];
+      const items = (await res.json()) as EnglishGradedText[];
+      scienceB1B2Cache = items;
+      return items;
+    })
+    .catch(() => [])
+    .finally(() => {
+      scienceB1B2InFlight = null;
+    });
+
+  return scienceB1B2InFlight;
+}
+
 /**
  * Test helper to clear in-memory caches between test runs.
  */
@@ -295,6 +316,8 @@ export function resetLexiconLoaderCache(): void {
   metaInFlight = null;
   scienceReadingsCache = null;
   scienceReadingsInFlight = null;
+  scienceB1B2Cache = null;
+  scienceB1B2InFlight = null;
   phrasalCache = null;
   phrasalInFlight = null;
 }

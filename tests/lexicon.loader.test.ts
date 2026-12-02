@@ -15,6 +15,7 @@ import rawB1 from '../public/data/en/lexicon-b1.json';
 import rawB2 from '../public/data/en/lexicon-b2.json';
 import rawC1 from '../public/data/en/lexicon-c1.json';
 import rawScienceReadings from '../public/data/en/readings-science-a2b1.json';
+import rawScienceB1B2 from '../public/data/en/readings-science-b1b2.json';
 import rawPhrasalVerbs from '../public/data/en/phrasal-verbs.json';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
@@ -123,14 +124,17 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
     expect(getResolvedVocabById('en_lex_abandon')?.word).toBe('abandon');
   });
 
-  it('validates all 15 A2-B1 science readings, 8 English lessons, and 2 Checkpoint Exams with zero broken links', () => {
+  it('validates all 30 compiled A2-B2 science readings, 12 English lessons, and 3 Checkpoint Exams with zero broken links', () => {
     const allLexIds = new Set<string>();
     for (const level of CEFR_SHARD_LEVELS) {
       for (const entry of SHARDS[level]) allLexIds.add(entry.id);
     }
 
-    const sciReadings = rawScienceReadings as EnglishGradedText[];
-    expect(sciReadings.length).toBe(15);
+    const sciReadings = [
+      ...(rawScienceReadings as EnglishGradedText[]),
+      ...(rawScienceB1B2 as EnglishGradedText[]),
+    ];
+    expect(sciReadings.length).toBe(30);
     const readingIds = new Set<string>();
     for (const r of sciReadings) {
       expect(readingIds.has(r.id)).toBe(false);
@@ -150,7 +154,7 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
       }
     }
 
-    expect(ENGLISH_LESSONS.length).toBe(8);
+    expect(ENGLISH_LESSONS.length).toBe(12);
     const lessonIds = new Set<string>();
     for (const lesson of ENGLISH_LESSONS) {
       expect(lessonIds.has(lesson.id)).toBe(false);
@@ -164,7 +168,7 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
       }
     }
 
-    expect(ENGLISH_CHECKPOINT_EXAMS.length).toBe(2);
+    expect(ENGLISH_CHECKPOINT_EXAMS.length).toBe(3);
     for (const exam of ENGLISH_CHECKPOINT_EXAMS) {
       const qs = [...exam.listening.questions, ...exam.reading.questions, ...exam.useOfEnglish.questions];
       expect(qs.length).toBeGreaterThanOrEqual(10);

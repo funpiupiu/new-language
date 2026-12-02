@@ -5,7 +5,7 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
-import { loadScienceReadingsA2B1 } from '@langs/english/data/loader';
+import { loadScienceReadingsA2B1, loadScienceReadingsB1B2 } from '@langs/english/data/loader';
 import type { EnglishGradedText } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
@@ -27,8 +27,8 @@ export function EnglishGradedReader() {
 
   useEffect(() => {
     let active = true;
-    void loadScienceReadingsA2B1().then((items) => {
-      if (active && items.length > 0) setExtraScienceTexts(items);
+    void Promise.all([loadScienceReadingsA2B1(), loadScienceReadingsB1B2()]).then(([a2b1, b1b2]) => {
+      if (active) setExtraScienceTexts([...a2b1, ...b1b2]);
     });
     return () => {
       active = false;

@@ -559,7 +559,213 @@ export const ENGLISH_CHECKPOINT_EXAM_2: EnglishCheckpointExam = {
   },
 };
 
+export const ENGLISH_CHECKPOINT_EXAM_3: EnglishCheckpointExam = {
+  id: 'en-checkpoint-3',
+  code: 'CHECKPOINT EXAM #3 · CỔNG B2 (UNIT 09–12)',
+  titleVi: 'Bài Thi Cổng Lên Trình B2 · Đọc Luận & Tư Duy Hệ Thống',
+  titleEn: 'B2 Gate Synthesis: Passive Voice, Reduced Clauses & 90s Synthesis',
+  subtitleVi:
+    'Bài thi tổng hợp toàn bộ Cụm #3 (Unit 09–12) & 15 bài đọc Khoa học B1+–B2 — kiểm tra năng lực nghe tốc độ tự nhiên, đọc luận khoa học B2, câu bị động/rút gọn và trình bày 90 giây.',
+  coveredUnits: ['Unit 09', 'Unit 10', 'Unit 11', 'Unit 12'],
+  estimatedMinutes: 18,
+  passThresholdPercent: 80,
+  listening: {
+    contextVi:
+      'Nghe cuộc trao đổi giữa Dr. Lan và Minh về nhịp sinh học, thời gian bán thải của caffeine và cách tối ưu trí nhớ dài hạn bằng Active Recall.',
+    scriptLines: [
+      {
+        speaker: 'DR. LAN',
+        text: 'Many professionals drink espresso at four p.m. and assume it has no effect because they still fall asleep at eleven.',
+      },
+      {
+        speaker: 'MINH',
+        text: 'Yet caffeine has a half-life of roughly six hours, so half of that cup is still circulating in the bloodstream at ten p.m.',
+      },
+      {
+        speaker: 'DR. LAN',
+        text: 'Exactly. Consequently, restorative deep sleep is quietly reduced by up to twenty percent—whereas setting a cutoff eight hours before bed protects overnight memory consolidation.',
+      },
+      {
+        speaker: 'MINH',
+        text: 'And when you combine deep sleep with brief self-testing instead of passive re-reading, vocabulary retrieved under effort is encoded far more durably.',
+      },
+    ],
+    fullTranscript:
+      'DR. LAN: Many professionals drink espresso at four p.m. and assume it has no effect because they still fall asleep at eleven. MINH: Yet caffeine has a half-life of roughly six hours, so half of that cup is still circulating in the bloodstream at ten p.m. DR. LAN: Exactly. Consequently, restorative deep sleep is quietly reduced by up to twenty percent—whereas setting a cutoff eight hours before bed protects overnight memory consolidation. MINH: And when you combine deep sleep with brief self-testing instead of passive re-reading, vocabulary retrieved under effort is encoded far more durably.',
+    questions: [
+      {
+        id: 'ex3-l1',
+        unitId: 'en-b2-u9',
+        unitLabel: 'Unit 09 · Nghe hiểu Dược lý',
+        relatedVocabId: 'en_receptor',
+        promptVi: 'Theo Dr. Lan, ly espresso uống lúc 4 giờ chiều ảnh hưởng gì dù bạn vẫn ngủ lúc 11 giờ đêm?',
+        options: [
+          'Âm thầm cắt giảm tới 20% giấc ngủ sâu phục hồi',
+          'Giúp giấc ngủ sâu tăng thêm 20%',
+          'Làm mất hoàn toàn giấc mơ REM',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Dr. Lan nói rõ: "restorative deep sleep is quietly reduced by up to twenty percent".',
+      },
+      {
+        id: 'ex3-l2',
+        unitId: 'en-b2-u11',
+        unitLabel: 'Unit 11 · Khuyến nghị thực tế',
+        relatedVocabId: 'en_mitigate',
+        promptVi: 'Mốc ngừng uống caffeine được khuyến nghị trước giờ đi ngủ là bao lâu?',
+        options: ['Khoảng 8 tiếng trước khi ngủ', 'Khoảng 1 tiếng trước khi ngủ', 'Ngay trước khi lên giường'],
+        correctIndex: 0,
+        explanationVi: 'Dr. Lan khuyến nghị: "setting a cutoff eight hours before bed".',
+      },
+      {
+        id: 'ex3-l3',
+        unitId: 'en-b2-u12',
+        unitLabel: 'Unit 12 · Khoa học Trí nhớ',
+        relatedVocabId: 'en_encode',
+        promptVi: 'Theo Minh, kết hợp giấc ngủ sâu với phương pháp nào giúp mã hóa từ vựng bền vững hơn hẳn?',
+        options: [
+          'Tự kiểm tra ngắn (self-testing / truy xuất chủ động) thay vì đọc lại thụ động',
+          'Tô màu ghi chú 5 lần trước khi ngủ',
+          'Học liên tục không cần ngủ',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Minh nhấn mạnh: "brief self-testing instead of passive re-reading".',
+      },
+    ],
+  },
+  reading: {
+    titleEn: 'How Early-Warning Networks Outrace Destructive Earthquake Waves',
+    titleVi: 'Hệ thống cảnh báo sớm chạy đua với sóng động đất bằng cách nào',
+    paragraphs: [
+      'Where tectonic plates lock along a fault line, accumulated stress bends solid rock until it snaps violently. That rupture releases two primary seismic waves: fast P-waves race outward first with a brief jolt, whereas slower side-to-side S-waves follow seconds later and cause most structural damage.',
+      'Modern early-warning networks use sensors buried near major faults to detect P-waves instantly. Because electronic signals travel far faster than seismic waves, alerts transmitted to nearby cities can automatically halt high-speed trains and warn residents precious seconds before heavy S-wave shaking arrives.',
+    ],
+    questions: [
+      {
+        id: 'ex3-r1',
+        unitId: 'en-b2-u11',
+        unitLabel: 'Unit 11 · Đối chiếu Sóng P vs S',
+        relatedVocabId: 'en_in_contrast',
+        promptVi: 'Sự khác biệt chính giữa sóng P và sóng S trong một trận động đất là gì?',
+        options: [
+          'Sóng P nhanh hơn tới trước với cú giật nhẹ, còn sóng S chậm hơn tới sau nhưng gây phần lớn hư hại',
+          'Sóng S nhanh hơn sóng P nhưng không gây hư hại',
+          'Cả hai sóng tới cùng một thời điểm',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Đoạn 1 đối chiếu bằng "whereas": fast P-waves arrive first with a brief jolt, whereas slower S-waves cause most damage.',
+      },
+      {
+        id: 'ex3-r2',
+        unitId: 'en-b2-u10',
+        unitLabel: 'Unit 10 · Đọc hiểu Mệnh đề Rút gọn',
+        relatedVocabId: 'en_structure',
+        promptVi: 'Trong câu "alerts transmitted to nearby cities can automatically halt high-speed trains", cụm "transmitted to nearby cities" có vai trò gì?',
+        options: [
+          'Mệnh đề quan hệ rút gọn bị động bổ nghĩa cho "alerts" (các cảnh báo được truyền tới thành phố gần đó)',
+          'Động từ chính của cả câu',
+          'Trạng ngữ chỉ thời gian',
+        ],
+        correctIndex: 0,
+        explanationVi: '"alerts [that are] transmitted to nearby cities" là rút gọn bị động (V3); động từ chính là "can halt".',
+      },
+      {
+        id: 'ex3-r3',
+        unitId: 'en-b2-u12',
+        unitLabel: 'Unit 12 · Ứng dụng Hệ thống',
+        relatedVocabId: 'en_mitigate',
+        promptVi: 'Vì sao tín hiệu cảnh báo có thể tới thành phố trước khi rung chấn mạnh ập đến?',
+        options: [
+          'Vì tín hiệu điện tử truyền nhanh hơn rất nhiều so với sóng địa chấn S',
+          'Vì sóng S không truyền qua được thành phố',
+          'Vì tàu cao tốc tự phát ra sóng P',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Đoạn 2 nêu rõ: "Because electronic signals travel far faster than seismic waves".',
+      },
+    ],
+  },
+  useOfEnglish: {
+    introVi: 'Kiểm tra phản xạ chuẩn B2: Câu Bị động khoa học, Rút gọn Mệnh đề Quan hệ và Ma trận Từ nối (whereas / consequently / nevertheless).',
+    questions: [
+      {
+        id: 'ex3-u1',
+        unitId: 'en-b2-u9',
+        unitLabel: 'Unit 09 · Bị động Khoa học',
+        relatedVocabId: 'en_encode',
+        promptVi: 'Chọn dạng đúng: "During REM sleep, emotional memories ___ without intense stress chemicals."',
+        options: ['are replayed', 'replay', 'replaying', 'is replayed'],
+        correctIndex: 0,
+        explanationVi: 'Chủ ngữ số nhiều "emotional memories" chịu tác động → Present Simple Passive "are replayed".',
+      },
+      {
+        id: 'ex3-u2',
+        unitId: 'en-b2-u10',
+        unitLabel: 'Unit 10 · Rút gọn Bị động (V3)',
+        relatedVocabId: 'en_structure',
+        promptVi: 'Rút gọn chuẩn xác: "Infrared heat ___ by greenhouse gases warms Earth’s surface."',
+        options: ['absorbed', 'absorbing', 'absorb', 'is absorb'],
+        correctIndex: 0,
+        explanationVi: 'Nhiệt hồng ngoại được hấp thụ (bị động) → rút gọn V3: "absorbed by greenhouse gases".',
+      },
+      {
+        id: 'ex3-u3',
+        unitId: 'en-b2-u11',
+        unitLabel: 'Unit 11 · Từ nối Đối lập',
+        relatedVocabId: 'en_in_contrast',
+        promptVi: 'Điền từ nối đúng: "Incandescent bulbs waste 90% of energy as heat, ___ fireflies achieve nearly 100% light efficiency."',
+        options: ['whereas', 'consequently', 'therefore', 'moreover'],
+        correctIndex: 0,
+        explanationVi: 'So sánh đối lập hai đối tượng trong cùng câu → "whereas".',
+      },
+      {
+        id: 'ex3-u4',
+        unitId: 'en-b2-u11',
+        unitLabel: 'Unit 11 · Từ nối Nhượng bộ',
+        relatedVocabId: 'en_nevertheless',
+        promptVi: 'Điền trạng từ nối phù hợp: "No light escapes a black hole. ___, astronomers still measure its mass accurately."',
+        options: ['Nevertheless', 'Consequently', 'Whereas', 'Because'],
+        correctIndex: 0,
+        explanationVi: 'Nhượng bộ trái kỳ vọng đứng đầu câu mới + dấu phẩy → "Nevertheless,". ',
+      },
+    ],
+  },
+  speaking: {
+    scenarioVi:
+      'Trình bày trong 90 giây giải thích cho đồng nghiệp: "Vì sao tự kiểm tra (Active Recall) hiệu quả hơn đọc lại ghi chú, và giấc ngủ đóng vai trò gì trong quá trình đó?"',
+    durationSec: 90,
+    targetPhrases: ['whereas', 'Consequently', 'Nevertheless', 'are encoded'],
+    modelAnswerEn:
+      'Many learners highlight notes repeatedly because it feels comfortable, whereas active self-testing feels noticeably harder at first. Nevertheless, credible research shows that recognizing a sentence on paper creates an illusion of competence. When you close the book and retrieve an idea from memory, neural pathways are strengthened and memories are encoded far more durably. Consequently, pairing spaced quizzes with seven to eight hours of deep sleep gives you far stronger long-term retention in less study time.',
+    modelAnswerVi:
+      'Nhiều người học tô đậm ghi chú nhiều lần vì thấy dễ chịu, trong khi tự kiểm tra chủ động ban đầu có cảm giác khó hơn hẳn. Dẫu vậy, các nghiên cứu đáng tin cậy chỉ ra rằng chỉ nhận diện câu chữ trên giấy tạo ra ảo giác thành thạo. Khi bạn gấp sách lại và tự truy xuất ý tưởng từ trí nhớ, đường dẫn thần kinh được củng cố và ký ức được mã hóa bền vững hơn nhiều. Hệ quả là kết hợp bài kiểm tra giãn cách với 7–8 tiếng ngủ sâu mang lại khả năng nhớ dài hạn vượt trội với ít thời gian học hơn.',
+    rubric: [
+      {
+        id: 'rub3-1',
+        labelVi: 'Đủ cấu trúc tổng hợp B2 (90 giây)',
+        detailVi: 'Mở đầu bằng đối chiếu (Myth/Contrast), giải thích cơ chế khoa học, chốt ứng dụng thực tế.',
+      },
+      {
+        id: 'rub3-2',
+        labelVi: 'Dùng đúng Discourse Markers B2',
+        detailVi: 'Sử dụng mượt ít nhất 2 từ nối: whereas, consequently, nevertheless.',
+      },
+      {
+        id: 'rub3-3',
+        labelVi: 'Có ít nhất 1 Câu Bị động hoặc Rút gọn',
+        detailVi: 'Dùng tự nhiên dạng "are encoded / are strengthened / retrieved from memory".',
+      },
+      {
+        id: 'rub3-4',
+        labelVi: 'Nhịp điệu Connected Speech tự nhiên',
+        detailVi: 'Nhấn trọng âm từ khóa, lướt nhẹ từ chức năng (Schwa) và nói liền mạch.',
+      },
+    ],
+  },
+};
+
 export const ENGLISH_CHECKPOINT_EXAMS: EnglishCheckpointExam[] = [
   ENGLISH_CHECKPOINT_EXAM_1,
   ENGLISH_CHECKPOINT_EXAM_2,
+  ENGLISH_CHECKPOINT_EXAM_3,
 ];
