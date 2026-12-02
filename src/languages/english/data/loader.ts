@@ -1,4 +1,4 @@
-import type { EnglishVocabEntry } from '@core/domain/types';
+import type { EnglishGradedText, EnglishVocabEntry } from '@core/domain/types';
 import { ENGLISH_VOCAB_MAP } from './vocab';
 
 export type CefrShardLevel = 'A2' | 'B1' | 'B2' | 'C1';
@@ -42,6 +42,8 @@ const shardInFlight = new Map<CefrShardLevel, Promise<EnglishVocabEntry[]>>();
 const resolvedById = new Map<string, EnglishVocabEntry>();
 let metaCache: LexiconMeta | null = null;
 let metaInFlight: Promise<LexiconMeta | null> | null = null;
+let scienceReadingsCache: EnglishGradedText[] | null = null;
+let scienceReadingsInFlight: Promise<EnglishGradedText[]> | null = null;
 
 function dataUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -179,6 +181,25 @@ export function isShardLoaded(level: CefrShardLevel): boolean {
   return shardCache.has(level);
 }
 
+export async function loadScienceReadingsA2B1(): Promise<EnglishGradedText[]> {
+  if (scienceReadingsCache) return scienceReadingsCache;
+  if (scienceReadingsInFlight) return scienceReadingsInFlight;
+
+  scienceReadingsInFlight = fetch(dataUrl('readings-science-a2b1.json'))
+    .then(async (res) => {
+      if (!res.ok) return [];
+      const items = (await res.json()) as EnglishGradedText[];
+      scienceReadingsCache = items;
+      return items;
+    })
+    .catch(() => [])
+    .finally(() => {
+      scienceReadingsInFlight = null;
+    });
+
+  return scienceReadingsInFlight;
+}
+
 /**
  * Test helper to clear in-memory caches between test runs.
  */
@@ -188,4 +209,6 @@ export function resetLexiconLoaderCache(): void {
   resolvedById.clear();
   metaCache = null;
   metaInFlight = null;
+  scienceReadingsCache = null;
+  scienceReadingsInFlight = null;
 }

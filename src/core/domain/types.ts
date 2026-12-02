@@ -308,6 +308,7 @@ export interface EnglishGradedText {
     term: string;
     noteVi: string;
   }>;
+  comprehension?: EnglishQuizQuestion[];
 }
 
 export interface EnglishDialogueLine {

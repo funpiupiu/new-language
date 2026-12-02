@@ -357,3 +357,209 @@ export const ENGLISH_CHECKPOINT_EXAM_1: EnglishCheckpointExam = {
     ],
   },
 };
+
+export const ENGLISH_CHECKPOINT_EXAM_2: EnglishCheckpointExam = {
+  id: 'en-checkpoint-2',
+  code: 'CHECKPOINT EXAM #2 · CỔNG B1 (UNIT 05–08)',
+  titleVi: 'Bài Thi Cổng Lên Trình B1 · Khoa học Đời sống & Giải thích',
+  titleEn: 'B1 Gate Synthesis: Everyday Science, Cause–Effect & 60s Explanation',
+  subtitleVi:
+    'Bài thi tổng hợp toàn bộ Cụm #2 (Unit 05–08) & chuỗi bài đọc "10 Vạn Câu Hỏi Vì Sao" — kiểm tra khả năng nghe hiểu cơ chế khoa học, đọc hiểu, phản xạ ngữ pháp và giải thích mạch lạc.',
+  coveredUnits: ['Unit 05', 'Unit 06', 'Unit 07', 'Unit 08'],
+  estimatedMinutes: 15,
+  passThresholdPercent: 80,
+  listening: {
+    contextVi:
+      'Nghe đoạn trò chuyện tại triển lãm khoa học giữa Minh và Anna về hiện tượng cầu vồng, sấm sét và lý do bầu trời đổi màu lúc hoàng hôn.',
+    scriptLines: [
+      {
+        speaker: 'MINH',
+        text: 'Yesterday I was walking home after a storm when a bright rainbow appeared right over the park.',
+      },
+      {
+        speaker: 'ANNA',
+        text: 'Nice timing! Raindrops bend sunlight and split it into separate colors because each wavelength bends at a slightly different angle.',
+      },
+      {
+        speaker: 'MINH',
+        text: 'And earlier I saw lightning six seconds before hearing thunder, so the storm was about two kilometers away.',
+      },
+      {
+        speaker: 'ANNA',
+        text: 'Exactly. Contrary to popular belief, thunder is not clouds crashing together—it is superheated air expanding rapidly, which in turn creates a loud sound wave.',
+      },
+    ],
+    fullTranscript:
+      'MINH: Yesterday I was walking home after a storm when a bright rainbow appeared right over the park. ANNA: Nice timing! Raindrops bend sunlight and split it into separate colors because each wavelength bends at a slightly different angle. MINH: And earlier I saw lightning six seconds before hearing thunder, so the storm was about two kilometers away. ANNA: Exactly. Contrary to popular belief, thunder is not clouds crashing together—it is superheated air expanding rapidly, which in turn creates a loud sound wave.',
+    questions: [
+      {
+        id: 'ex2-l1',
+        unitId: 'en-a2-u5',
+        unitLabel: 'Unit 05 · Vật lý ánh sáng',
+        relatedVocabId: 'en_wavelength',
+        promptVi: 'Theo Anna, vì sao giọt mưa có thể tách ánh sáng mặt trời thành các màu riêng biệt?',
+        options: [
+          'Vì mỗi bước sóng màu bị bẻ cong (khúc xạ) ở một góc hơi khác nhau',
+          'Vì nước mưa tự phát ra ánh sáng bảy màu khi rơi',
+          'Vì gió thổi tách từng tia nắng trong công viên',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Anna giải thích: "each wavelength bends at a slightly different angle".',
+      },
+      {
+        id: 'ex2-l2',
+        unitId: 'en-b1-u6',
+        unitLabel: 'Unit 06 · Nghe số liệu & Thời tiết',
+        relatedVocabId: 'en_predict',
+        promptVi: 'Minh ước tính cơn giông cách bao xa khi đếm được 6 giây giữa tia chớp và tiếng sấm?',
+        options: ['Khoảng 2 km', 'Khoảng 6 km', 'Khoảng 12 km'],
+        correctIndex: 0,
+        explanationVi: 'Âm thanh đi khoảng 1 km mỗi 3 giây → 6 giây tương đương khoảng 2 km.',
+      },
+      {
+        id: 'ex2-l3',
+        unitId: 'en-b1-u7',
+        unitLabel: 'Unit 07 · Đính chính hiểu lầm',
+        relatedVocabId: 'en_contrary_belief',
+        promptVi: 'Tiếng sấm thực sự sinh ra từ cơ chế nào theo lời Anna?',
+        options: [
+          'Hai đám mây đặc va đập mạnh vào nhau',
+          'Không khí bị tia sét nung nóng cực nhanh rồi giãn nở mạnh tạo ra sóng âm',
+          'Giọt mưa rơi xuống mặt đất tạo tiếng vang',
+        ],
+        correctIndex: 1,
+        explanationVi: 'Anna đính chính bằng "Contrary to popular belief": sấm là không khí bị nung siêu nóng giãn nở nhanh.',
+      },
+    ],
+  },
+  reading: {
+    titleEn: 'Why Soap Beats Plain Water Against Grease and Viruses',
+    titleVi: 'Vì sao xà phòng đánh bại nước thường trước dầu mỡ và virus',
+    paragraphs: [
+      'Water alone cannot remove cooking oil from your skin because water and oil molecules naturally repel one another. Soap bridges this gap with a two-sided molecule: one end attracts water while its long tail clings to grease.',
+      'During twenty seconds of thorough lathering, soap tails wedge into grease droplets and also pry open the delicate fatty envelope around many viruses. In turn, tiny spheres called micelles trap the broken particles so running water rinses them away effortlessly.',
+    ],
+    questions: [
+      {
+        id: 'ex2-r1',
+        unitId: 'en-a2-u5',
+        unitLabel: 'Unit 05 · Đọc hiểu cơ chế',
+        relatedVocabId: 'en_clarify',
+        promptVi: 'Tại sao chỉ rửa tay bằng nước thường lại không sạch được dầu ăn?',
+        options: [
+          'Vì phân tử nước và phân tử dầu tự nhiên đẩy nhau',
+          'Vì nước thường quá lạnh để chảy qua tay',
+          'Vì dầu ăn bay hơi ngay lập tức khi gặp nước',
+        ],
+        correctIndex: 0,
+        explanationVi: 'Đoạn 1 nêu rõ: "water and oil molecules naturally repel one another".',
+      },
+      {
+        id: 'ex2-r2',
+        unitId: 'en-b1-u6',
+        unitLabel: 'Unit 06 · Nhân–Quả sinh hóa',
+        relatedVocabId: 'en_in_turn',
+        promptVi: 'Phần đuôi ưa dầu của xà phòng làm gì với các virus có vỏ bọc chất béo?',
+        options: [
+          'Đóng băng virus trong 20 giây',
+          'Chêm vào phá vỡ lớp vỏ chất béo, rồi các hạt micelle bọc lại để nước cuốn trôi',
+          'Biến virus thành phân tử nước sạch',
+        ],
+        correctIndex: 1,
+        explanationVi: 'Đuôi xà phòng "pry open the delicate fatty envelope" và micelle giữ các mảnh vỡ để nước rửa trôi.',
+      },
+      {
+        id: 'ex2-r3',
+        unitId: 'en-b1-u8',
+        unitLabel: 'Unit 08 · Tổng hợp ý chính',
+        relatedVocabId: 'en_play_role',
+        promptVi: 'Điều kiện thời gian nào trong bài giúp xà phòng phát huy tối đa hiệu quả?',
+        options: ['Rửa kỹ tạo bọt trong khoảng 20 giây', 'Chỉ nhúng tay qua nước trong 2 giây', 'Ngâm tay trong dầu ăn trước'],
+        correctIndex: 0,
+        explanationVi: 'Bài đọc nhấn mạnh: "During twenty seconds of thorough lathering".',
+      },
+    ],
+  },
+  useOfEnglish: {
+    introVi: 'Kiểm tra phản xạ ngữ pháp A2→B1: Hiện tại Đơn/Tiếp diễn, Quá khứ Tiếp diễn, So sánh chính xác và Collocations khoa học.',
+    questions: [
+      {
+        id: 'ex2-u1',
+        unitId: 'en-a2-u5',
+        unitLabel: 'Unit 05 · Quy luật tự nhiên',
+        relatedVocabId: 'en_evaporate',
+        promptVi: 'Chọn dạng động từ đúng cho quy luật tự nhiên: "Liquid water ___ into vapor when heated."',
+        options: ['evaporates', 'evaporate', 'is evaporate', 'evaporating'],
+        correctIndex: 0,
+        explanationVi: 'Quy luật tự nhiên + danh từ không đếm được "Liquid water" → Present Simple thêm -s: "evaporates".',
+      },
+      {
+        id: 'ex2-u2',
+        unitId: 'en-b1-u6',
+        unitLabel: 'Unit 06 · Past Continuous vs Past Simple',
+        relatedVocabId: 'en_trigger_reaction',
+        promptVi: 'Hoàn thành câu: "While the scientist ___ the sample, a sudden spark triggered a reaction."',
+        options: ['was measuring', 'measured', 'measures', 'is measuring'],
+        correctIndex: 0,
+        explanationVi: 'Hành động đang làm nền trong quá khứ bị cắt ngang bởi tia lửa bất ngờ → "was measuring".',
+      },
+      {
+        id: 'ex2-u3',
+        unitId: 'en-b1-u7',
+        unitLabel: 'Unit 07 · So sánh chuẩn B1',
+        relatedVocabId: 'en_in_contrast',
+        promptVi: 'Chọn phương án ĐÚNG ngữ pháp: "Sound travels ___ in steel than in air."',
+        options: ['far faster', 'very faster', 'more faster', 'much fast'],
+        correctIndex: 0,
+        explanationVi: 'Trước tính từ so sánh hơn "faster" dùng "far" hoặc "much", không dùng "very" hay "more".',
+      },
+      {
+        id: 'ex2-u4',
+        unitId: 'en-b1-u8',
+        unitLabel: 'Unit 08 · Hedging & Giải thích',
+        relatedVocabId: 'en_tend_to',
+        promptVi: 'Điền cụm từ chuẩn: "Most liquids ___ shrink when they freeze; water, in contrast, expands."',
+        options: ['tend to', 'tending', 'must to', 'are tend'],
+        correctIndex: 0,
+        explanationVi: 'Cấu trúc "tend to + V" diễn đạt xu hướng chung có ngoại lệ.',
+      },
+    ],
+  },
+  speaking: {
+    scenarioVi:
+      'Một người bạn nước ngoài hỏi: "Tại sao Trái Đất lại có 4 mùa — có phải vì mùa hè Trái Đất ở gần Mặt Trời hơn không?" Hãy dùng Khung 3 Câu để giải thích mạch lạc trong 60 giây.',
+    durationSec: 60,
+    targetPhrases: ['Contrary to popular belief', 'plays a much bigger role', 'in contrast', 'in turn'],
+    modelAnswerEn:
+      'Contrary to popular belief, summer does not happen because Earth moves closer to the Sun—in fact, Earth is slightly closer in January. Instead, Earth’s twenty-three-degree tilt plays a much bigger role. When our hemisphere tilts toward the Sun, sunlight hits more directly and days grow longer, which in turn creates warm summer weather; in contrast, tilting away six months later brings winter.',
+    modelAnswerVi:
+      'Trái với quan niệm phổ biến, mùa hè không xảy ra vì Trái Đất ở gần Mặt Trời hơn — thực tế tháng Một ta còn ở gần hơn một chút. Thay vào đó, độ nghiêng 23,5 độ của trục Trái Đất đóng vai trò lớn hơn nhiều. Khi bán cầu ta nghiêng về phía Mặt Trời, ánh nắng chiếu thẳng hơn và ban ngày dài hơn, điều đó lần lượt tạo nên mùa hè ấm áp; ngược lại, nghiêng ra xa sáu tháng sau mang tới mùa đông.',
+    rubric: [
+      {
+        id: 'rub2-1',
+        labelVi: 'Đúng Khung 3 Câu (Hook → Cơ chế → Kết quả)',
+        detailVi: 'Bác bỏ hiểu lầm trước, nêu nguyên nhân độ nghiêng trục, rồi chốt hệ quả mùa hè/đông.',
+      },
+      {
+        id: 'rub2-2',
+        labelVi: 'Dùng đúng từ nối & Collocations',
+        detailVi: 'Tích hợp tự nhiên ít nhất 2/4 cụm gợi ý (Contrary to popular belief, plays a role, in contrast, in turn).',
+      },
+      {
+        id: 'rub2-3',
+        labelVi: 'Chia đúng Hiện tại Đơn cho quy luật tự nhiên',
+        detailVi: 'Không quên -s/-es ở động từ số ít (tilts, hits, creates, brings).',
+      },
+      {
+        id: 'rub2-4',
+        labelVi: 'Trôi chảy & rõ trọng âm',
+        detailVi: 'Nói trọn vẹn trong 45–60 giây với tốc độ vừa phải, dễ hiểu.',
+      },
+    ],
+  },
+};
+
+export const ENGLISH_CHECKPOINT_EXAMS: EnglishCheckpointExam[] = [
+  ENGLISH_CHECKPOINT_EXAM_1,
+  ENGLISH_CHECKPOINT_EXAM_2,
+];

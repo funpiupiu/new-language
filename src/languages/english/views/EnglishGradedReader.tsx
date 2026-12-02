@@ -5,6 +5,8 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
+import { loadScienceReadingsA2B1 } from '@langs/english/data/loader';
+import type { EnglishGradedText } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
@@ -20,24 +22,41 @@ export function EnglishGradedReader() {
 
   const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
   const [blindListening, setBlindListening] = useState(false);
+  const [extraScienceTexts, setExtraScienceTexts] = useState<EnglishGradedText[]>([]);
+  const [compAnswers, setCompAnswers] = useState<Record<string, number>>({});
 
-  const scienceCount = ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống').length;
-  const editorialCount = ENGLISH_GRADED_TEXTS.length - scienceCount;
+  useEffect(() => {
+    let active = true;
+    void loadScienceReadingsA2B1().then((items) => {
+      if (active && items.length > 0) setExtraScienceTexts(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allTexts = useMemo(() => {
+    const existingIds = new Set(ENGLISH_GRADED_TEXTS.map((t) => t.id));
+    return [...ENGLISH_GRADED_TEXTS, ...extraScienceTexts.filter((t) => !existingIds.has(t.id))];
+  }, [extraScienceTexts]);
+
+  const scienceCount = allTexts.filter((t) => t.topic === 'Khoa học Đời sống').length;
+  const editorialCount = allTexts.length - scienceCount;
 
   const visibleTexts = useMemo(() => {
     if (topicFilter === 'science') {
-      return ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống');
+      return allTexts.filter((t) => t.topic === 'Khoa học Đời sống');
     }
     if (topicFilter === 'editorial') {
-      return ENGLISH_GRADED_TEXTS.filter((t) => t.topic !== 'Khoa học Đời sống');
+      return allTexts.filter((t) => t.topic !== 'Khoa học Đời sống');
     }
-    return ENGLISH_GRADED_TEXTS;
-  }, [topicFilter]);
+    return allTexts;
+  }, [allTexts, topicFilter]);
 
-  const selectedId = searchParams.get('text') ?? visibleTexts[0]?.id ?? ENGLISH_GRADED_TEXTS[0].id;
+  const selectedId = searchParams.get('text') ?? visibleTexts[0]?.id ?? allTexts[0].id;
   const activeText = useMemo(
-    () => ENGLISH_GRADED_TEXTS.find((t) => t.id === selectedId) ?? visibleTexts[0] ?? ENGLISH_GRADED_TEXTS[0],
-    [selectedId, visibleTexts]
+    () => allTexts.find((t) => t.id === selectedId) ?? visibleTexts[0] ?? allTexts[0],
+    [allTexts, selectedId, visibleTexts]
   );
 
   const fullEssayText = activeText.paragraphs.map((p) => p.fullText).join(' ');
@@ -63,6 +82,7 @@ export function EnglishGradedReader() {
     setRetellSec(60);
     setRetellRunning(false);
     setRetellChecked({});
+    setCompAnswers({});
   }, [activeText.id]);
 
   useEffect(() => {
@@ -87,7 +107,7 @@ export function EnglishGradedReader() {
         <div className="flex flex-wrap items-center gap-1.5 mb-4">
           {(
             [
-              { id: 'all', label: `Tất cả (${ENGLISH_GRADED_TEXTS.length})` },
+              { id: 'all', label: `Tất cả (${allTexts.length})` },
               { id: 'science', label: `Khoa học Đời sống · 10 Vạn Câu Hỏi Vì Sao (${scienceCount})` },
               { id: 'editorial', label: `Tư duy & Công việc (${editorialCount})` },
             ] as const
@@ -99,10 +119,10 @@ export function EnglishGradedReader() {
                 setTopicFilter(f.id);
                 const nextList =
                   f.id === 'science'
-                    ? ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống')
+                    ? allTexts.filter((t) => t.topic === 'Khoa học Đời sống')
                     : f.id === 'editorial'
-                      ? ENGLISH_GRADED_TEXTS.filter((t) => t.topic !== 'Khoa học Đời sống')
-                      : ENGLISH_GRADED_TEXTS;
+                      ? allTexts.filter((t) => t.topic !== 'Khoa học Đời sống')
+                      : allTexts;
                 if (nextList[0] && !nextList.some((t) => t.id === activeText.id)) {
                   setSearchParams({ text: nextList[0].id });
                   inspectVocab(null);
@@ -296,27 +316,81 @@ export function EnglishGradedReader() {
             </div>
           )}
 
-          {/* Editorial Focus Notes + Read & Retell 60s Speaking Loop */}
+          {/* Editorial Focus Notes + Comprehension Check + Read & Retell 60s Speaking Loop */}
           <footer className="pt-6 border-t border-[var(--border-subtle)] space-y-6">
-            <details open>
-              <summary className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-tertiary)] cursor-pointer select-none list-none">
-                <Info className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
-                <span>Ghi chú Collocations & Gốc từ trong bài</span>
-              </summary>
-              <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {activeText.focusNotes.map((note) => (
-                  <div
-                    key={note.term}
-                    className="p-3.5 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
-                  >
-                    <div className="text-[13px] font-semibold text-[var(--text-primary)]">{note.term}</div>
-                    <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
-                      {note.noteVi}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </details>
+            {activeText.comprehension && activeText.comprehension.length > 0 && (
+              <section className="space-y-3">
+                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-tertiary)]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                  <span>Kiểm tra Đọc hiểu Khoa học ({activeText.comprehension.length} câu)</span>
+                </div>
+                <div className="space-y-3">
+                  {activeText.comprehension.map((q, qIdx) => {
+                    const chosen = compAnswers[q.id];
+                    const answered = chosen !== undefined;
+                    return (
+                      <div
+                        key={q.id}
+                        className="p-4 rounded-[9px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-2.5"
+                      >
+                        <div className="text-[13.5px] font-medium text-[var(--text-primary)] leading-snug">
+                          {qIdx + 1}. {q.promptVi}
+                        </div>
+                        <div className="space-y-1.5">
+                          {q.options.map((opt, optIdx) => {
+                            const isSelected = chosen === optIdx;
+                            const isCorrect = optIdx === q.correctIndex;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setCompAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                                className={cn(
+                                  'w-full text-left px-3 py-2 rounded-[7px] border text-[13px] transition-colors cursor-pointer',
+                                  !answered && 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]',
+                                  answered && isCorrect && 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)] text-[var(--semantic-success)] font-medium',
+                                  answered && isSelected && !isCorrect && 'bg-[var(--semantic-danger-tint)] border-[var(--semantic-danger)] text-[var(--semantic-danger)]',
+                                  answered && !isSelected && !isCorrect && 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-tertiary)]'
+                                )}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {answered && (
+                          <p className="text-[12.5px] text-[var(--text-secondary)] pt-1.5 border-t border-[var(--border-subtle)] leading-relaxed">
+                            <strong className="text-[var(--text-primary)]">Giải thích:</strong> {q.explanationVi}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {activeText.focusNotes.length > 0 && (
+              <details open>
+                <summary className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-tertiary)] cursor-pointer select-none list-none">
+                  <Info className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                  <span>Ghi chú Collocations & Gốc từ trong bài</span>
+                </summary>
+                <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {activeText.focusNotes.map((note) => (
+                    <div
+                      key={note.term}
+                      className="p-3.5 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                    >
+                      <div className="text-[13px] font-semibold text-[var(--text-primary)]">{note.term}</div>
+                      <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                        {note.noteVi}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
 
             {/* Read & Retell 60s Active Speaking Module */}
             <section

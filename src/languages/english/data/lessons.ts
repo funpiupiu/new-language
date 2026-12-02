@@ -1,6 +1,7 @@
 import type { EnglishLessonUnit } from '@core/domain/types';
+import { ENGLISH_LESSONS_CLUSTER_2 } from './lessonsCluster2';
 
-export const ENGLISH_LESSONS: EnglishLessonUnit[] = [
+const ENGLISH_LESSONS_CLUSTER_1: EnglishLessonUnit[] = [
   {
     id: 'en-b1-u1',
     order: 1,
@@ -822,4 +823,9 @@ export const ENGLISH_LESSONS: EnglishLessonUnit[] = [
       },
     ],
   },
+];
+
+export const ENGLISH_LESSONS: EnglishLessonUnit[] = [
+  ...ENGLISH_LESSONS_CLUSTER_1,
+  ...ENGLISH_LESSONS_CLUSTER_2,
 ];

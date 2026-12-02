@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
-import { ENGLISH_CHECKPOINT_EXAM_1, type ExamMcqQuestion } from '@langs/english/data/checkpointExam';
+import { ENGLISH_CHECKPOINT_EXAMS, type ExamMcqQuestion } from '@langs/english/data/checkpointExam';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
@@ -29,7 +29,11 @@ const EXAM_PARTS = [
 ] as const;
 
 export function EnglishCheckpointExamView() {
-  const exam = ENGLISH_CHECKPOINT_EXAM_1;
+  const [selectedExamId, setSelectedExamId] = useState<string>(ENGLISH_CHECKPOINT_EXAMS[0].id);
+  const exam = useMemo(
+    () => ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === selectedExamId) ?? ENGLISH_CHECKPOINT_EXAMS[0],
+    [selectedExamId]
+  );
   const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
   const saveMultipleVocabToSrs = useAppStore((s) => s.saveMultipleVocabToSrs);
   const bestScore = useAppStore((s) => s.data.quizScoresByLang.en[exam.id] ?? null);
@@ -208,12 +212,45 @@ export function EnglishCheckpointExamView() {
     </div>
   );
 
+  const handleSelectExam = (nextId: string) => {
+    if (nextId === selectedExamId) return;
+    const nextExam = ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === nextId) ?? ENGLISH_CHECKPOINT_EXAMS[0];
+    setSelectedExamId(nextExam.id);
+    setAnswers({});
+    setRubricChecked({});
+    setUsedPhrases({});
+    setShowModelSpeaking(false);
+    setTimerSec(nextExam.speaking.durationSec);
+    setTimerRunning(false);
+    setSubmitted(false);
+    setPart(0);
+  };
+
   return (
     <AppShell
-      breadcrumb="Bài thi Tổng hợp #1"
+      breadcrumb={exam.id === 'en-checkpoint-2' ? 'Bài thi Tổng hợp #2' : 'Bài thi Tổng hợp #1'}
       topbarControls={<StudyToolbarControls audioOnly />}
     >
       <div className="mx-auto max-w-[840px] px-5 py-7 md:px-10 md:py-9 space-y-7">
+        {/* Exam Switcher */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {ENGLISH_CHECKPOINT_EXAMS.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectExam(item.id)}
+              className={cn(
+                'px-3 py-1.5 rounded-[7px] border text-[12.5px] font-medium transition-colors cursor-pointer',
+                item.id === exam.id
+                  ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+              )}
+            >
+              Checkpoint #{idx + 1} · {item.coveredUnits[0]}–{item.coveredUnits[item.coveredUnits.length - 1]}
+            </button>
+          ))}
+        </div>
+
         {/* Back Link + Exam Header */}
         <header className="pb-6 border-b border-[var(--border-subtle)] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

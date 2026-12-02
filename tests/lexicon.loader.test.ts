@@ -14,6 +14,11 @@ import rawA2 from '../public/data/en/lexicon-a2.json';
 import rawB1 from '../public/data/en/lexicon-b1.json';
 import rawB2 from '../public/data/en/lexicon-b2.json';
 import rawC1 from '../public/data/en/lexicon-c1.json';
+import rawScienceReadings from '../public/data/en/readings-science-a2b1.json';
+import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
+import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
+import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
+import type { EnglishGradedText } from '@core/domain/types';
 
 const SHARDS: Record<CefrShardLevel, LexiconShardRawEntry[]> = {
   A2: rawA2 as LexiconShardRawEntry[],
@@ -110,5 +115,60 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
     expect(first[0].ngslRank).toBe(1450);
     expect(first[0].syllables.find((s) => s.stressed)?.text).toBe('ban');
     expect(getResolvedVocabById('en_lex_abandon')?.word).toBe('abandon');
+  });
+
+  it('validates all 15 A2-B1 science readings, 8 English lessons, and 2 Checkpoint Exams with zero broken links', () => {
+    const allLexIds = new Set<string>();
+    for (const level of CEFR_SHARD_LEVELS) {
+      for (const entry of SHARDS[level]) allLexIds.add(entry.id);
+    }
+
+    const sciReadings = rawScienceReadings as EnglishGradedText[];
+    expect(sciReadings.length).toBe(15);
+    const readingIds = new Set<string>();
+    for (const r of sciReadings) {
+      expect(readingIds.has(r.id)).toBe(false);
+      readingIds.add(r.id);
+      expect(r.paragraphs.length).toBeGreaterThanOrEqual(3);
+      expect(r.comprehension?.length ?? 0).toBeGreaterThanOrEqual(1);
+      for (const q of r.comprehension ?? []) {
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.options.length);
+      }
+      for (const p of r.paragraphs) {
+        for (const seg of p.segments) {
+          if (seg.vocabId) {
+            expect(allLexIds.has(seg.vocabId) || Boolean(ENGLISH_VOCAB_MAP[seg.vocabId])).toBe(true);
+          }
+        }
+      }
+    }
+
+    expect(ENGLISH_LESSONS.length).toBe(8);
+    const lessonIds = new Set<string>();
+    for (const lesson of ENGLISH_LESSONS) {
+      expect(lessonIds.has(lesson.id)).toBe(false);
+      lessonIds.add(lesson.id);
+      for (const vid of lesson.vocabIds) {
+        expect(Boolean(ENGLISH_VOCAB_MAP[vid])).toBe(true);
+      }
+      for (const q of lesson.quiz) {
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.options.length);
+      }
+    }
+
+    expect(ENGLISH_CHECKPOINT_EXAMS.length).toBe(2);
+    for (const exam of ENGLISH_CHECKPOINT_EXAMS) {
+      const qs = [...exam.listening.questions, ...exam.reading.questions, ...exam.useOfEnglish.questions];
+      expect(qs.length).toBeGreaterThanOrEqual(10);
+      for (const q of qs) {
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.options.length);
+        if (q.relatedVocabId) {
+          expect(Boolean(ENGLISH_VOCAB_MAP[q.relatedVocabId])).toBe(true);
+        }
+      }
+    }
   });
 });
