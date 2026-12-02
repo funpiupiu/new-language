@@ -14,7 +14,8 @@
     "corpora:fetch": "node scripts/fetch-english-corpora.mjs",
     "corpora:verify": "node scripts/verify-english-corpora.mjs",
     "lexicon:build": "node scripts/build-english-lexicon.mjs",
-    "readings:build": "node scripts/build-english-science-readings.mjs"
+    "readings:build": "node scripts/build-english-science-readings.mjs",
+    "phrasal:build": "node scripts/build-english-phrasal-verbs.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.479.0",

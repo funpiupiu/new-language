@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { ArrowRight, Headphones, RotateCcw, Volume2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Headphones, RotateCcw, Search, Volume2, Waves } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
-import { ENGLISH_MINIMAL_PAIRS, ENGLISH_ROOT_FAMILIES } from '@langs/english/data/foundations';
+import {
+  ENGLISH_CONNECTED_SPEECH,
+  ENGLISH_MINIMAL_PAIRS,
+  ENGLISH_ROOT_FAMILIES,
+} from '@langs/english/data/foundations';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
@@ -11,8 +15,10 @@ import { useAppStore } from '@core/stores/useAppStore';
 import { cn } from '@shared/cn';
 
 export function EnglishFoundationsView() {
-  const [tab, setTab] = useState<'phonetics' | 'roots'>('phonetics');
+  const [tab, setTab] = useState<'phonetics' | 'connected' | 'roots'>('phonetics');
   const [phoneticsMode, setPhoneticsMode] = useState<'study' | 'drill'>('study');
+  const [rootOriginFilter, setRootOriginFilter] = useState<'all' | 'Latin' | 'Greek'>('all');
+  const [rootQuery, setRootQuery] = useState('');
   const [drillIdx, setDrillIdx] = useState(0);
   const [targetSide, setTargetSide] = useState<'left' | 'right'>(() => (Math.random() < 0.5 ? 'left' : 'right'));
   const [pickedSide, setPickedSide] = useState<'left' | 'right' | null>(null);
@@ -24,6 +30,19 @@ export function EnglishFoundationsView() {
 
   const activePair = ENGLISH_MINIMAL_PAIRS[drillIdx % ENGLISH_MINIMAL_PAIRS.length];
   const targetWord = activePair[targetSide];
+
+  const filteredRoots = useMemo(() => {
+    const q = rootQuery.trim().toLowerCase();
+    return ENGLISH_ROOT_FAMILIES.filter((f) => {
+      if (rootOriginFilter !== 'all' && f.origin !== rootOriginFilter) return false;
+      if (!q) return true;
+      return (
+        f.root.toLowerCase().includes(q) ||
+        f.coreMeaningVi.toLowerCase().includes(q) ||
+        f.derivedWords.some((d) => d.word.toLowerCase().includes(q) || d.meaningVi.toLowerCase().includes(q))
+      );
+    });
+  }, [rootOriginFilter, rootQuery]);
 
   const playDrillWord = async () => {
     const res = await speechService.speakAndWait(
@@ -72,7 +91,7 @@ export function EnglishFoundationsView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shrink-0">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shrink-0">
             <button
               type="button"
               onClick={() => setTab('phonetics')}
@@ -87,6 +106,19 @@ export function EnglishFoundationsView() {
             </button>
             <button
               type="button"
+              onClick={() => setTab('connected')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                tab === 'connected'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <Waves className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Connected Speech ({ENGLISH_CONNECTED_SPEECH.length})</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('roots')}
               className={cn(
                 'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
@@ -95,7 +127,7 @@ export function EnglishFoundationsView() {
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               )}
             >
-              {ENGLISH_ROOT_FAMILIES.length} Gốc từ Latin
+              {ENGLISH_ROOT_FAMILIES.length} Gốc từ Latin–Hy Lạp
             </button>
           </div>
         </header>
@@ -288,10 +320,113 @@ export function EnglishFoundationsView() {
           </div>
         )}
 
-        {/* Tab 2: Latin Root Families (with Audio on EVERY derived word) */}
+        {/* Tab 2: Connected Speech Lab (Natural Speed Listening) */}
+        {tab === 'connected' && (
+          <div className="editorial-card-fade space-y-4">
+            <div className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <h2 className="font-editorial text-[21px] font-medium text-[var(--text-primary)]">
+                Giải mã Tiếng Anh Tốc độ Tự nhiên (Connected Speech)
+              </h2>
+              <p className="text-[13.5px] text-[var(--text-secondary)] mt-1 leading-relaxed">
+                Biết 6 quy luật nối âm, lướt âm Schwa và Flap T giúp bạn nghe hiểu podcast, thuyết trình và hội thoại đời thực mà không bị "choáng" vì tốc độ.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {ENGLISH_CONNECTED_SPEECH.map((rule) => (
+                <article
+                  key={rule.id}
+                  className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-meta text-[11px] font-semibold text-[var(--accent-primary)]">
+                      {rule.code}
+                    </span>
+                    <Badge tone="outline">{rule.ipaTag}</Badge>
+                  </div>
+
+                  <div>
+                    <h3 className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug">
+                      {rule.titleVi}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                      {rule.summaryVi}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-[7px] bg-[var(--semantic-warning-tint)] text-[var(--semantic-warning)] text-[12.5px] leading-relaxed">
+                    <strong>Mẹo cho người Việt:</strong> {rule.vietnameseTipVi}
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                    {rule.examples.map((ex) => (
+                      <div
+                        key={ex.writtenEn}
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-[7px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                      >
+                        <div className="min-w-0">
+                          <div lang="en" className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                            {ex.writtenEn}
+                          </div>
+                          <div className="font-pinyin text-[12px] text-[var(--accent-primary)] mt-0.5">
+                            Nghe thực tế: {ex.spokenCue}
+                          </div>
+                          <div className="text-[12px] text-[var(--text-tertiary)] mt-0.5">
+                            {ex.meaningVi}
+                          </div>
+                        </div>
+                        <AudioTrigger text={ex.writtenEn.replace(/ · /g, ', ')} locale="en-US" compact />
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: 40 Latin–Greek Root Families */}
         {tab === 'roots' && (
-          <div className="editorial-card-fade grid grid-cols-1 md:grid-cols-2 gap-4">
-            {ENGLISH_ROOT_FAMILIES.map((family) => (
+          <div className="editorial-card-fade space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2 p-3.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={rootQuery}
+                  onChange={(e) => setRootQuery(e.target.value)}
+                  placeholder="Tìm gốc từ hoặc từ phái sinh (vd: bio, therm, spect, ánh sáng)..."
+                  aria-label="Tìm gốc từ Latin Hy Lạp"
+                  className="w-full h-9 pl-8 pr-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: 'all', label: `Tất cả (${ENGLISH_ROOT_FAMILIES.length})` },
+                    { id: 'Latin', label: 'Latin' },
+                    { id: 'Greek', label: 'Hy Lạp (Greek)' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setRootOriginFilter(f.id)}
+                    className={cn(
+                      'px-2.5 py-1.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                      rootOriginFilter === f.id
+                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredRoots.map((family) => (
               <article
                 key={family.id}
                 className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between space-y-4"
@@ -368,6 +503,7 @@ export function EnglishFoundationsView() {
                 </div>
               </article>
             ))}
+            </div>
           </div>
         )}
       </div>

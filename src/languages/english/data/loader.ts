@@ -32,6 +32,28 @@ export interface LexiconMeta {
   sources: string[];
 }
 
+export interface PhrasalVerbParticleMeta {
+  id: string;
+  logicVi: string;
+  count: number;
+}
+
+export interface PhrasalVerbRawItem {
+  id: string;
+  w: string;
+  p: string;
+  def: string;
+  ex: string;
+  syn?: string[];
+}
+
+export interface PhrasalVerbDataset {
+  generatedAt: string;
+  total: number;
+  particles: PhrasalVerbParticleMeta[];
+  items: Array<EnglishVocabEntry & { particle: string }>;
+}
+
 const curatedByWord = new Map<string, EnglishVocabEntry>();
 for (const entry of Object.values(ENGLISH_VOCAB_MAP)) {
   curatedByWord.set(entry.word.toLowerCase(), entry);
@@ -44,6 +66,8 @@ let metaCache: LexiconMeta | null = null;
 let metaInFlight: Promise<LexiconMeta | null> | null = null;
 let scienceReadingsCache: EnglishGradedText[] | null = null;
 let scienceReadingsInFlight: Promise<EnglishGradedText[]> | null = null;
+let phrasalCache: PhrasalVerbDataset | null = null;
+let phrasalInFlight: Promise<PhrasalVerbDataset | null> | null = null;
 
 function dataUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -162,6 +186,12 @@ export function getResolvedVocabById(id: string): EnglishVocabEntry | null {
 export async function resolveVocabByIdAsync(id: string): Promise<EnglishVocabEntry | null> {
   const immediate = getResolvedVocabById(id);
   if (immediate) return immediate;
+
+  if (id.startsWith('en_pv_')) {
+    await loadPhrasalVerbs();
+    return resolvedById.get(id) ?? null;
+  }
+
   if (!id.startsWith('en_lex_')) return null;
 
   for (const level of CEFR_SHARD_LEVELS) {
@@ -175,6 +205,60 @@ export async function resolveVocabByIdAsync(id: string): Promise<EnglishVocabEnt
     }
   }
   return null;
+}
+
+export function hydratePhrasalVerb(raw: PhrasalVerbRawItem): EnglishVocabEntry & { particle: string } {
+  const parts = raw.w.split(/\s+/);
+  const hydrated: EnglishVocabEntry & { particle: string } = {
+    id: raw.id,
+    levelCode: 'B1–B2',
+    word: raw.w,
+    ipaUs: `/${raw.w}/`,
+    syllables: parts.map((text, idx) => ({ text, stressed: idx === parts.length - 1 })),
+    partOfSpeech: 'Phrasal Verb',
+    register: 'Spoken',
+    meaningVi: raw.def,
+    collocations: [],
+    morphemes: [],
+    wordFamily: raw.syn && raw.syn.length > 0 ? [raw.w, ...raw.syn] : [raw.w],
+    contrastiveNoteVi: `Nhóm tiểu từ "${raw.p}" — trong tiếng Anh giao tiếp, Phrasal Verb luôn nhấn trọng âm rõ hơn vào tiểu từ "${raw.p}".`,
+    exampleEn: raw.ex,
+    exampleVi: `Cụm đồng nghĩa tương đương: ${(raw.syn && raw.syn.length > 0 ? raw.syn.join(', ') : raw.def)}.`,
+    source: 'lexicon',
+    particle: raw.p,
+  };
+  resolvedById.set(raw.id, hydrated);
+  return hydrated;
+}
+
+export async function loadPhrasalVerbs(): Promise<PhrasalVerbDataset | null> {
+  if (phrasalCache) return phrasalCache;
+  if (phrasalInFlight) return phrasalInFlight;
+
+  phrasalInFlight = fetch(dataUrl('phrasal-verbs.json'))
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const raw = (await res.json()) as {
+        generatedAt: string;
+        total: number;
+        particles: PhrasalVerbParticleMeta[];
+        items: PhrasalVerbRawItem[];
+      };
+      const dataset: PhrasalVerbDataset = {
+        generatedAt: raw.generatedAt,
+        total: raw.total,
+        particles: raw.particles,
+        items: raw.items.map(hydratePhrasalVerb),
+      };
+      phrasalCache = dataset;
+      return dataset;
+    })
+    .catch(() => null)
+    .finally(() => {
+      phrasalInFlight = null;
+    });
+
+  return phrasalInFlight;
 }
 
 export function isShardLoaded(level: CefrShardLevel): boolean {
@@ -211,4 +295,6 @@ export function resetLexiconLoaderCache(): void {
   metaInFlight = null;
   scienceReadingsCache = null;
   scienceReadingsInFlight = null;
+  phrasalCache = null;
+  phrasalInFlight = null;
 }

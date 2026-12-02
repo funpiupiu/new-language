@@ -1,6 +1,14 @@
 import type { MinimalPairEntry, RootFamilyEntry } from '@core/domain/types';
+import {
+  ENGLISH_CONNECTED_SPEECH,
+  ENGLISH_MINIMAL_PAIRS_EXTRA,
+  ENGLISH_ROOT_FAMILIES_EXTRA,
+  type ConnectedSpeechRule,
+} from './foundationsExpanded';
 
-export const ENGLISH_MINIMAL_PAIRS: MinimalPairEntry[] = [
+export { ENGLISH_CONNECTED_SPEECH, type ConnectedSpeechRule };
+
+const ENGLISH_MINIMAL_PAIRS_CORE: MinimalPairEntry[] = [
   {
     id: 'mp_i_long_short',
     contrastLabel: '/ɪ/ vs /iː/',
@@ -69,7 +77,12 @@ export const ENGLISH_MINIMAL_PAIRS: MinimalPairEntry[] = [
   },
 ];
 
-export const ENGLISH_ROOT_FAMILIES: RootFamilyEntry[] = [
+export const ENGLISH_MINIMAL_PAIRS: MinimalPairEntry[] = [
+  ...ENGLISH_MINIMAL_PAIRS_CORE,
+  ...ENGLISH_MINIMAL_PAIRS_EXTRA,
+];
+
+const ENGLISH_ROOT_FAMILIES_CORE: RootFamilyEntry[] = [
   {
     id: 'root_spect',
     root: 'spect / spic',
@@ -206,4 +219,9 @@ export const ENGLISH_ROOT_FAMILIES: RootFamilyEntry[] = [
       { vocabId: 'en_evaporate', word: 'evaporate', breakdown: 'e (ra) + vapor (hơi) + ate', meaningVi: 'bay hơi' },
     ],
   },
+];
+
+export const ENGLISH_ROOT_FAMILIES: RootFamilyEntry[] = [
+  ...ENGLISH_ROOT_FAMILIES_CORE,
+  ...ENGLISH_ROOT_FAMILIES_EXTRA,
 ];

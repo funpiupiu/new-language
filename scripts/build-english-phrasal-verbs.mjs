@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+/**
+ * Compiles 360 high-frequency English Phrasal Verbs grouped by spatial particle
+ * logic (up, out, off, on, in, down, over, through, back, away) from
+ * corpora/english/03_morphology_phrasal/phrasal-verbs.json into
+ * public/data/en/phrasal-verbs.json.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+const SOURCE_FILE = path.join(ROOT, 'corpora', 'english', '03_morphology_phrasal', 'phrasal-verbs.json');
+const OUT_FILE = path.join(ROOT, 'public', 'data', 'en', 'phrasal-verbs.json');
+
+const PARTICLES = [
+  { id: 'up', logicVi: 'Hoàn tất · Tăng lên · Xuất hiện (give up, speed up, show up)' },
+  { id: 'out', logicVi: 'Lộ ra · Cạn kiệt · Giải quyết (figure out, run out, find out)' },
+  { id: 'off', logicVi: 'Tách rời · Ngừng · Hoãn lại (put off, take off, call off)' },
+  { id: 'on', logicVi: 'Tiếp tục · Bật · Dựa vào (carry on, rely on, move on)' },
+  { id: 'down', logicVi: 'Giảm xuống · Ghi chép · Suy sụp (break down, slow down, write down)' },
+  { id: 'in', logicVi: 'Đi vào · Nộp · Tham gia (check in, hand in, fill in)' },
+  { id: 'over', logicVi: 'Xem xét lại · Vượt qua · Bàn giao (get over, go over, take over)' },
+  { id: 'through', logicVi: 'Xuyên suốt · Trải qua · Hoàn thành (go through, follow through, break through)' },
+  { id: 'back', logicVi: 'Quay lại · Trả lại · Kìm nén (hold back, look back, pay back)' },
+  { id: 'away', logicVi: 'Rời xa · Cất đi · Biến mất (give away, put away, fade away)' },
+];
+
+const PARTICLE_SET = new Set(PARTICLES.map((p) => p.id));
+
+function slugify(phrase) {
+  return (
+    'en_pv_' +
+    phrase
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+  );
+}
+
+function main() {
+  if (!fs.existsSync(SOURCE_FILE)) {
+    throw new Error(`Missing ${SOURCE_FILE}. Run "npm run corpora:fetch" first.`);
+  }
+
+  const raw = JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'));
+  const buckets = new Map(PARTICLES.map((p) => [p.id, []]));
+  const usedIds = new Set();
+
+  for (const [phrase, data] of Object.entries(raw)) {
+    const words = phrase.trim().toLowerCase().split(/\s+/);
+    if (words.length < 2 || words.length > 3) continue;
+    const particle = words[1];
+    if (!PARTICLE_SET.has(particle)) continue;
+
+    const descriptions = Array.isArray(data.descriptions) ? data.descriptions.filter(Boolean) : [];
+    const examples = Array.isArray(data.examples) ? data.examples.filter(Boolean) : [];
+    const synonyms = Array.isArray(data.synonyms) ? data.synonyms.filter(Boolean) : [];
+    const freq = typeof data.frequency === 'number' ? data.frequency : 0;
+
+    if (descriptions.length === 0 || examples.length === 0) continue;
+
+    const id = slugify(phrase);
+    if (usedIds.has(id)) continue;
+    usedIds.add(id);
+
+    // Prefer concise primary definition and clean example
+    const def = descriptions[0].trim();
+    const ex = examples[0].trim();
+    if (def.length > 220 || ex.length > 220) continue;
+
+    buckets.get(particle).push({
+      id,
+      w: phrase.trim(),
+      p: particle,
+      freq,
+      def,
+      ex,
+      syn: synonyms.slice(0, 4),
+    });
+  }
+
+  // Pick top entries per particle (balanced across all 10 spatial particles -> 360 total)
+  const PER_PARTICLE_CAP = {
+    up: 50,
+    out: 50,
+    off: 40,
+    on: 40,
+    down: 35,
+    in: 35,
+    over: 30,
+    through: 25,
+    back: 30,
+    away: 25,
+  };
+
+  const selected = [];
+  const counts = {};
+
+  for (const particle of PARTICLES) {
+    const list = buckets.get(particle.id);
+    list.sort((a, b) => b.freq - a.freq || a.w.localeCompare(b.w));
+    const cap = PER_PARTICLE_CAP[particle.id] ?? 30;
+    const slice = list.slice(0, cap).map(({ freq: _f, ...rest }) => rest);
+    counts[particle.id] = slice.length;
+    selected.push(...slice);
+  }
+
+  const output = {
+    generatedAt: new Date().toISOString(),
+    total: selected.length,
+    particles: PARTICLES.map((p) => ({ ...p, count: counts[p.id] ?? 0 })),
+    items: selected,
+  };
+
+  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
+  const json = JSON.stringify(output);
+  fs.writeFileSync(OUT_FILE, json, 'utf8');
+
+  console.log(
+    `Wrote ${path.relative(ROOT, OUT_FILE)}: ${selected.length} phrasal verbs across ${PARTICLES.length} particles (${(Buffer.byteLength(json) / 1024).toFixed(1)} KB)`
+  );
+  console.log('Distribution:', JSON.stringify(counts));
+}
+
+main();

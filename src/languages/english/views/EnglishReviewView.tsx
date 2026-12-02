@@ -23,9 +23,11 @@ import {
   getResolvedVocabById,
   loadLexiconMeta,
   loadLexiconShard,
+  loadPhrasalVerbs,
   resolveVocabByIdAsync,
   type CefrShardLevel,
   type LexiconMeta,
+  type PhrasalVerbDataset,
 } from '@langs/english/data/loader';
 import { StressPatternBar } from '@langs/english/components/MorphemeBox';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
@@ -57,12 +59,14 @@ export function EnglishReviewView() {
   const [reviewMode, setReviewMode] = useState<ReviewMode>('recognition');
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
 
-  // Lazy CEFR Lexicon Explorer state
+  // Lazy CEFR Lexicon & Phrasal Verbs Explorer state
   const [lexiconMeta, setLexiconMeta] = useState<LexiconMeta | null>(null);
-  const [activeCefr, setActiveCefr] = useState<CefrShardLevel>('A2');
+  const [activeCefr, setActiveCefr] = useState<CefrShardLevel | 'PHRASAL'>('A2');
   const [lexiconFilter, setLexiconFilter] = useState<LexiconFilter>('all');
+  const [activeParticle, setActiveParticle] = useState<string>('all');
   const [lexiconQuery, setLexiconQuery] = useState('');
   const [lexiconItems, setLexiconItems] = useState<EnglishVocabEntry[]>([]);
+  const [phrasalDataset, setPhrasalDataset] = useState<PhrasalVerbDataset | null>(null);
   const [lexiconLoading, setLexiconLoading] = useState(false);
   const [lexiconError, setLexiconError] = useState<string | null>(null);
   const [lexiconLimit, setLexiconLimit] = useState(40);
@@ -88,7 +92,7 @@ export function EnglishReviewView() {
     };
   }, [srsCards]);
 
-  // Load CEFR metadata and active shard on demand when opening the Lexicon tab
+  // Load CEFR metadata and active shard (or Phrasal Verbs) on demand
   useEffect(() => {
     if (viewTab !== 'lexicon') return;
     let active = true;
@@ -97,19 +101,41 @@ export function EnglishReviewView() {
     });
     setLexiconLoading(true);
     setLexiconError(null);
-    void loadLexiconShard(activeCefr)
-      .then((entries) => {
-        if (!active) return;
-        setLexiconItems(entries);
-        setLexiconLimit(40);
-        setLexiconRevision((n) => n + 1);
-      })
-      .catch(() => {
-        if (active) setLexiconError('Không thể tải kho từ điển CEFR cho cấp độ này.');
-      })
-      .finally(() => {
-        if (active) setLexiconLoading(false);
-      });
+
+    if (activeCefr === 'PHRASAL') {
+      void loadPhrasalVerbs()
+        .then((dataset) => {
+          if (!active) return;
+          if (!dataset) {
+            setLexiconError('Không thể tải kho Phrasal Verbs.');
+            return;
+          }
+          setPhrasalDataset(dataset);
+          setLexiconItems(dataset.items);
+          setLexiconLimit(40);
+          setLexiconRevision((n) => n + 1);
+        })
+        .catch(() => {
+          if (active) setLexiconError('Không thể tải kho Phrasal Verbs.');
+        })
+        .finally(() => {
+          if (active) setLexiconLoading(false);
+        });
+    } else {
+      void loadLexiconShard(activeCefr)
+        .then((entries) => {
+          if (!active) return;
+          setLexiconItems(entries);
+          setLexiconLimit(40);
+          setLexiconRevision((n) => n + 1);
+        })
+        .catch(() => {
+          if (active) setLexiconError('Không thể tải kho từ điển CEFR cho cấp độ này.');
+        })
+        .finally(() => {
+          if (active) setLexiconLoading(false);
+        });
+    }
     return () => {
       active = false;
     };
@@ -210,17 +236,23 @@ export function EnglishReviewView() {
   const filteredLexicon = useMemo(() => {
     const q = lexiconQuery.trim().toLowerCase();
     return lexiconItems.filter((item) => {
-      if (lexiconFilter === 'ngsl' && !item.isNgsl) return false;
-      if (lexiconFilter === 'nawl' && !item.isNawl) return false;
-      if (lexiconFilter === 'curated' && item.source !== 'curated') return false;
+      if (activeCefr === 'PHRASAL') {
+        const pItem = item as EnglishVocabEntry & { particle?: string };
+        if (activeParticle !== 'all' && pItem.particle !== activeParticle) return false;
+      } else {
+        if (lexiconFilter === 'ngsl' && !item.isNgsl) return false;
+        if (lexiconFilter === 'nawl' && !item.isNawl) return false;
+        if (lexiconFilter === 'curated' && item.source !== 'curated') return false;
+      }
       if (!q) return true;
       return (
         item.word.toLowerCase().includes(q) ||
         item.meaningVi.toLowerCase().includes(q) ||
-        item.partOfSpeech.toLowerCase().includes(q)
+        item.partOfSpeech.toLowerCase().includes(q) ||
+        item.exampleEn.toLowerCase().includes(q)
       );
     });
-  }, [lexiconItems, lexiconFilter, lexiconQuery]);
+  }, [lexiconItems, activeCefr, activeParticle, lexiconFilter, lexiconQuery]);
 
   const leechCount = srsCards.filter((c) => c.isLeech).length;
   const totalSession = reviewedInSession + queueIds.length;
@@ -650,7 +682,7 @@ export function EnglishReviewView() {
                 </Badge>
               </div>
 
-              {/* CEFR Level Tabs */}
+              {/* CEFR Level Tabs + Phrasal Verbs */}
               <div className="flex flex-wrap items-center gap-1.5">
                 {CEFR_SHARD_LEVELS.map((lvl) => (
                   <button
@@ -668,9 +700,21 @@ export function EnglishReviewView() {
                     {lexiconMeta?.levels[lvl] ? ` (${lexiconMeta.levels[lvl].toLocaleString('vi-VN')})` : ''}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveCefr('PHRASAL')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-[6px] border text-[12.5px] font-semibold transition-colors cursor-pointer',
+                    activeCefr === 'PHRASAL'
+                      ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                      : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  )}
+                >
+                  Phrasal Verbs{phrasalDataset ? ` (${phrasalDataset.total})` : ' (360)'}
+                </button>
               </div>
 
-              {/* Search + Priority Filters */}
+              {/* Search + Priority Filters or Particle Logic Filters */}
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -681,40 +725,93 @@ export function EnglishReviewView() {
                       setLexiconQuery(e.target.value);
                       setLexiconLimit(40);
                     }}
-                    placeholder={`Tìm từ trong cấp độ ${activeCefr} (vd: analyze, consensus, gravity)...`}
+                    placeholder={
+                      activeCefr === 'PHRASAL'
+                        ? 'Tìm Phrasal Verb (vd: figure out, put off, carry on)...'
+                        : `Tìm từ trong cấp độ ${activeCefr} (vd: analyze, consensus, gravity)...`
+                    }
                     aria-label="Tìm từ trong từ điển CEFR"
                     className="w-full h-9 pl-8 pr-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)]"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      { id: 'all', label: 'Tất cả' },
-                      { id: 'ngsl', label: 'NGSL Lõi' },
-                      { id: 'nawl', label: 'NAWL Học thuật' },
-                      { id: 'curated', label: 'Biên soạn sâu' },
-                    ] as const
-                  ).map((f) => (
+                {activeCefr !== 'PHRASAL' && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(
+                      [
+                        { id: 'all', label: 'Tất cả' },
+                        { id: 'ngsl', label: 'NGSL Lõi' },
+                        { id: 'nawl', label: 'NAWL Học thuật' },
+                        { id: 'curated', label: 'Biên soạn sâu' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setLexiconFilter(f.id);
+                          setLexiconLimit(40);
+                        }}
+                        className={cn(
+                          'px-2.5 py-1.5 rounded-[6px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                          lexiconFilter === f.id
+                            ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                            : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        )}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Spatial Particle Logic Pills (Phrasal Verbs Mode) */}
+              {activeCefr === 'PHRASAL' && phrasalDataset && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
-                      key={f.id}
                       type="button"
                       onClick={() => {
-                        setLexiconFilter(f.id);
+                        setActiveParticle('all');
                         setLexiconLimit(40);
                       }}
                       className={cn(
-                        'px-2.5 py-1.5 rounded-[6px] border text-[11.5px] font-medium transition-colors cursor-pointer',
-                        lexiconFilter === f.id
+                        'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                        activeParticle === 'all'
                           ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
-                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                       )}
                     >
-                      {f.label}
+                      Tất cả ({phrasalDataset.total})
                     </button>
-                  ))}
+                    {phrasalDataset.particles.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveParticle(p.id);
+                          setLexiconLimit(40);
+                        }}
+                        className={cn(
+                          'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                          activeParticle === p.id
+                            ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                            : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        )}
+                      >
+                        +{p.id} ({p.count})
+                      </button>
+                    ))}
+                  </div>
+                  {activeParticle !== 'all' && (
+                    <div className="px-3 py-2 rounded-[6px] bg-[var(--accent-tint)] text-[12px] text-[var(--accent-primary)]">
+                      <strong>Logic tiểu từ "{activeParticle}":</strong>{' '}
+                      {phrasalDataset.particles.find((p) => p.id === activeParticle)?.logicVi}
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
 
             {lexiconLoading ? (
@@ -765,7 +862,7 @@ export function EnglishReviewView() {
                             {item.isNawl && <Badge tone="outline">NAWL</Badge>}
                             {item.source === 'curated' && <Badge tone="success">Sâu</Badge>}
                           </div>
-                          {item.source === 'curated' && (
+                          {(item.source === 'curated' || activeCefr === 'PHRASAL') && (
                             <p className="text-[12.5px] text-[var(--text-secondary)] truncate mt-0.5">
                               {item.meaningVi}
                             </p>

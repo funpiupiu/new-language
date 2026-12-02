@@ -15,9 +15,15 @@ import rawB1 from '../public/data/en/lexicon-b1.json';
 import rawB2 from '../public/data/en/lexicon-b2.json';
 import rawC1 from '../public/data/en/lexicon-c1.json';
 import rawScienceReadings from '../public/data/en/readings-science-a2b1.json';
+import rawPhrasalVerbs from '../public/data/en/phrasal-verbs.json';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
 import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
+import {
+  ENGLISH_CONNECTED_SPEECH,
+  ENGLISH_MINIMAL_PAIRS,
+  ENGLISH_ROOT_FAMILIES,
+} from '@langs/english/data/foundations';
 import type { EnglishGradedText } from '@core/domain/types';
 
 const SHARDS: Record<CefrShardLevel, LexiconShardRawEntry[]> = {
@@ -167,6 +173,34 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
         expect(q.correctIndex).toBeLessThan(q.options.length);
         if (q.relatedVocabId) {
           expect(Boolean(ENGLISH_VOCAB_MAP[q.relatedVocabId])).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('validates 360 Phrasal Verbs, 14 Minimal Pairs, 6 Connected Speech rules, and 40 Root Families', () => {
+    expect(rawPhrasalVerbs.total).toBe(360);
+    expect(rawPhrasalVerbs.particles.length).toBe(10);
+    const pvIds = new Set<string>();
+    for (const item of rawPhrasalVerbs.items) {
+      expect(item.id.startsWith('en_pv_')).toBe(true);
+      expect(pvIds.has(item.id)).toBe(false);
+      pvIds.add(item.id);
+      expect(item.def.length).toBeGreaterThan(0);
+      expect(item.ex.length).toBeGreaterThan(0);
+    }
+
+    expect(ENGLISH_MINIMAL_PAIRS.length).toBe(14);
+    expect(ENGLISH_CONNECTED_SPEECH.length).toBe(6);
+    expect(ENGLISH_ROOT_FAMILIES.length).toBe(40);
+    const rootIds = new Set<string>();
+    for (const f of ENGLISH_ROOT_FAMILIES) {
+      expect(rootIds.has(f.id)).toBe(false);
+      rootIds.add(f.id);
+      expect(f.derivedWords.length).toBeGreaterThanOrEqual(3);
+      for (const dw of f.derivedWords) {
+        if (dw.vocabId) {
+          expect(Boolean(ENGLISH_VOCAB_MAP[dw.vocabId])).toBe(true);
         }
       }
     }
