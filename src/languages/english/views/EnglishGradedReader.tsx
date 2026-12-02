@@ -1,0 +1,391 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Clock, Eye, Headphones, Info, Mic, Play, RotateCcw, Square } from 'lucide-react';
+import { AppShell } from '@app/shell/AppShell';
+import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
+import { useAppStore } from '@core/stores/useAppStore';
+import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
+import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
+import { AudioTrigger } from '@ds/patterns/AudioTrigger';
+import { Badge } from '@ds/primitives/Badge';
+import { Button } from '@ds/primitives/Button';
+import { cn } from '@shared/cn';
+
+export function EnglishGradedReader() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const prefs = useAppStore((s) => s.data.prefsByLang.en);
+  const inspectedVocabId = useAppStore((s) => s.inspectedVocabId);
+  const inspectVocab = useAppStore((s) => s.inspectVocab);
+  const setHanziFontMode = useAppStore((s) => s.setHanziFontMode);
+
+  const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
+  const [blindListening, setBlindListening] = useState(false);
+
+  const scienceCount = ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống').length;
+  const editorialCount = ENGLISH_GRADED_TEXTS.length - scienceCount;
+
+  const visibleTexts = useMemo(() => {
+    if (topicFilter === 'science') {
+      return ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống');
+    }
+    if (topicFilter === 'editorial') {
+      return ENGLISH_GRADED_TEXTS.filter((t) => t.topic !== 'Khoa học Đời sống');
+    }
+    return ENGLISH_GRADED_TEXTS;
+  }, [topicFilter]);
+
+  const selectedId = searchParams.get('text') ?? visibleTexts[0]?.id ?? ENGLISH_GRADED_TEXTS[0].id;
+  const activeText = useMemo(
+    () => ENGLISH_GRADED_TEXTS.find((t) => t.id === selectedId) ?? visibleTexts[0] ?? ENGLISH_GRADED_TEXTS[0],
+    [selectedId, visibleTexts]
+  );
+
+  const fullEssayText = activeText.paragraphs.map((p) => p.fullText).join(' ');
+  const isSerif = prefs.hanziFontMode !== 'sans';
+
+  const retellPhrases = useMemo(() => {
+    const phrases: string[] = [];
+    for (const p of activeText.paragraphs) {
+      for (const seg of p.segments) {
+        if (seg.vocabId && !phrases.includes(seg.text)) {
+          phrases.push(seg.text);
+        }
+      }
+    }
+    return phrases.slice(0, 4);
+  }, [activeText]);
+
+  const [retellSec, setRetellSec] = useState(60);
+  const [retellRunning, setRetellRunning] = useState(false);
+  const [retellChecked, setRetellChecked] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setRetellSec(60);
+    setRetellRunning(false);
+    setRetellChecked({});
+  }, [activeText.id]);
+
+  useEffect(() => {
+    if (!retellRunning) return;
+    if (retellSec <= 0) {
+      setRetellRunning(false);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setRetellSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [retellRunning, retellSec]);
+
+  return (
+    <AppShell
+      breadcrumb={`Phòng đọc / ${activeText.code}`}
+      topbarControls={<StudyToolbarControls />}
+    >
+      <div className="mx-auto max-w-[740px] px-5 py-7 md:px-10 md:py-10">
+        {/* Topic Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-4">
+          {(
+            [
+              { id: 'all', label: `Tất cả (${ENGLISH_GRADED_TEXTS.length})` },
+              { id: 'science', label: `Khoa học Đời sống · 10 Vạn Câu Hỏi Vì Sao (${scienceCount})` },
+              { id: 'editorial', label: `Tư duy & Công việc (${editorialCount})` },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => {
+                setTopicFilter(f.id);
+                const nextList =
+                  f.id === 'science'
+                    ? ENGLISH_GRADED_TEXTS.filter((t) => t.topic === 'Khoa học Đời sống')
+                    : f.id === 'editorial'
+                      ? ENGLISH_GRADED_TEXTS.filter((t) => t.topic !== 'Khoa học Đời sống')
+                      : ENGLISH_GRADED_TEXTS;
+                if (nextList[0] && !nextList.some((t) => t.id === activeText.id)) {
+                  setSearchParams({ text: nextList[0].id });
+                  inspectVocab(null);
+                }
+              }}
+              className={cn(
+                'px-3 py-1.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                topicFilter === f.id
+                  ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Balanced Story Switcher */}
+        <nav aria-label="Chọn bài luận Tiếng Anh" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-7">
+          {visibleTexts.map((item) => {
+            const active = item.id === activeText.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSearchParams({ text: item.id });
+                  inspectVocab(null);
+                }}
+                className={cn(
+                  'px-3 py-2.5 rounded-[8px] border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between',
+                  active
+                    ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                )}
+              >
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span
+                    className={cn(
+                      'font-mono-meta text-[11px] font-semibold shrink-0',
+                      active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                    )}
+                  >
+                    {item.code}
+                  </span>
+                  <span lang="en" className="text-[12.5px] font-medium leading-snug line-clamp-1">
+                    {item.titleEn}
+                  </span>
+                </div>
+                <div className="mt-1 text-[11px] text-[var(--text-tertiary)]">
+                  {item.knownCoveragePercent}% từ quen · {item.estimatedMinutes} phút
+                </div>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Oxford Editorial Essay Sheet */}
+        <article className="editorial-card-fade rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-8 md:px-11 md:py-11">
+          <header className="pb-7 border-b border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="accent">{activeText.levelCode}</Badge>
+                <Badge tone="success">{activeText.knownCoveragePercent}% từ quen thuộc</Badge>
+                <span className="text-[12px] text-[var(--text-tertiary)]">
+                  {activeText.wordCount} từ · {activeText.estimatedMinutes} phút đọc
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBlindListening((v) => !v)}
+                  aria-pressed={blindListening}
+                  className={cn(
+                    'tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                    blindListening
+                      ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  )}
+                >
+                  <Headphones className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>{blindListening ? 'Đang ẩn chữ' : 'Nghe trước'}</span>
+                </button>
+                <AudioTrigger text={fullEssayText} locale="en-US" label="Nghe cả bài" />
+              </div>
+            </div>
+
+            <h1 lang="en" className="font-editorial text-[28px] md:text-[32px] font-medium leading-[1.2] text-[var(--text-primary)]">
+              {activeText.titleEn}
+            </h1>
+            <p className="text-[16px] text-[var(--text-secondary)] mt-2 font-medium">
+              {activeText.titleVi}
+            </p>
+            <p className="mt-2.5 text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+              {activeText.introVi}
+            </p>
+
+            {/* Prose Style Switcher */}
+            <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-[12px]">
+              <span className="text-[var(--text-tertiary)]">
+                Chạm vào từ gạch chân để mở giải phẫu IPA, Gốc từ & Collocations bên phải.
+              </span>
+              <div className="flex items-center gap-1 bg-[var(--bg-canvas)] p-0.5 rounded-[6px] border border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => setHanziFontMode('serif')}
+                  className={cn(
+                    'px-2 py-1 rounded-[4px] text-[11.5px] font-medium transition-colors cursor-pointer',
+                    isSerif
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
+                  )}
+                >
+                  Editorial Serif
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHanziFontMode('sans')}
+                  className={cn(
+                    'px-2 py-1 rounded-[4px] text-[11.5px] font-medium transition-colors cursor-pointer',
+                    !isSerif
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
+                  )}
+                >
+                  Clean Sans
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Essay Paragraphs (or Blind Listening Mode) */}
+          {blindListening ? (
+            <div className="editorial-card-fade my-8 p-7 rounded-[10px] border border-dashed border-[var(--accent-border)] bg-[var(--bg-canvas)] text-center space-y-4">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] bg-[var(--accent-tint)] text-[var(--accent-primary)] mx-auto">
+                <Headphones className="w-5 h-5" strokeWidth={1.6} />
+              </div>
+              <div className="space-y-1.5 max-w-[440px] mx-auto">
+                <h2 className="font-editorial text-[21px] font-medium text-[var(--text-primary)]">
+                  Chế độ Luyện Nghe Chủ Động (Ẩn văn bản)
+                </h2>
+                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                  Nghe trọn bài 1–2 lần bằng giọng US/UK (có thể hạ xuống 0.75× trên thanh công cụ) để tự hiểu hiện tượng khoa học trước khi mở văn bản đối chiếu.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <AudioTrigger text={fullEssayText} locale="en-US" label="Phát toàn bài ngay" />
+                <Button variant="secondary" size="sm" onClick={() => setBlindListening(false)}>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Hiện văn bản để đọc & tra từ</span>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="py-8 space-y-8">
+              {activeText.paragraphs.map((paragraph, pIndex) => (
+                <section key={paragraph.id} className="space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-wrap items-end gap-y-2.5 gap-x-1.5 flex-1">
+                      {paragraph.segments.map((seg, sIdx) => (
+                        <EnglishWordToken
+                          key={`${paragraph.id}-${sIdx}-${seg.text}`}
+                          segment={seg}
+                          showIpa={prefs.showPinyin}
+                          highlightCollocations={prefs.showToneColors}
+                          fontScale={prefs.readingFontScale}
+                          serifProse={isSerif}
+                          selected={Boolean(seg.vocabId && inspectedVocabId === seg.vocabId)}
+                          onInspect={(vocabId) => inspectVocab(vocabId)}
+                        />
+                      ))}
+                    </div>
+                    <div className="pt-1 shrink-0">
+                      <AudioTrigger
+                        text={paragraph.fullText}
+                        locale="en-US"
+                        label={`Đoạn ${pIndex + 1}`}
+                        compact
+                      />
+                    </div>
+                  </div>
+
+                  {prefs.showTranslation && (
+                    <p className="editorial-card-fade pl-3.5 border-l-2 border-[var(--accent-border)] text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
+                      {paragraph.translationVi}
+                    </p>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+
+          {/* Editorial Focus Notes + Read & Retell 60s Speaking Loop */}
+          <footer className="pt-6 border-t border-[var(--border-subtle)] space-y-6">
+            <details open>
+              <summary className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-tertiary)] cursor-pointer select-none list-none">
+                <Info className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                <span>Ghi chú Collocations & Gốc từ trong bài</span>
+              </summary>
+              <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {activeText.focusNotes.map((note) => (
+                  <div
+                    key={note.term}
+                    className="p-3.5 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                  >
+                    <div className="text-[13px] font-semibold text-[var(--text-primary)]">{note.term}</div>
+                    <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                      {note.noteVi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </details>
+
+            {/* Read & Retell 60s Active Speaking Module */}
+            <section
+              aria-label="Luyện nói Read and Retell"
+              className="p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/45 space-y-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Mic className="w-4 h-4 text-[var(--accent-primary)]" strokeWidth={1.6} />
+                  <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                    Luyện Nói sau khi đọc · Read & Retell (60s)
+                  </h2>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-meta inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12.5px] font-semibold text-[var(--text-primary)]">
+                    <Clock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    00:{String(retellSec).padStart(2, '0')}
+                  </span>
+                  <Button
+                    variant={retellRunning ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setRetellRunning((v) => !v)}
+                  >
+                    {retellRunning ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{retellRunning ? 'Dừng' : 'Bắt đầu'}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setRetellRunning(false);
+                      setRetellSec(60);
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                Rời mắt khỏi đoạn văn và tự tóm tắt lại ý chính của bài trong 60 giây bằng lời của bạn. Bấm đánh dấu các cụm từ dưới đây khi bạn đã dùng thành tiếng:
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {retellPhrases.map((phrase) => {
+                  const checked = Boolean(retellChecked[phrase]);
+                  return (
+                    <button
+                      key={phrase}
+                      type="button"
+                      onClick={() => setRetellChecked((prev) => ({ ...prev, [phrase]: !prev[phrase] }))}
+                      lang="en"
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] border text-[12.5px] transition-colors cursor-pointer',
+                        checked
+                          ? 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)] text-[var(--semantic-success)] font-medium'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)]'
+                      )}
+                    >
+                      {checked && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      <span>{phrase}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </footer>
+        </article>
+      </div>
+    </AppShell>
+  );
+}

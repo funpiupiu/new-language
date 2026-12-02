@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans-ui: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-phonetic: "Noto Sans", "Be Vietnam Pro", sans-serif;
+  --font-hanzi: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-hanzi-sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-hanzi-kai: "LXGW WenKai", "KaiTi", "STKaiti", "BiauKai", "Noto Serif SC", serif;
+  --font-mono-meta: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   THE SCHOLAR'S EDITORIAL DESK — DESIGN SYSTEM TOKENS
+   Light Mode: Xuan Paper (Giấy Tuyên) | Dark Mode: Inkstone (Nghiên Mực)
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Surface & Ink Architecture */
+  --bg-canvas: light-dark(#FAF8F5, #141312);
+  --bg-surface: light-dark(#FFFFFF, #1C1B19);
+  --bg-subtle: light-dark(#F3EFE9, #242220);
+  --bg-muted: light-dark(#EAE4DB, #2E2B28);
+
+  --border-subtle: light-dark(#E6E0D6, #2E2B28);
+  --border-strong: light-dark(#CFC7BA, #44403B);
+
+  --text-primary: light-dark(#1C1917, #F2EFE9);
+  --text-secondary: light-dark(#57534E, #ABA59D);
+  --text-tertiary: light-dark(#6E6862, #8C857D);
+
+  /* Heritage Accent (Default: Chinese — Cinnabar Seal / Đỏ Chu Sa) */
+  --accent-primary: light-dark(#B23A2E, #DF6B5E);
+  --accent-hover: light-dark(#983026, #E98074);
+  --accent-tint: light-dark(#F8ECEA, #2E1E1C);
+  --accent-border: light-dark(#E7C5C0, #59332F);
+  --accent-on: #FFFFFF;
+
+  /* Semantic States */
+  --semantic-success: light-dark(#236B4B, #57B389);
+  --semantic-success-tint: light-dark(#EBF5F0, #182B22);
+  --semantic-warning: light-dark(#9A5B13, #DF9E4B);
+  --semantic-warning-tint: light-dark(#FBF3E6, #2C2316);
+  --semantic-danger: light-dark(#A63232, #E06C6C);
+  --semantic-danger-tint: light-dark(#FAEDED, #2E1B1B);
+
+  /* Muted Mineral 4-Tone + Neutral Palette (WCAG AA >= 5.2:1) */
+  --tone-1: light-dark(#2B5B84, #6CA6D9);
+  --tone-2: light-dark(#276B53, #5CB896);
+  --tone-3: light-dark(#945418, #DDA059);
+  --tone-4: light-dark(#B23A2E, #E47165);
+  --tone-5: light-dark(#6E6862, #9A938B);
+
+  /* Architectural Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dynamic Multi-Language Heritage Accents */
+:root[data-lang="zh"] {
+  --accent-primary: light-dark(#B23A2E, #DF6B5E);
+  --accent-hover: light-dark(#983026, #E98074);
+  --accent-tint: light-dark(#F8ECEA, #2E1E1C);
+  --accent-border: light-dark(#E7C5C0, #59332F);
+}
+
+:root[data-lang="en"] {
+  --accent-primary: light-dark(#264B6E, #6C9BC7);
+  --accent-hover: light-dark(#1D3B57, #83AFD6);
+  --accent-tint: light-dark(#EAF0F6, #1B2632);
+  --accent-border: light-dark(#C2D3E3, #31485E);
+}
+
+:root[data-lang="ko"] {
+  --accent-primary: light-dark(#2A6B62, #5FA89D);
+  --accent-hover: light-dark(#20544D, #76BAB0);
+  --accent-tint: light-dark(#E9F3F1, #192A28);
+  --accent-border: light-dark(#C0DCD7, #2E4F4B);
+}
+
+:root[data-lang="ja"] {
+  --accent-primary: light-dark(#3A467A, #8896D1);
+  --accent-hover: light-dark(#2E3863, #9DA9DD);
+  --accent-tint: light-dark(#ECEEF6, #1E2233);
+  --accent-border: light-dark(#C8CEE6, #384061);
+}
+
+/* Base Typography & Canvas Reset */
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+::selection {
+  background-color: var(--accent-tint);
+  color: var(--text-primary);
+}
+
+/* Accessible Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Native <dialog> Scroll Containment & Architectural Top-Layer Styling */
+dialog:modal {
+  overscroll-behavior: contain;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 0;
+  margin: auto;
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: min(85dvh, 680px);
+  width: 100%;
+  box-shadow: 0 20px 48px rgba(20, 19, 18, 0.14);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: light-dark(rgba(28, 25, 23, 0.36), rgba(10, 10, 9, 0.68));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:modal {
+    transition:
+      opacity 180ms var(--ease-editorial),
+      transform 180ms var(--ease-editorial),
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  dialog[open]:modal {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    dialog[open]:modal {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+/* Typography Helpers */
+.font-editorial {
+  font-family: var(--font-serif-display);
+  letter-spacing: -0.02em;
+}
+
+.font-hanzi {
+  font-family: var(--font-hanzi);
+}
+
+.font-hanzi-sans {
+  font-family: var(--font-hanzi-sans);
+}
+
+.font-hanzi-kai {
+  font-family: var(--font-hanzi-kai);
+}
+
+.font-pinyin {
+  font-family: var(--font-phonetic);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Opt-in Motion for Editorial Reveals & Tactile Active Press */
+@media (prefers-reduced-motion: no-preference) {
+  .editorial-panel-enter {
+    animation: panelSlideIn 220ms var(--ease-editorial) both;
+  }
+
+  .editorial-card-fade {
+    animation: subtleReveal 200ms var(--ease-editorial) both;
+  }
+
+  .tactile-press:active {
+    transform: translateY(0.5px);
+  }
+}
+
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes subtleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tone Utilities */
+.tone-1 { color: var(--tone-1); }
+.tone-2 { color: var(--tone-2); }
+.tone-3 { color: var(--tone-3); }
+.tone-4 { color: var(--tone-4); }
+.tone-5 { color: var(--tone-5); }

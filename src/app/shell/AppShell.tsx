@@ -1,0 +1,265 @@
+import { useEffect, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import {
+  BookOpen,
+  Compass,
+  Keyboard,
+  Layers,
+  LayoutGrid,
+  RotateCw,
+  AlertCircle,
+  X,
+} from 'lucide-react';
+import { useAppStore } from '@core/stores/useAppStore';
+import { getLanguagePlugin } from '@langs/registry';
+import { isCardDue } from '@core/srs/engine';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { ThemeToggle } from './ThemeToggle';
+import { ShortcutsModal } from './ShortcutsModal';
+import { ComingSoonPreview } from './ComingSoonPreview';
+import { InspectorSlot } from './InspectorSlot';
+import { speechService } from '@core/speech/speechService';
+import { cn } from '@shared/cn';
+
+interface AppShellProps {
+  children: ReactNode;
+  topbarControls?: ReactNode;
+  breadcrumb?: string;
+}
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Bàn học', icon: LayoutGrid },
+  { to: '/foundations', label: 'Nền tảng', icon: Compass },
+  { to: '/lessons', label: 'Bài học', icon: Layers },
+  { to: '/reader', label: 'Phòng đọc', icon: BookOpen },
+  { to: '/review', label: 'Ôn tập', icon: RotateCw },
+];
+
+export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps) {
+  const activeLang = useAppStore((s) => s.data.activeLang);
+  const srsCards = useAppStore((s) => s.data.srsByLang[activeLang] ?? []);
+  const zenMode = useAppStore((s) => s.zenMode);
+  const setZenMode = useAppStore((s) => s.setZenMode);
+  const inspectVocab = useAppStore((s) => s.inspectVocab);
+  const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
+  const speechFallbackNotice = useAppStore((s) => s.speechFallbackNotice);
+  const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
+  const storageWarning = useAppStore((s) => s.storageWarning);
+  const toast = useAppStore((s) => s.toast);
+
+  const location = useLocation();
+
+  useEffect(() => {
+    inspectVocab(null);
+    speechService.stop();
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, [location.pathname, activeLang, inspectVocab]);
+  const plugin = getLanguagePlugin(activeLang);
+  const dueCount = srsCards.filter((card) => isCardDue(card)).length;
+
+  const isComingSoon = plugin.meta.status === 'coming_soon';
+  const showSidebar = !zenMode;
+
+  return (
+    <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Slim Editorial Sidebar (240px) */}
+      {showSidebar && (
+        <aside
+          aria-label="Điều hướng chính"
+          className="hidden md:flex md:flex-col md:w-[240px] md:shrink-0 md:sticky md:top-0 md:h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+        >
+          {/* Brand Header */}
+          <div className="px-4 pt-4 pb-3">
+            <div className="flex items-center justify-between px-1 mb-3.5">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] border border-[var(--accent-primary)] text-[var(--accent-primary)] font-editorial text-[12px] font-semibold leading-none"
+                >
+                  N
+                </span>
+                <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                  New Language
+                </span>
+              </div>
+              <span className="font-mono-meta text-[10px] uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
+                MVP
+              </span>
+            </div>
+
+            <LanguageSwitcher />
+          </div>
+
+          {/* 5 Primary Destinations (Hick's Law) */}
+          <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
+            {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+              const isReview = to === '/review';
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-[6px] text-[13.5px] font-medium transition-colors duration-150',
+                      isComingSoon
+                        ? 'text-[var(--text-tertiary)] opacity-55 pointer-events-none'
+                        : isActive
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                          : 'text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className="flex items-center gap-2.5">
+                        <Icon
+                          className={cn(
+                            'w-4 h-4 shrink-0',
+                            isActive && !isComingSoon ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                          )}
+                          strokeWidth={1.6}
+                        />
+                        <span>{label}</span>
+                      </span>
+                      {isReview && !isComingSoon && dueCount > 0 && (
+                        <span className="font-mono-meta text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[var(--accent-tint)] text-[var(--accent-primary)] leading-none">
+                          {dueCount}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          {/* Subtle Footer Controls */}
+          <div className="p-3 border-t border-[var(--border-subtle)] space-y-0.5">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Keyboard className="w-4 h-4 text-[var(--text-tertiary)]" strokeWidth={1.5} />
+                <span>Phím tắt & Sao lưu</span>
+              </span>
+              <span className="font-mono-meta text-[11px] text-[var(--text-tertiary)]">?</span>
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {/* Center + Right Split Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Sticky Topbar (52px — well under 12% viewport height) */}
+        <header className="sticky top-0 z-20 h-[52px] shrink-0 px-4 md:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-[4px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="md:hidden w-[164px]">
+              <LanguageSwitcher compact />
+            </div>
+
+            {zenMode && (
+              <button
+                type="button"
+                onClick={() => setZenMode(false)}
+                className="text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2 py-1 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] cursor-pointer"
+              >
+                ← Thoát Zen
+              </button>
+            )}
+
+            <div className="hidden md:flex items-center gap-2 text-[12.5px] text-[var(--text-tertiary)] truncate">
+              <span className="font-medium text-[var(--text-secondary)]">{plugin.meta.nameVi}</span>
+              <span>/</span>
+              <span className="truncate text-[var(--text-primary)] font-medium">
+                {isComingSoon
+                  ? 'Lộ trình dự kiến'
+                  : breadcrumb ??
+                    NAV_ITEMS.find((i) => i.to === location.pathname)?.label ??
+                    'Bàn học'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">{!isComingSoon && topbarControls}</div>
+        </header>
+
+        {/* Non-blocking System Notices (Audio Fallback or Storage Warning) */}
+        {(speechFallbackNotice || storageWarning) && (
+          <div className="px-4 md:px-6 py-2.5 bg-[var(--semantic-warning-tint)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 text-[12.5px] text-[var(--semantic-warning)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+              <span className="truncate">{speechFallbackNotice ?? storageWarning}</span>
+            </div>
+            {speechFallbackNotice && (
+              <button
+                type="button"
+                onClick={() => setSpeechFallbackNotice(null)}
+                aria-label="Ẩn thông báo âm thanh"
+                className="p-1 rounded hover:bg-black/5 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Main Canvas + Collapsible Linguistic Inspector */}
+        <div className="flex-1 flex min-h-0">
+          <main className="flex-1 min-w-0 pb-20 md:pb-12">
+            {isComingSoon ? <ComingSoonPreview meta={plugin.meta} /> : children}
+          </main>
+
+          {!isComingSoon && <InspectorSlot />}
+        </div>
+      </div>
+
+      {/* Mobile Bottom Tab Bar (5 items in Thumb Zone) */}
+      {!zenMode && (
+        <nav
+          aria-label="Điều hướng di động"
+          className="md:hidden fixed inset-x-0 bottom-0 z-20 h-[58px] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid grid-cols-5"
+        >
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors',
+                  isComingSoon
+                    ? 'opacity-40 pointer-events-none text-[var(--text-tertiary)]'
+                    : isActive
+                      ? 'text-[var(--accent-primary)]'
+                      : 'text-[var(--text-tertiary)]'
+                )
+              }
+            >
+              <Icon className="w-[18px] h-[18px]" strokeWidth={1.6} />
+              <span className="leading-none">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
+
+      {/* Subtle Editorial Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="editorial-card-fade fixed bottom-20 md:bottom-5 right-5 z-50 px-3.5 py-2.5 rounded-[8px] bg-[#1C1917] text-[#F2EFE9] border border-[#2E2B28] text-[13px] shadow-md max-w-[320px]"
+        >
+          {toast.message}
+        </div>
+      )}
+
+      <ShortcutsModal />
+    </div>
+  );
+}

@@ -1,0 +1,376 @@
+import { useState } from 'react';
+import { ArrowRight, Headphones, RotateCcw, Volume2 } from 'lucide-react';
+import { AppShell } from '@app/shell/AppShell';
+import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
+import { ENGLISH_MINIMAL_PAIRS, ENGLISH_ROOT_FAMILIES } from '@langs/english/data/foundations';
+import { AudioTrigger } from '@ds/patterns/AudioTrigger';
+import { Badge } from '@ds/primitives/Badge';
+import { Button } from '@ds/primitives/Button';
+import { speechService } from '@core/speech/speechService';
+import { useAppStore } from '@core/stores/useAppStore';
+import { cn } from '@shared/cn';
+
+export function EnglishFoundationsView() {
+  const [tab, setTab] = useState<'phonetics' | 'roots'>('phonetics');
+  const [phoneticsMode, setPhoneticsMode] = useState<'study' | 'drill'>('study');
+  const [drillIdx, setDrillIdx] = useState(0);
+  const [targetSide, setTargetSide] = useState<'left' | 'right'>(() => (Math.random() < 0.5 ? 'left' : 'right'));
+  const [pickedSide, setPickedSide] = useState<'left' | 'right' | null>(null);
+  const [stats, setStats] = useState({ correct: 0, total: 0 });
+
+  const inspectVocab = useAppStore((s) => s.inspectVocab);
+  const prefs = useAppStore((s) => s.data.prefsByLang.en);
+  const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
+
+  const activePair = ENGLISH_MINIMAL_PAIRS[drillIdx % ENGLISH_MINIMAL_PAIRS.length];
+  const targetWord = activePair[targetSide];
+
+  const playDrillWord = async () => {
+    const res = await speechService.speakAndWait(
+      targetWord.word,
+      prefs.englishAccent ?? 'en-US',
+      prefs.audioRate
+    );
+    if (!res.ok && !res.aborted && res.fallbackMessage) {
+      setSpeechFallbackNotice(res.fallbackMessage);
+    }
+  };
+
+  const handlePickSide = (side: 'left' | 'right') => {
+    if (pickedSide) return;
+    setPickedSide(side);
+    setStats((prev) => ({
+      correct: prev.correct + (side === targetSide ? 1 : 0),
+      total: prev.total + 1,
+    }));
+  };
+
+  const handleNextDrill = () => {
+    const nextIdx = (drillIdx + 1) % ENGLISH_MINIMAL_PAIRS.length;
+    setDrillIdx(nextIdx);
+    setTargetSide(Math.random() < 0.5 ? 'left' : 'right');
+    setPickedSide(null);
+  };
+
+  return (
+    <AppShell
+      breadcrumb="Nền tảng Ngữ âm & Gốc từ"
+      topbarControls={<StudyToolbarControls audioOnly />}
+    >
+      <div className="mx-auto max-w-[920px] px-5 py-8 md:px-10 md:py-10 space-y-8">
+        <header className="pb-6 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Badge tone="accent">Trụ 01 & 02 · Nền tảng Tiếng Anh</Badge>
+              <Badge tone="outline">CEFR A2–B2</Badge>
+            </div>
+            <h1 className="font-editorial text-[30px] font-medium text-[var(--text-primary)] leading-tight">
+              Cặp âm Tối thiểu IPA & Gốc từ Latin–Hy Lạp
+            </h1>
+            <p className="mt-2 text-[14px] text-[var(--text-secondary)] max-w-[580px] leading-relaxed">
+              Chỉnh tận gốc những cặp âm người Việt hay phát âm trùng nhau, luyện nghe mù A/B, sau đó mở rộng vốn từ học thuật theo quy luật gốc từ.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shrink-0">
+            <button
+              type="button"
+              onClick={() => setTab('phonetics')}
+              className={cn(
+                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                tab === 'phonetics'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              {ENGLISH_MINIMAL_PAIRS.length} Cặp âm Tối thiểu
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('roots')}
+              className={cn(
+                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                tab === 'roots'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              {ENGLISH_ROOT_FAMILIES.length} Gốc từ Latin
+            </button>
+          </div>
+        </header>
+
+        {/* Tab 1: Minimal Pairs Lab + Ear-Training Mode */}
+        {tab === 'phonetics' && (
+          <div className="editorial-card-fade space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setPhoneticsMode('study')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-[5px] text-[12.5px] font-medium transition-colors cursor-pointer',
+                    phoneticsMode === 'study'
+                      ? 'bg-[var(--accent-tint)] text-[var(--accent-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  )}
+                >
+                  Học đối chiếu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhoneticsMode('drill')}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12.5px] font-medium transition-colors cursor-pointer',
+                    phoneticsMode === 'drill'
+                      ? 'bg-[var(--accent-tint)] text-[var(--accent-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  )}
+                >
+                  <Headphones className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>Luyện tai mù (A / B)</span>
+                </button>
+              </div>
+
+              {phoneticsMode === 'drill' && (
+                <div className="flex items-center gap-3 text-[12.5px] text-[var(--text-secondary)]">
+                  <span className="font-mono-meta">
+                    Chính xác: <strong className="text-[var(--text-primary)]">{stats.correct}/{stats.total}</strong>
+                  </span>
+                  {stats.total > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStats({ correct: 0, total: 0 })}
+                      className="inline-flex items-center gap-1 text-[12px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Đặt lại
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {phoneticsMode === 'study' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {ENGLISH_MINIMAL_PAIRS.map((pair) => (
+                  <article
+                    key={pair.id}
+                    className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-pinyin text-[14px] font-semibold text-[var(--accent-primary)]">
+                          {pair.contrastLabel}
+                        </span>
+                        <Badge tone="outline">{pair.category}</Badge>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {[pair.left, pair.right].map((side) => (
+                          <div
+                            key={side.word}
+                            className="p-3 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div lang="en" className="font-editorial text-[22px] font-medium text-[var(--text-primary)] leading-tight">
+                                {side.word}
+                              </div>
+                              <div className="font-pinyin text-[12.5px] font-medium text-[var(--accent-primary)] mt-0.5">
+                                {side.ipa}
+                              </div>
+                              <div className="text-[11.5px] text-[var(--text-tertiary)] mt-0.5 truncate">
+                                {side.meaningVi}
+                              </div>
+                            </div>
+                            <AudioTrigger text={side.word} locale="en-US" compact />
+                          </div>
+                        ))}
+                      </div>
+
+                      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                        <strong className="text-[var(--text-primary)]">Khẩu hình:</strong> {pair.articulationTipVi}
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-[7px] bg-[var(--bg-subtle)] text-[12.5px] text-[var(--text-secondary)] leading-relaxed border-l-2 border-[var(--accent-primary)]">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)] block mb-0.5">
+                        Bẫy phát âm của người Việt
+                      </span>
+                      {pair.vietnameseTrapVi}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              /* Minimal Pair Ear-Training Blind Drill */
+              <article className="max-w-[620px] mx-auto p-6 md:p-8 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Badge tone="accent">{activePair.contrastLabel}</Badge>
+                    <span className="text-[12px] text-[var(--text-tertiary)]">{activePair.category}</span>
+                  </div>
+                  <span className="font-mono-meta text-[12px] text-[var(--text-tertiary)]">
+                    Cặp {drillIdx + 1}/{ENGLISH_MINIMAL_PAIRS.length}
+                  </span>
+                </div>
+
+                <div className="text-center py-4 space-y-3">
+                  <p className="text-[14px] text-[var(--text-secondary)]">
+                    Nhấn phát âm thanh mù, sau đó chọn đúng từ bạn vừa nghe thấy:
+                  </p>
+                  <Button variant="primary" size="lg" onClick={playDrillWord}>
+                    <Volume2 className="w-4 h-4" strokeWidth={1.7} />
+                    <span>Phát từ cần phân biệt ({prefs.englishAccent === 'en-GB' ? 'UK' : 'US'} · {prefs.audioRate}×)</span>
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {(['left', 'right'] as const).map((side) => {
+                    const item = activePair[side];
+                    const isPicked = pickedSide === side;
+                    const isCorrect = side === targetSide;
+                    let cardStyle =
+                      'bg-[var(--bg-canvas)] border-[var(--border-subtle)] hover:border-[var(--accent-primary)] cursor-pointer';
+                    if (pickedSide) {
+                      if (isCorrect) {
+                        cardStyle = 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)]';
+                      } else if (isPicked && !isCorrect) {
+                        cardStyle = 'bg-[var(--semantic-danger-tint)] border-[var(--semantic-danger)]';
+                      } else {
+                        cardStyle = 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] opacity-60';
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={side}
+                        type="button"
+                        disabled={Boolean(pickedSide)}
+                        onClick={() => handlePickSide(side)}
+                        className={cn(
+                          'p-5 rounded-[10px] border text-center transition-colors space-y-1',
+                          cardStyle
+                        )}
+                      >
+                        <div lang="en" className="font-editorial text-[28px] font-medium text-[var(--text-primary)] leading-tight">
+                          {item.word}
+                        </div>
+                        <div className="font-pinyin text-[13.5px] font-medium text-[var(--accent-primary)]">
+                          {item.ipa}
+                        </div>
+                        <div className="text-[12px] text-[var(--text-secondary)]">{item.meaningVi}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {pickedSide && (
+                  <div className="editorial-card-fade pt-4 border-t border-[var(--border-subtle)] space-y-4">
+                    <div className="p-3.5 rounded-[8px] bg-[var(--bg-canvas)] border-l-2 border-[var(--accent-primary)] text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                      <strong className="text-[var(--text-primary)] block mb-0.5">
+                        {pickedSide === targetSide
+                          ? `Chính xác! Đáp án là "${targetWord.word}" (${targetWord.ipa}).`
+                          : `Chưa đúng — đáp án là "${targetWord.word}" (${targetWord.ipa}).`}
+                      </strong>
+                      {activePair.articulationTipVi}
+                    </div>
+                    <div className="flex justify-end">
+                      <Button variant="primary" onClick={handleNextDrill}>
+                        <span>Cặp âm tiếp theo</span>
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.7} />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            )}
+          </div>
+        )}
+
+        {/* Tab 2: Latin Root Families (with Audio on EVERY derived word) */}
+        {tab === 'roots' && (
+          <div className="editorial-card-fade grid grid-cols-1 md:grid-cols-2 gap-4">
+            {ENGLISH_ROOT_FAMILIES.map((family) => (
+              <article
+                key={family.id}
+                className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between space-y-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono-meta text-[17px] font-semibold text-[var(--accent-primary)]">
+                        {family.root}
+                      </span>
+                      <span className="text-[12px] text-[var(--text-tertiary)]">({family.origin})</span>
+                    </div>
+                    <Badge tone="neutral">{family.derivedWords.length} từ phái sinh</Badge>
+                  </div>
+
+                  <p className="mt-1.5 text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    {family.coreMeaningVi}
+                  </p>
+                  <p className="mt-1.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                    {family.visualLogicVi}
+                  </p>
+                </div>
+
+                <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-1.5">
+                  {family.derivedWords.map((item) => {
+                    const interactive = Boolean(item.vocabId);
+                    return (
+                      <div
+                        key={item.word}
+                        className={cn(
+                          'flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] border transition-colors',
+                          interactive
+                            ? 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-tint)]'
+                            : 'border-transparent bg-[var(--bg-canvas)]'
+                        )}
+                      >
+                        {interactive ? (
+                          <button
+                            type="button"
+                            onClick={() => inspectVocab(item.vocabId!)}
+                            className="flex-1 min-w-0 text-left cursor-pointer"
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                              <span lang="en" className="font-semibold text-[13px] text-[var(--text-primary)]">
+                                {item.word}
+                              </span>
+                              <span className="text-[12px] text-[var(--text-secondary)]">
+                                {item.meaningVi}
+                              </span>
+                            </div>
+                            <div className="font-mono-meta text-[11px] text-[var(--text-tertiary)] truncate">
+                              {item.breakdown}
+                            </div>
+                          </button>
+                        ) : (
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                              <span lang="en" className="font-semibold text-[13px] text-[var(--text-primary)]">
+                                {item.word}
+                              </span>
+                              <span className="text-[12px] text-[var(--text-secondary)]">
+                                {item.meaningVi}
+                              </span>
+                            </div>
+                            <div className="font-mono-meta text-[11px] text-[var(--text-tertiary)] truncate">
+                              {item.breakdown}
+                            </div>
+                          </div>
+                        )}
+                        <AudioTrigger text={item.word} locale="en-US" compact />
+                      </div>
+                    );
+                  })}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}

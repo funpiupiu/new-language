@@ -1,0 +1,343 @@
+import { create } from 'zustand';
+import type {
+  AudioRate,
+  EnglishAccent,
+  HanziFontMode,
+  LanguageCode,
+  LanguagePrefs,
+  PersistedAppData,
+  ReadingFontScale,
+  SrsCard,
+  SrsRating,
+} from '@core/domain/types';
+import {
+  appRepository,
+  createDefaultAppData,
+  ensureLangPrefs,
+} from '@core/repositories/localStorageRepo';
+import { createInitialSrsCard, isCardDue, reviewSrsCard } from '@core/srs/engine';
+
+export interface ToastNotice {
+  id: number;
+  message: string;
+  tone?: 'neutral' | 'success' | 'warning';
+}
+
+interface AppStoreState {
+  initialized: boolean;
+  data: PersistedAppData;
+  inspectedVocabId: string | null;
+  zenMode: boolean;
+  shortcutsOpen: boolean;
+  storageWarning: string | null;
+  speechFallbackNotice: string | null;
+  toast: ToastNotice | null;
+
+  hydrate: () => Promise<void>;
+  setActiveLang: (lang: LanguageCode) => void;
+  updateLangPrefs: (patch: Partial<LanguagePrefs>) => void;
+  togglePinyin: () => void;
+  toggleToneColors: () => void;
+  toggleTranslation: () => void;
+  cycleReadingFontScale: () => void;
+  setHanziFontMode: (mode: HanziFontMode) => void;
+  setAudioRate: (rate: AudioRate) => void;
+  setEnglishAccent: (accent: EnglishAccent) => void;
+  setZenMode: (value: boolean) => void;
+  toggleZenMode: () => void;
+  setShortcutsOpen: (open: boolean) => void;
+
+  inspectVocab: (vocabId: string | null) => void;
+  saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
+  saveMultipleVocabToSrs: (vocabIds: string[], lang?: LanguageCode) => number;
+  isVocabInSrs: (vocabId: string, lang?: LanguageCode) => boolean;
+  gradeSrsCard: (cardId: string, rating: SrsRating) => { requeued: boolean; nextLabelVi: string } | null;
+  getDueCards: (lang?: LanguageCode) => SrsCard[];
+
+  markLessonCompleted: (lessonId: string, scorePercent: number) => void;
+  toggleInterestedTrack: (lang: LanguageCode) => void;
+
+  exportBackupJson: () => string;
+  importBackupJson: (raw: string) => { ok: boolean; error?: string };
+
+  setSpeechFallbackNotice: (msg: string | null) => void;
+  showToast: (message: string, tone?: ToastNotice['tone']) => void;
+  clearToast: () => void;
+}
+
+let toastTimer: number | null = null;
+let mutationSeq = 0;
+
+function persistData(
+  data: PersistedAppData,
+  set: (partial: Partial<AppStoreState>) => void
+): void {
+  mutationSeq += 1;
+  void appRepository.save(data).then((res) => {
+    if (!res.ok && res.warning) {
+      set({ storageWarning: res.warning });
+    }
+  });
+}
+
+export const useAppStore = create<AppStoreState>((set, get) => ({
+  initialized: false,
+  data: createDefaultAppData(),
+  inspectedVocabId: null,
+  zenMode: false,
+  shortcutsOpen: false,
+  storageWarning: null,
+  speechFallbackNotice: null,
+  toast: null,
+
+  hydrate: async () => {
+    if (get().initialized) return;
+    const seqAtStart = mutationSeq;
+    const loaded = await appRepository.load();
+    // Prevent stale async hydration from overwriting newer user interactions
+    if (get().initialized || mutationSeq !== seqAtStart) return;
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', loaded.activeLang);
+    }
+    set({ data: loaded, initialized: true });
+  },
+
+  setActiveLang: (lang) => {
+    const { data } = get();
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', lang);
+    }
+    const next: PersistedAppData = {
+      ...data,
+      activeLang: lang,
+    };
+    set({ data: next, inspectedVocabId: null });
+    persistData(next, set);
+  },
+
+  updateLangPrefs: (patch) => {
+    const { data } = get();
+    const lang = data.activeLang;
+    const current = ensureLangPrefs(data, lang);
+    const next: PersistedAppData = {
+      ...data,
+      prefsByLang: {
+        ...data.prefsByLang,
+        [lang]: { ...current, ...patch },
+      },
+    };
+    set({ data: next });
+    persistData(next, set);
+  },
+
+  togglePinyin: () => {
+    const { data, updateLangPrefs } = get();
+    const current = ensureLangPrefs(data, data.activeLang);
+    updateLangPrefs({ showPinyin: !current.showPinyin });
+  },
+
+  toggleToneColors: () => {
+    const { data, updateLangPrefs } = get();
+    const current = ensureLangPrefs(data, data.activeLang);
+    updateLangPrefs({ showToneColors: !current.showToneColors });
+  },
+
+  toggleTranslation: () => {
+    const { data, updateLangPrefs } = get();
+    const current = ensureLangPrefs(data, data.activeLang);
+    updateLangPrefs({ showTranslation: !current.showTranslation });
+  },
+
+  cycleReadingFontScale: () => {
+    const { data, updateLangPrefs } = get();
+    const current = ensureLangPrefs(data, data.activeLang);
+    const order: ReadingFontScale[] = ['sm', 'md', 'lg'];
+    const nextScale = order[(order.indexOf(current.readingFontScale) + 1) % order.length];
+    updateLangPrefs({ readingFontScale: nextScale });
+  },
+
+  setHanziFontMode: (mode) => get().updateLangPrefs({ hanziFontMode: mode }),
+
+  setAudioRate: (rate) => get().updateLangPrefs({ audioRate: rate }),
+
+  setEnglishAccent: (accent) => get().updateLangPrefs({ englishAccent: accent }),
+
+  setZenMode: (value) => set({ zenMode: value }),
+
+  toggleZenMode: () => set((s) => ({ zenMode: !s.zenMode })),
+
+  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+
+  inspectVocab: (vocabId) => set({ inspectedVocabId: vocabId }),
+
+  isVocabInSrs: (vocabId, lang) => {
+    const { data } = get();
+    const targetLang = lang ?? data.activeLang;
+    const cards = data.srsByLang[targetLang] ?? [];
+    return cards.some((card) => card.vocabId === vocabId);
+  },
+
+  saveVocabToSrs: (vocabId, lang) => {
+    const { data, showToast } = get();
+    const targetLang = lang ?? data.activeLang;
+    const existing = data.srsByLang[targetLang] ?? [];
+    if (existing.some((c) => c.vocabId === vocabId)) {
+      showToast('Từ này đã có trong kho ôn tập SRS.', 'neutral');
+      return false;
+    }
+
+    const newCard = createInitialSrsCard(targetLang, vocabId);
+    const next: PersistedAppData = {
+      ...data,
+      srsByLang: {
+        ...data.srsByLang,
+        [targetLang]: [newCard, ...existing],
+      },
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast('Đã lưu vào hàng đợi ôn tập SRS.', 'success');
+    return true;
+  },
+
+  saveMultipleVocabToSrs: (vocabIds, lang) => {
+    const { data, showToast } = get();
+    const targetLang = lang ?? data.activeLang;
+    const existing = data.srsByLang[targetLang] ?? [];
+    const existingSet = new Set(existing.map((c) => c.vocabId));
+    const uniqueToAdd = Array.from(new Set(vocabIds)).filter((id) => !existingSet.has(id));
+
+    if (uniqueToAdd.length === 0) {
+      showToast('Toàn bộ từ vựng bài này đã có trong kho SRS.', 'neutral');
+      return 0;
+    }
+
+    const newCards = uniqueToAdd.map((id) => createInitialSrsCard(targetLang, id));
+    const next: PersistedAppData = {
+      ...data,
+      srsByLang: {
+        ...data.srsByLang,
+        [targetLang]: [...newCards, ...existing],
+      },
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(`Đã lưu thêm ${uniqueToAdd.length} từ mới vào hàng đợi SRS.`, 'success');
+    return uniqueToAdd.length;
+  },
+
+  gradeSrsCard: (cardId, rating) => {
+    const { data } = get();
+    const lang = data.activeLang;
+    const cards = data.srsByLang[lang] ?? [];
+    const idx = cards.findIndex((c) => c.id === cardId);
+    if (idx === -1) return null;
+
+    const outcome = reviewSrsCard(cards[idx], rating);
+    const updatedCards = [...cards];
+    updatedCards[idx] = outcome.card;
+
+    const next: PersistedAppData = {
+      ...data,
+      srsByLang: {
+        ...data.srsByLang,
+        [lang]: updatedCards,
+      },
+    };
+    set({ data: next });
+    persistData(next, set);
+    return {
+      requeued: outcome.shouldRequeueInSession,
+      nextLabelVi: outcome.nextLabelVi,
+    };
+  },
+
+  getDueCards: (lang) => {
+    const { data } = get();
+    const targetLang = lang ?? data.activeLang;
+    const cards = data.srsByLang[targetLang] ?? [];
+    return cards.filter((c) => isCardDue(c));
+  },
+
+  markLessonCompleted: (lessonId, scorePercent) => {
+    const { data, showToast } = get();
+    const lang = data.activeLang;
+    const completed = data.completedLessonsByLang[lang] ?? [];
+    const scores = data.quizScoresByLang[lang] ?? {};
+    const nextCompleted =
+      scorePercent >= 80 && !completed.includes(lessonId)
+        ? [...completed, lessonId]
+        : completed;
+
+    const next: PersistedAppData = {
+      ...data,
+      completedLessonsByLang: {
+        ...data.completedLessonsByLang,
+        [lang]: nextCompleted,
+      },
+      quizScoresByLang: {
+        ...data.quizScoresByLang,
+        [lang]: {
+          ...scores,
+          [lessonId]: Math.max(scores[lessonId] ?? 0, scorePercent),
+        },
+      },
+    };
+    set({ data: next });
+    persistData(next, set);
+    if (scorePercent >= 80) {
+      showToast(`Hoàn thành bài học (${scorePercent}%). Tiến độ đã được lưu.`, 'success');
+    }
+  },
+
+  toggleInterestedTrack: (lang) => {
+    const { data, showToast } = get();
+    const exists = data.interestedTracks.includes(lang);
+    const nextTracks = exists
+      ? data.interestedTracks.filter((item) => item !== lang)
+      : [...data.interestedTracks, lang];
+    const next: PersistedAppData = {
+      ...data,
+      interestedTracks: nextTracks,
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(
+      exists ? 'Đã bỏ đánh dấu quan tâm lộ trình.' : 'Đã ghi nhận quan tâm cho lộ trình Giai đoạn 2.',
+      'neutral'
+    );
+  },
+
+  exportBackupJson: () => appRepository.exportJson(get().data),
+
+  importBackupJson: (raw) => {
+    const parsed = appRepository.parseImportJson(raw);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', parsed.data.activeLang);
+    }
+    set({ data: parsed.data, inspectedVocabId: null });
+    persistData(parsed.data, set);
+    get().showToast('Đã khôi phục dữ liệu học tập từ bản sao lưu.', 'success');
+    return { ok: true };
+  },
+
+  setSpeechFallbackNotice: (msg) => set({ speechFallbackNotice: msg }),
+
+  showToast: (message, tone = 'neutral') => {
+    if (toastTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(toastTimer);
+    }
+    const id = Date.now();
+    set({ toast: { id, message, tone } });
+    if (typeof window !== 'undefined') {
+      toastTimer = window.setTimeout(() => {
+        if (get().toast?.id === id) {
+          set({ toast: null });
+        }
+      }, 2800);
+    }
+  },
+
+  clearToast: () => set({ toast: null }),
+}));
