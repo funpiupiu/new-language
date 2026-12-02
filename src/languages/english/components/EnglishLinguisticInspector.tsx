@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, Info, X } from 'lucide-react';
 import { useAppStore } from '@core/stores/useAppStore';
-import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
+import { getResolvedVocabById, resolveVocabByIdAsync } from '@langs/english/data/loader';
+import type { EnglishVocabEntry } from '@core/domain/types';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
@@ -15,7 +17,24 @@ export function EnglishLinguisticInspector() {
   const audioRate = useAppStore((s) => s.data.prefsByLang.en.audioRate);
   const setAudioRate = useAppStore((s) => s.setAudioRate);
 
-  const vocab = inspectedVocabId ? ENGLISH_VOCAB_MAP[inspectedVocabId] : null;
+  const syncVocab = inspectedVocabId ? getResolvedVocabById(inspectedVocabId) : null;
+  const [asyncVocab, setAsyncVocab] = useState<EnglishVocabEntry | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!inspectedVocabId || syncVocab) {
+      setAsyncVocab(null);
+      return;
+    }
+    void resolveVocabByIdAsync(inspectedVocabId).then((entry) => {
+      if (active) setAsyncVocab(entry);
+    });
+    return () => {
+      active = false;
+    };
+  }, [inspectedVocabId, syncVocab]);
+
+  const vocab = syncVocab ?? asyncVocab;
   if (!vocab) return null;
 
   const isSaved = srsCards.some((card) => card.vocabId === vocab.id);
@@ -87,11 +106,15 @@ export function EnglishLinguisticInspector() {
 
             {/* Meaning Box */}
             <div className="mt-4 p-3.5 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[var(--accent-primary)]">
                   {vocab.partOfSpeech}
                 </span>
-                <span className="text-[11px] text-[var(--text-tertiary)]">Sắc thái: {vocab.register}</span>
+                <div className="flex items-center gap-1.5">
+                  {vocab.isNgsl && <Badge tone="accent">NGSL #{vocab.ngslRank}</Badge>}
+                  {vocab.isNawl && <Badge tone="outline">NAWL #{vocab.nawlRank}</Badge>}
+                  <span className="text-[11px] text-[var(--text-tertiary)]">Sắc thái: {vocab.register}</span>
+                </div>
               </div>
               <p className="text-[15px] font-medium text-[var(--text-primary)] leading-snug">
                 {vocab.meaningVi}
@@ -110,38 +133,40 @@ export function EnglishLinguisticInspector() {
           <section className="pt-5 border-t border-[var(--border-subtle)] space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                Trọng âm & Hình vị gốc từ
+                {vocab.morphemes.length > 0 ? 'Trọng âm & Hình vị gốc từ' : 'Nhịp trọng âm (CMUdict)'}
               </h3>
               <StressPatternBar syllables={vocab.syllables} compact />
             </div>
 
-            <MorphemeAnatomyList morphemes={vocab.morphemes} />
+            {vocab.morphemes.length > 0 && <MorphemeAnatomyList morphemes={vocab.morphemes} />}
           </section>
 
           {/* Natural Collocations */}
-          <section className="pt-5 border-t border-[var(--border-subtle)]">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)] mb-2.5">
-              Cụm từ tự nhiên (Collocations)
-            </h3>
-            <div className="space-y-2">
-              {vocab.collocations.map((col) => (
-                <div
-                  key={col.phrase}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[7px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
-                >
-                  <div className="min-w-0">
-                    <div lang="en" className="text-[13.5px] font-semibold text-[var(--accent-primary)] leading-snug">
-                      {col.phrase}
+          {vocab.collocations.length > 0 && (
+            <section className="pt-5 border-t border-[var(--border-subtle)]">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)] mb-2.5">
+                Cụm từ tự nhiên (Collocations)
+              </h3>
+              <div className="space-y-2">
+                {vocab.collocations.map((col) => (
+                  <div
+                    key={col.phrase}
+                    className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[7px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                  >
+                    <div className="min-w-0">
+                      <div lang="en" className="text-[13.5px] font-semibold text-[var(--accent-primary)] leading-snug">
+                        {col.phrase}
+                      </div>
+                      <div className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                        {col.meaningVi}
+                      </div>
                     </div>
-                    <div className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                      {col.meaningVi}
-                    </div>
+                    <AudioTrigger text={col.phrase} locale="en-US" compact />
                   </div>
-                  <AudioTrigger text={col.phrase} locale="en-US" compact />
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Word Family */}
           {vocab.wordFamily.length > 1 && (
@@ -164,20 +189,22 @@ export function EnglishLinguisticInspector() {
           )}
 
           {/* Contextual Example */}
-          <section className="pt-5 border-t border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                Ngữ cảnh sử dụng
-              </h3>
-              <AudioTrigger text={vocab.exampleEn} locale="en-US" compact />
-            </div>
-            <p lang="en" className="font-editorial text-[16.5px] leading-relaxed text-[var(--text-primary)]">
-              {vocab.exampleEn}
-            </p>
-            <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-              {vocab.exampleVi}
-            </p>
-          </section>
+          {vocab.exampleEn && (
+            <section className="pt-5 border-t border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
+                  Ngữ cảnh sử dụng
+                </h3>
+                <AudioTrigger text={vocab.exampleEn} locale="en-US" compact />
+              </div>
+              <p lang="en" className="font-editorial text-[16.5px] leading-relaxed text-[var(--text-primary)]">
+                {vocab.exampleEn}
+              </p>
+              <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                {vocab.exampleVi}
+              </p>
+            </section>
+          )}
         </div>
 
         {/* Sticky Footer Primary Action */}

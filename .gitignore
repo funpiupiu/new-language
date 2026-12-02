@@ -19,3 +19,10 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Raw downloaded linguistic corpora (reproducible via scripts/fetch-english-corpora.mjs)
+corpora/english/01_cefr_wordlists/
+corpora/english/02_pronunciation_ipa/
+corpora/english/03_morphology_phrasal/
+corpora/english/04_bilingual_en_vi/
+corpora/english/05_science_knowledge/

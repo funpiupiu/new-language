@@ -10,7 +10,10 @@
     "preview": "vite preview --host --port 5176",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "corpora:fetch": "node scripts/fetch-english-corpora.mjs",
+    "corpora:verify": "node scripts/verify-english-corpora.mjs",
+    "lexicon:build": "node scripts/build-english-lexicon.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.479.0",

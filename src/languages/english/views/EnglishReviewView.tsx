@@ -3,10 +3,14 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
+  BookmarkCheck,
+  BookmarkPlus,
+  BookOpen,
   CheckCircle2,
   Eye,
   Headphones,
   Layers,
+  Loader2,
   PenLine,
   Search,
 } from 'lucide-react';
@@ -14,18 +18,27 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { isCardDue, previewRatingIntervals } from '@core/srs/engine';
-import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
+import {
+  CEFR_SHARD_LEVELS,
+  getResolvedVocabById,
+  loadLexiconMeta,
+  loadLexiconShard,
+  resolveVocabByIdAsync,
+  type CefrShardLevel,
+  type LexiconMeta,
+} from '@langs/english/data/loader';
 import { StressPatternBar } from '@langs/english/components/MorphemeBox';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { EmptyState } from '@ds/patterns/EmptyState';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { Kbd } from '@ds/primitives/Kbd';
-import type { SrsRating } from '@core/domain/types';
+import type { EnglishVocabEntry, SrsRating } from '@core/domain/types';
 import { cn } from '@shared/cn';
 
 type ReviewMode = 'recognition' | 'cloze' | 'audio';
 type DeckFilter = 'all' | 'due' | 'learning' | 'mastered' | 'leech';
+type LexiconFilter = 'all' | 'ngsl' | 'nawl' | 'curated';
 
 const RATINGS: Array<{ rating: SrsRating; label: string; toneClass: string }> = [
   { rating: 1, label: 'Quên', toneClass: 'hover:border-[var(--semantic-danger)] hover:text-[var(--semantic-danger)]' },
@@ -37,11 +50,23 @@ const RATINGS: Array<{ rating: SrsRating; label: string; toneClass: string }> = 
 export function EnglishReviewView() {
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const gradeSrsCard = useAppStore((s) => s.gradeSrsCard);
+  const saveVocabToSrs = useAppStore((s) => s.saveVocabToSrs);
   const inspectVocab = useAppStore((s) => s.inspectVocab);
 
-  const [viewTab, setViewTab] = useState<'session' | 'deck'>('session');
+  const [viewTab, setViewTab] = useState<'session' | 'deck' | 'lexicon'>('session');
   const [reviewMode, setReviewMode] = useState<ReviewMode>('recognition');
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
+
+  // Lazy CEFR Lexicon Explorer state
+  const [lexiconMeta, setLexiconMeta] = useState<LexiconMeta | null>(null);
+  const [activeCefr, setActiveCefr] = useState<CefrShardLevel>('A2');
+  const [lexiconFilter, setLexiconFilter] = useState<LexiconFilter>('all');
+  const [lexiconQuery, setLexiconQuery] = useState('');
+  const [lexiconItems, setLexiconItems] = useState<EnglishVocabEntry[]>([]);
+  const [lexiconLoading, setLexiconLoading] = useState(false);
+  const [lexiconError, setLexiconError] = useState<string | null>(null);
+  const [lexiconLimit, setLexiconLimit] = useState(40);
+  const [lexiconRevision, setLexiconRevision] = useState(0);
 
   const dueCards = useMemo(() => srsCards.filter((card) => isCardDue(card)), [srsCards]);
   const [queueIds, setQueueIds] = useState<string[]>(() => dueCards.map((c) => c.id));
@@ -49,6 +74,46 @@ export function EnglishReviewView() {
   const [typedInput, setTypedInput] = useState('');
   const [typedMatched, setTypedMatched] = useState<boolean | null>(null);
   const [reviewedInSession, setReviewedInSession] = useState(0);
+
+  // Hydrate any saved `en_lex_*` SRS cards whose shards aren't loaded yet
+  useEffect(() => {
+    const unresolved = srsCards.filter((c) => !getResolvedVocabById(c.vocabId));
+    if (unresolved.length === 0) return;
+    let active = true;
+    void Promise.all(unresolved.map((c) => resolveVocabByIdAsync(c.vocabId))).then(() => {
+      if (active) setLexiconRevision((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [srsCards]);
+
+  // Load CEFR metadata and active shard on demand when opening the Lexicon tab
+  useEffect(() => {
+    if (viewTab !== 'lexicon') return;
+    let active = true;
+    void loadLexiconMeta().then((meta) => {
+      if (active && meta) setLexiconMeta(meta);
+    });
+    setLexiconLoading(true);
+    setLexiconError(null);
+    void loadLexiconShard(activeCefr)
+      .then((entries) => {
+        if (!active) return;
+        setLexiconItems(entries);
+        setLexiconLimit(40);
+        setLexiconRevision((n) => n + 1);
+      })
+      .catch(() => {
+        if (active) setLexiconError('Không thể tải kho từ điển CEFR cho cấp độ này.');
+      })
+      .finally(() => {
+        if (active) setLexiconLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [viewTab, activeCefr]);
 
   useEffect(() => {
     const dueIdSet = new Set(dueCards.map((c) => c.id));
@@ -65,7 +130,10 @@ export function EnglishReviewView() {
     return headId ? srsCards.find((c) => c.id === headId) ?? null : null;
   }, [queueIds, srsCards]);
 
-  const currentVocab = currentCard ? ENGLISH_VOCAB_MAP[currentCard.vocabId] ?? null : null;
+  const currentVocab = useMemo(
+    () => (currentCard ? getResolvedVocabById(currentCard.vocabId) : null),
+    [currentCard, lexiconRevision]
+  );
   const intervalPreview = useMemo(
     () => (currentCard ? previewRatingIntervals(currentCard) : null),
     [currentCard]
@@ -137,6 +205,23 @@ export function EnglishReviewView() {
     });
   }, [srsCards, deckFilter]);
 
+  const savedVocabIds = useMemo(() => new Set(srsCards.map((c) => c.vocabId)), [srsCards]);
+
+  const filteredLexicon = useMemo(() => {
+    const q = lexiconQuery.trim().toLowerCase();
+    return lexiconItems.filter((item) => {
+      if (lexiconFilter === 'ngsl' && !item.isNgsl) return false;
+      if (lexiconFilter === 'nawl' && !item.isNawl) return false;
+      if (lexiconFilter === 'curated' && item.source !== 'curated') return false;
+      if (!q) return true;
+      return (
+        item.word.toLowerCase().includes(q) ||
+        item.meaningVi.toLowerCase().includes(q) ||
+        item.partOfSpeech.toLowerCase().includes(q)
+      );
+    });
+  }, [lexiconItems, lexiconFilter, lexiconQuery]);
+
   const leechCount = srsCards.filter((c) => c.isLeech).length;
   const totalSession = reviewedInSession + queueIds.length;
   const progressPct = totalSession > 0 ? Math.round((reviewedInSession / totalSession) * 100) : 100;
@@ -174,6 +259,19 @@ export function EnglishReviewView() {
             >
               <Layers className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Kho thẻ SRS ({srsCards.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewTab('lexicon')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                viewTab === 'lexicon'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <BookOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Từ điển CEFR{lexiconMeta ? ` (${lexiconMeta.totalWords.toLocaleString('vi-VN')})` : ''}</span>
             </button>
           </div>
 
@@ -494,7 +592,7 @@ export function EnglishReviewView() {
             ) : (
               <div className="divide-y divide-[var(--border-subtle)] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                 {filteredDeck.map((card) => {
-                  const vocab = ENGLISH_VOCAB_MAP[card.vocabId];
+                  const vocab = getResolvedVocabById(card.vocabId);
                   if (!vocab) return null;
                   const due = isCardDue(card);
                   return (
@@ -530,6 +628,199 @@ export function EnglishReviewView() {
                   );
                 })}
               </div>
+            )}
+          </section>
+        )}
+
+        {/* VIEW 3: CEFR A2–C1 LEXICON EXPLORER (LAZY-LOADED SHARDS) */}
+        {viewTab === 'lexicon' && (
+          <section className="editorial-card-fade space-y-4">
+            <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-editorial text-[20px] font-medium text-[var(--text-primary)]">
+                    Kho Từ vựng Chuẩn CEFR A2 → C1
+                  </h2>
+                  <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">
+                    Tổng hợp CEFR-J v1.5 · Octanove C1 · NGSL · NAWL · IPA Mỹ/Anh · Trọng âm CMUdict (nạp lười theo cấp độ).
+                  </p>
+                </div>
+                <Badge tone="outline">
+                  {filteredLexicon.length.toLocaleString('vi-VN')} từ khớp
+                </Badge>
+              </div>
+
+              {/* CEFR Level Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {CEFR_SHARD_LEVELS.map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setActiveCefr(lvl)}
+                    className={cn(
+                      'px-3 py-1.5 rounded-[6px] border text-[12.5px] font-semibold transition-colors cursor-pointer',
+                      activeCefr === lvl
+                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    )}
+                  >
+                    {lvl}
+                    {lexiconMeta?.levels[lvl] ? ` (${lexiconMeta.levels[lvl].toLocaleString('vi-VN')})` : ''}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search + Priority Filters */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={lexiconQuery}
+                    onChange={(e) => {
+                      setLexiconQuery(e.target.value);
+                      setLexiconLimit(40);
+                    }}
+                    placeholder={`Tìm từ trong cấp độ ${activeCefr} (vd: analyze, consensus, gravity)...`}
+                    aria-label="Tìm từ trong từ điển CEFR"
+                    className="w-full h-9 pl-8 pr-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      { id: 'all', label: 'Tất cả' },
+                      { id: 'ngsl', label: 'NGSL Lõi' },
+                      { id: 'nawl', label: 'NAWL Học thuật' },
+                      { id: 'curated', label: 'Biên soạn sâu' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setLexiconFilter(f.id);
+                        setLexiconLimit(40);
+                      }}
+                      className={cn(
+                        'px-2.5 py-1.5 rounded-[6px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                        lexiconFilter === f.id
+                          ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      )}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {lexiconLoading ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-[13px] text-[var(--text-secondary)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+                <span>Đang nạp kho từ vựng {activeCefr}...</span>
+              </div>
+            ) : lexiconError ? (
+              <EmptyState
+                glyph="!"
+                title={lexiconError}
+                description="Kiểm tra lại tệp public/data/en/lexicon-*.json hoặc chạy npm run lexicon:build."
+              />
+            ) : filteredLexicon.length === 0 ? (
+              <EmptyState
+                glyph="∅"
+                title="Không tìm thấy từ phù hợp."
+                description="Thử xóa từ khóa tìm kiếm hoặc chuyển sang cấp độ CEFR khác."
+              />
+            ) : (
+              <>
+                <div className="divide-y divide-[var(--border-subtle)] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  {filteredLexicon.slice(0, lexiconLimit).map((item) => {
+                    const isSaved = savedVocabIds.has(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => inspectVocab(item.id)}
+                        className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-canvas)] transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span lang="en" className="font-editorial text-[17.5px] font-medium text-[var(--text-primary)]">
+                              {item.word}
+                            </span>
+                            <span className="font-pinyin text-[12px] text-[var(--text-secondary)]">
+                              {item.ipaUs}
+                            </span>
+                            {item.ipaUk && item.ipaUk !== item.ipaUs && (
+                              <span className="hidden sm:inline font-pinyin text-[11.5px] text-[var(--text-tertiary)]">
+                                · UK {item.ipaUk}
+                              </span>
+                            )}
+                            <span className="text-[11px] font-medium text-[var(--text-tertiary)]">
+                              {item.partOfSpeech}
+                            </span>
+                            {item.isNgsl && <Badge tone="accent">NGSL</Badge>}
+                            {item.isNawl && <Badge tone="outline">NAWL</Badge>}
+                            {item.source === 'curated' && <Badge tone="success">Sâu</Badge>}
+                          </div>
+                          {item.source === 'curated' && (
+                            <p className="text-[12.5px] text-[var(--text-secondary)] truncate mt-0.5">
+                              {item.meaningVi}
+                            </p>
+                          )}
+                        </div>
+
+                        <div
+                          className="flex items-center gap-1.5 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="hidden md:block mr-1">
+                            <StressPatternBar syllables={item.syllables} compact />
+                          </div>
+                          <AudioTrigger text={item.word} locale="en-US" compact />
+                          <button
+                            type="button"
+                            onClick={() => saveVocabToSrs(item.id, 'en')}
+                            aria-label={isSaved ? `Đã lưu ${item.word} vào SRS` : `Lưu ${item.word} vào SRS`}
+                            className={cn(
+                              'inline-flex items-center gap-1 h-7 px-2 rounded-[6px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                              isSaved
+                                ? 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)]/30 text-[var(--semantic-success)]'
+                                : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]'
+                            )}
+                          >
+                            {isSaved ? (
+                              <>
+                                <BookmarkCheck className="w-3.5 h-3.5" strokeWidth={1.7} />
+                                <span className="hidden sm:inline">Đã lưu</span>
+                              </>
+                            ) : (
+                              <>
+                                <BookmarkPlus className="w-3.5 h-3.5" strokeWidth={1.7} />
+                                <span className="hidden sm:inline">SRS</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {filteredLexicon.length > lexiconLimit && (
+                  <div className="flex justify-center pt-1">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setLexiconLimit((n) => n + 40)}
+                    >
+                      Xem thêm 40 từ ({filteredLexicon.length - lexiconLimit} còn lại)
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}

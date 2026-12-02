@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-02T03:53:59.597Z",
+  "totalWords": 6710,
+  "levels": {
+    "A2": 1241,
+    "B1": 2139,
+    "B2": 2417,
+    "C1": 913
+  },
+  "ngslCount": 2186,
+  "nawlCount": 539,
+  "coverage": {
+    "ipaUs": 6403,
+    "ipaUk": 6138,
+    "cmuStress": 6403
+  },
+  "sources": [
+    "CEFR-J Vocabulary Profile v1.5 (TUFS)",
+    "Octanove C1-C2 Vocabulary Profile v1.0 (CC BY-SA 4.0)",
+    "NGSL v1.01 & NAWL v1.0 (CC BY-SA 4.0)",
+    "ipa-dict en-US / en-GB (MIT / CC BY-SA 4.0)",
+    "CMU Pronouncing Dictionary (BSD-2-Clause)"
+  ]
+}

@@ -245,6 +245,11 @@ export interface EnglishVocabEntry {
   exampleEn: string;
   exampleVi: string;
   cloze?: EnglishClozePrompt;
+  isNgsl?: boolean;
+  ngslRank?: number;
+  isNawl?: boolean;
+  nawlRank?: number;
+  source?: 'curated' | 'lexicon';
 }
 
 export interface MinimalPairEntry {
