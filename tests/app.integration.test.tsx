@@ -104,7 +104,8 @@ describe('New Language Bilingual MVP Integration Flows (ZH + EN)', () => {
     await waitFor(() => {
       expect(document.documentElement.getAttribute('data-lang')).toBe('en');
       expect(screen.getByText(/Từ trong ngày/i)).toBeInTheDocument();
-      expect(screen.getByText('lucid')).toBeInTheDocument();
+      expect(screen.getByText(/Phiên Học Dẫn Dắt Hôm Nay/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Giải phẫu →/i })).toBeInTheDocument();
     });
 
     // Navigate to English Editorial Reader

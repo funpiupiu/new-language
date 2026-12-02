@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Eye, Headphones, Info, Mic, Play, RotateCcw, Square } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, Headphones, Info, Mic, Play, RotateCcw, Search, Square } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
@@ -9,21 +9,31 @@ import { loadScienceReadingsA2B1, loadScienceReadingsB1B2 } from '@langs/english
 import type { EnglishGradedText } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
+import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { cn } from '@shared/cn';
 
+const EMPTY_READ_MAP: Record<string, number> = {};
+
 export function EnglishGradedReader() {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefs = useAppStore((s) => s.data.prefsByLang.en);
+  const rawReadReadings = useAppStore((s) => s.data.readReadingsByLang?.en);
+  const readReadings = rawReadReadings ?? EMPTY_READ_MAP;
+  const recordReadingCompleted = useAppStore((s) => s.recordReadingCompleted);
   const inspectedVocabId = useAppStore((s) => s.inspectedVocabId);
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const setHanziFontMode = useAppStore((s) => s.setHanziFontMode);
 
   const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | 'A2' | 'B1' | 'B2'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'unread' | 'read'>('all');
+  const [readerSearch, setReaderSearch] = useState('');
   const [blindListening, setBlindListening] = useState(false);
   const [extraScienceTexts, setExtraScienceTexts] = useState<EnglishGradedText[]>([]);
   const [compAnswers, setCompAnswers] = useState<Record<string, number>>({});
+  const [readElapsedSec, setReadElapsedSec] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -44,14 +54,22 @@ export function EnglishGradedReader() {
   const editorialCount = allTexts.length - scienceCount;
 
   const visibleTexts = useMemo(() => {
-    if (topicFilter === 'science') {
-      return allTexts.filter((t) => t.topic === 'Khoa học Đời sống');
-    }
-    if (topicFilter === 'editorial') {
-      return allTexts.filter((t) => t.topic !== 'Khoa học Đời sống');
-    }
-    return allTexts;
-  }, [allTexts, topicFilter]);
+    const q = readerSearch.trim().toLowerCase();
+    return allTexts.filter((t) => {
+      if (topicFilter === 'science' && t.topic !== 'Khoa học Đời sống') return false;
+      if (topicFilter === 'editorial' && t.topic === 'Khoa học Đời sống') return false;
+      if (levelFilter !== 'all' && !t.levelCode.includes(levelFilter)) return false;
+      const isRead = Boolean(readReadings[t.id]);
+      if (statusFilter === 'read' && !isRead) return false;
+      if (statusFilter === 'unread' && isRead) return false;
+      if (!q) return true;
+      return (
+        t.titleEn.toLowerCase().includes(q) ||
+        t.titleVi.toLowerCase().includes(q) ||
+        t.code.toLowerCase().includes(q)
+      );
+    });
+  }, [allTexts, topicFilter, levelFilter, statusFilter, readerSearch, readReadings]);
 
   const selectedId = searchParams.get('text') ?? visibleTexts[0]?.id ?? allTexts[0].id;
   const activeText = useMemo(
@@ -83,7 +101,20 @@ export function EnglishGradedReader() {
     setRetellRunning(false);
     setRetellChecked({});
     setCompAnswers({});
+    setReadElapsedSec(0);
   }, [activeText.id]);
+
+  // Track active reading seconds to compute real WPM
+  useEffect(() => {
+    if (blindListening) return;
+    const id = window.setInterval(() => {
+      setReadElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeText.id, blindListening]);
+
+  const savedWpm = readReadings[activeText.id] ?? null;
+  const liveWpm = readElapsedSec >= 5 ? Math.round((activeText.wordCount / readElapsedSec) * 60) : null;
 
   useEffect(() => {
     if (!retellRunning) return;
@@ -140,10 +171,61 @@ export function EnglishGradedReader() {
           ))}
         </div>
 
-        {/* Balanced Story Switcher */}
-        <nav aria-label="Chọn bài luận Tiếng Anh" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-7">
+        {/* Level + Status + Search Strip */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={readerSearch}
+              onChange={(e) => setReaderSearch(e.target.value)}
+              placeholder={`Tìm trong ${allTexts.length} bài đọc (vd: rainbow, sleep, black hole, caffeine)...`}
+              aria-label="Tìm bài đọc Tiếng Anh"
+              className="w-full h-8 pl-8 pr-3 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)]"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {(['all', 'A2', 'B1', 'B2'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setLevelFilter(lvl)}
+                className={cn(
+                  'px-2 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                  levelFilter === lvl
+                    ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                )}
+              >
+                {lvl === 'all' ? 'Mọi cấp' : lvl}
+              </button>
+            ))}
+            {(['all', 'unread', 'read'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={cn(
+                  'px-2 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                  statusFilter === st
+                    ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                )}
+              >
+                {st === 'all' ? 'Tất cả' : st === 'unread' ? 'Chưa đọc' : `Đã đọc (${Object.keys(readReadings).length})`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Compact Scrollable Library Switcher (never buries the essay) */}
+        <nav
+          aria-label="Chọn bài luận Tiếng Anh"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-7 max-h-[212px] overflow-y-auto pr-1"
+        >
           {visibleTexts.map((item) => {
             const active = item.id === activeText.id;
+            const isRead = Boolean(readReadings[item.id]);
             return (
               <button
                 key={item.id}
@@ -153,24 +235,29 @@ export function EnglishGradedReader() {
                   inspectVocab(null);
                 }}
                 className={cn(
-                  'px-3 py-2.5 rounded-[8px] border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between',
+                  'px-3 py-2 rounded-[8px] border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between',
                   active
                     ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                     : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 )}
               >
-                <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span
-                    className={cn(
-                      'font-mono-meta text-[11px] font-semibold shrink-0',
-                      active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
-                    )}
-                  >
-                    {item.code}
-                  </span>
-                  <span lang="en" className="text-[12.5px] font-medium leading-snug line-clamp-1">
-                    {item.titleEn}
-                  </span>
+                <div className="flex items-baseline justify-between gap-1.5 min-w-0">
+                  <div className="flex items-baseline gap-1.5 min-w-0">
+                    <span
+                      className={cn(
+                        'font-mono-meta text-[10.5px] font-semibold shrink-0',
+                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                      )}
+                    >
+                      {item.code}
+                    </span>
+                    <span lang="en" className="text-[12.5px] font-medium leading-snug line-clamp-1">
+                      {item.titleEn}
+                    </span>
+                  </div>
+                  {isRead && (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)] shrink-0" />
+                  )}
                 </div>
                 <div className="mt-1 text-[11px] text-[var(--text-tertiary)]">
                   {item.knownCoveragePercent}% từ quen · {item.estimatedMinutes} phút
@@ -292,7 +379,12 @@ export function EnglishGradedReader() {
                           fontScale={prefs.readingFontScale}
                           serifProse={isSerif}
                           selected={Boolean(seg.vocabId && inspectedVocabId === seg.vocabId)}
-                          onInspect={(vocabId) => inspectVocab(vocabId)}
+                          onInspect={(vocabId) =>
+                            inspectVocab(vocabId, {
+                              sentenceEn: paragraph.fullText,
+                              sentenceVi: paragraph.translationVi,
+                            })
+                          }
                         />
                       ))}
                     </div>
@@ -313,6 +405,34 @@ export function EnglishGradedReader() {
                   )}
                 </section>
               ))}
+
+              {/* Reading Completion & WPM Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
+                  <span className="font-mono-meta text-[12px] text-[var(--text-tertiary)]">
+                    Thời gian đọc: {Math.floor(readElapsedSec / 60)}:{String(readElapsedSec % 60).padStart(2, '0')}
+                  </span>
+                  {liveWpm && (
+                    <Badge tone="outline">~{liveWpm} WPM</Badge>
+                  )}
+                  {savedWpm && (
+                    <Badge tone="success">Đã đọc · Tốt nhất {savedWpm} WPM</Badge>
+                  )}
+                </div>
+                <Button
+                  variant={savedWpm ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={() =>
+                    recordReadingCompleted(
+                      activeText.id,
+                      liveWpm ?? Math.round(activeText.wordCount / Math.max(1, activeText.estimatedMinutes))
+                    )
+                  }
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{savedWpm ? 'Cập nhật tốc độ WPM' : 'Đánh dấu Đã đọc & Lưu WPM'}</span>
+                </Button>
+              </div>
             </div>
           )}
 
@@ -456,6 +576,8 @@ export function EnglishGradedReader() {
                   );
                 })}
               </div>
+
+              <VoiceRecorder label="Thu âm bài tóm tắt 60 giây của bạn" />
             </section>
           </footer>
         </article>

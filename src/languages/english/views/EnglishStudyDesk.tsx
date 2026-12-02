@@ -1,11 +1,17 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, RotateCw } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, RotateCw, Sparkles } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { useAppStore } from '@core/stores/useAppStore';
 import { isCardDue } from '@core/srs/engine';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
-import { ENGLISH_MINIMAL_PAIRS, ENGLISH_ROOT_FAMILIES } from '@langs/english/data/foundations';
+import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
+import {
+  ENGLISH_CONNECTED_SPEECH,
+  ENGLISH_MINIMAL_PAIRS,
+  ENGLISH_ROOT_FAMILIES,
+} from '@langs/english/data/foundations';
 import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
 import { StressPatternBar } from '@langs/english/components/MorphemeBox';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
@@ -13,15 +19,7 @@ import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { cn } from '@shared/cn';
 
-const ACTIVITY_LEDGER = [
-  0, 1, 1, 2, 1, 0, 2, 2, 1, 2, 3, 2,
-  1, 2, 2, 3, 2, 1, 0, 1, 2, 2, 3, 1,
-  0, 1, 2, 1, 2, 2, 1, 2, 2, 1, 2, 3,
-  1, 2, 2, 1, 0, 2, 3, 2, 2, 1, 3, 2,
-  1, 1, 2, 2, 3, 1, 1, 2, 2, 2, 1, 3,
-  2, 1, 2, 2, 3, 2, 2, 1, 1, 2, 3, 2,
-  1, 2, 1, 2, 0, 2, 2, 3, 2, 1, 2, 3,
-];
+const TOTAL_ENGLISH_READINGS = ENGLISH_GRADED_TEXTS.length + 30; // 8 core + 15 A2-B1 + 15 B1-B2 science shards
 
 const LEDGER_SHADES = [
   'bg-[var(--bg-subtle)] border-[var(--border-subtle)]',
@@ -30,14 +28,45 @@ const LEDGER_SHADES = [
   'bg-[var(--accent-primary)] border-transparent',
 ];
 
+function buildLast84DaysLedger(activityByDate: Record<string, number>) {
+  const days: Array<{ date: string; count: number; level: 0 | 1 | 2 | 3 }> = [];
+  const today = new Date();
+  for (let offset = 83; offset >= 0; offset--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - offset);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const count = activityByDate[key] ?? 0;
+    const level: 0 | 1 | 2 | 3 = count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : 3;
+    days.push({ date: key, count, level });
+  }
+  return days;
+}
+
+const EMPTY_RECORD: Record<string, number> = {};
+
 export function EnglishStudyDesk() {
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const completedLessons = useAppStore((s) => s.data.completedLessonsByLang.en);
+  const rawActivityByDate = useAppStore((s) => s.data.activityByDate);
+  const rawReadReadings = useAppStore((s) => s.data.readReadingsByLang?.en);
+  const activityByDate = rawActivityByDate ?? EMPTY_RECORD;
+  const readReadings = rawReadReadings ?? EMPTY_RECORD;
   const inspectVocab = useAppStore((s) => s.inspectVocab);
 
   const dueCards = srsCards.filter((card) => isCardDue(card));
   const masteredCount = srsCards.filter((card) => card.state === 'mastered').length;
-  const wordOfDay = ENGLISH_VOCAB_MAP.en_lucid;
+  const readCount = Object.keys(readReadings).length;
+
+  // Deterministic daily rotation across all curated deep vocabulary entries
+  const wordOfDay = useMemo(() => {
+    const allCurated = Object.values(ENGLISH_VOCAB_MAP);
+    const now = new Date();
+    const daySeed = now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate();
+    return allCurated[daySeed % allCurated.length] ?? ENGLISH_VOCAB_MAP.en_lucid;
+  }, []);
+
+  const ledgerDays = useMemo(() => buildLast84DaysLedger(activityByDate), [activityByDate]);
+  const todayActions = ledgerDays[ledgerDays.length - 1]?.count ?? 0;
 
   const activeLesson =
     ENGLISH_LESSONS.find((l) => l.status === 'available' && !completedLessons.includes(l.id)) ??
@@ -169,7 +198,7 @@ export function EnglishStudyDesk() {
               <div className="flex items-center gap-2">
                 <Link to="/exam">
                   <Button variant="secondary" size="lg">
-                    <span>Bài Thi #1</span>
+                    <span>{ENGLISH_CHECKPOINT_EXAMS.length} Bài Thi</span>
                   </Button>
                 </Link>
                 <Link to={`/lessons?unit=${activeLesson.id}`}>
@@ -222,6 +251,75 @@ export function EnglishStudyDesk() {
           </article>
         </section>
 
+        {/* Guided 15-Minute Daily Experiential Flow */}
+        <section
+          aria-label="Phiên học dẫn dắt 15 phút hôm nay"
+          className="p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/35 space-y-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" strokeWidth={1.7} />
+              <h2 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                Phiên Học Dẫn Dắt Hôm Nay (~15 phút · Nghe → Đọc → Nói → Khóa SRS)
+              </h2>
+            </div>
+            <Badge tone="accent">Hôm nay: {todayActions} hoạt động</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {[
+              {
+                tag: '01 · 2 PHÚT',
+                title: 'Khởi động Tai & Nối âm',
+                detail: `${ENGLISH_MINIMAL_PAIRS.length} Cặp âm · ${ENGLISH_CONNECTED_SPEECH.length} Connected Speech`,
+                to: '/foundations',
+                icon: Headphones,
+              },
+              {
+                tag: '02 · 5 PHÚT',
+                title: 'Đọc Khoa học & Đo WPM',
+                detail: `Đã đọc ${readCount}/${TOTAL_ENGLISH_READINGS} bài · 10 Vạn Câu Hỏi Vì Sao`,
+                to: '/reader',
+                icon: BookOpen,
+              },
+              {
+                tag: '03 · 5 PHÚT',
+                title: 'Bài học & Thu âm Nói',
+                detail: `${activeLesson.code} · Thu âm tự đối chiếu`,
+                to: `/lessons?unit=${activeLesson.id}`,
+                icon: Mic,
+              },
+              {
+                tag: '04 · 3 PHÚT',
+                title: 'Khóa Trí nhớ & Từ điển',
+                detail: `${dueCards.length} thẻ đến hạn · 6.710 từ CEFR`,
+                to: '/review',
+                icon: RotateCw,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.tag}
+                  to={item.to}
+                  className="group p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] transition-colors flex flex-col justify-between gap-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-meta text-[10.5px] font-semibold text-[var(--accent-primary)]">
+                      {item.tag}
+                    </span>
+                    <Icon className="w-3.5 h-3.5 text-[var(--text-tertiary)] group-hover:text-[var(--accent-primary)] transition-colors" />
+                  </div>
+                  <div>
+                    <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">{item.title}</div>
+                    <div className="text-[11.5px] text-[var(--text-tertiary)] mt-0.5">{item.detail}</div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         {/* 4-Pillar English Scientific Curriculum Ribbon */}
         <section aria-label="Lộ trình Tứ Trụ Tiếng Anh">
           <div className="flex items-baseline justify-between gap-2 mb-4">
@@ -229,7 +327,7 @@ export function EnglishStudyDesk() {
               Lộ trình Tứ Trụ Tiếng Anh
             </h2>
             <span className="text-[12.5px] text-[var(--text-tertiary)]">
-              IPA · Gốc từ Latin–Hy Lạp · Trục thời gian · Editorial Input
+              IPA · 40 Gốc từ · 12 Bài học · 38 Bài đọc · 3 Kỳ thi
             </span>
           </div>
 
@@ -238,30 +336,30 @@ export function EnglishStudyDesk() {
               {
                 step: '01 · IPA & GỐC TỪ',
                 title: 'Âm vị & Hình vị',
-                metric: `${ENGLISH_MINIMAL_PAIRS.length} Cặp âm · ${ENGLISH_ROOT_FAMILIES.length} Gốc Latin`,
+                metric: `${ENGLISH_MINIMAL_PAIRS.length} Cặp âm · ${ENGLISH_CONNECTED_SPEECH.length} Nối âm · ${ENGLISH_ROOT_FAMILIES.length} Gốc từ`,
                 to: '/foundations',
                 active: true,
               },
               {
-                step: '02 · CEFR A2–B1',
-                title: 'Bài học Cốt lõi',
-                metric: 'Unit 01–02 · Trục thời gian SVG',
-                to: '/lessons?unit=en-b1-u1',
+                step: '02 · GIÁO TRÌNH A2–B2',
+                title: `${availableLessonsCount} Bài học Cấu trúc`,
+                metric: 'Unit 01–12 · Shadowing + Thu âm',
+                to: `/lessons?unit=${activeLesson.id}`,
                 active: true,
               },
               {
                 step: '03 · PHÒNG ĐỌC',
-                title: 'Bài luận Phân tầng',
-                metric: `${ENGLISH_GRADED_TEXTS.length} bài luận · Bật/tắt IPA & Cụm từ`,
+                title: `${TOTAL_ENGLISH_READINGS} Bài đọc Phân tầng`,
+                metric: `35 Khoa học Đời sống · Đo tốc độ WPM`,
                 to: '/reader',
                 active: true,
               },
               {
-                step: '04 · CEFR B1+–B2',
-                title: 'Lập luận & Giả định',
-                metric: `${availableLessonsCount >= 4 ? 'Unit 03–04 sẵn sàng · Conditional & Hedging' : 'Conditionals · Hedging · Academic'}`,
-                to: '/lessons?unit=en-b2-u3',
-                active: availableLessonsCount >= 4,
+                step: '04 · TỪ ĐIỂN & THI',
+                title: '6.710 Từ & 3 Bài thi',
+                metric: `360 Phrasal Verbs · Checkpoint #1–#3`,
+                to: '/exam',
+                active: true,
               },
             ].map((stage) => (
               <Link
@@ -365,11 +463,11 @@ export function EnglishStudyDesk() {
           </div>
 
           <div className="grid grid-cols-12 sm:grid-cols-[repeat(28,minmax(0,1fr))] gap-1.5">
-            {ACTIVITY_LEDGER.map((level, idx) => (
+            {ledgerDays.map((day) => (
               <span
-                key={idx}
-                aria-hidden="true"
-                className={cn('aspect-square rounded-[2px] border', LEDGER_SHADES[level])}
+                key={day.date}
+                title={`${day.date}: ${day.count} hoạt động học tập`}
+                className={cn('aspect-square rounded-[2px] border', LEDGER_SHADES[day.level])}
               />
             ))}
           </div>

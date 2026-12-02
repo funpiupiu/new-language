@@ -62,12 +62,15 @@ export function StudyToolbarControls({
 
           <button
             type="button"
-            onClick={() => setAudioRate(prefs.audioRate === 1.0 ? 0.75 : 1.0)}
+            onClick={() => {
+              const nextRate = prefs.audioRate === 0.75 ? 1.0 : prefs.audioRate === 1.0 ? 1.15 : 0.75;
+              setAudioRate(nextRate);
+            }}
             aria-label={`Đổi tốc độ đọc (hiện tại ${prefs.audioRate}x)`}
-            title="Chuyển tốc độ phát âm (1.0× tự nhiên / 0.75× chậm)"
+            title="Chuyển tốc độ phát âm (0.75× chậm · 1.0× tự nhiên · 1.15× nhanh C1)"
             className="tactile-press font-mono-meta inline-flex items-center justify-center h-8 px-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
-            {prefs.audioRate === 0.75 ? '0.75×' : '1.0×'}
+            {prefs.audioRate === 0.75 ? '0.75×' : prefs.audioRate === 1.15 ? '1.15×' : '1.0×'}
           </button>
         </>
       )}

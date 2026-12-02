@@ -11,6 +11,7 @@ import { cn } from '@shared/cn';
 
 export function EnglishLinguisticInspector() {
   const inspectedVocabId = useAppStore((s) => s.inspectedVocabId);
+  const inspectedContext = useAppStore((s) => s.inspectedContext);
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const saveVocabToSrs = useAppStore((s) => s.saveVocabToSrs);
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
@@ -94,11 +95,14 @@ export function EnglishLinguisticInspector() {
               <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                 <button
                   type="button"
-                  onClick={() => setAudioRate(audioRate === 1.0 ? 0.75 : 1.0)}
-                  title="Chuyển tốc độ phát âm (1.0x / 0.75x chậm)"
+                  onClick={() => {
+                    const nextRate = audioRate === 0.75 ? 1.0 : audioRate === 1.0 ? 1.15 : 0.75;
+                    setAudioRate(nextRate);
+                  }}
+                  title="Chuyển tốc độ phát âm (0.75× chậm · 1.0× tự nhiên · 1.15× nhanh)"
                   className="font-mono-meta h-8 px-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] cursor-pointer"
                 >
-                  {audioRate === 0.75 ? '0.75×' : '1.0×'}
+                  {audioRate === 0.75 ? '0.75×' : audioRate === 1.15 ? '1.15×' : '1.0×'}
                 </button>
                 <AudioTrigger text={vocab.word} locale="en-US" label="Nghe" />
               </div>
@@ -188,20 +192,24 @@ export function EnglishLinguisticInspector() {
             </section>
           )}
 
-          {/* Contextual Example */}
-          {vocab.exampleEn && (
+          {/* Contextual Example (Curated or Live Reading Context) */}
+          {(vocab.exampleEn || inspectedContext) && (
             <section className="pt-5 border-t border-[var(--border-subtle)]">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                  Ngữ cảnh sử dụng
+                  {vocab.exampleEn ? 'Ngữ cảnh sử dụng' : 'Ngữ cảnh trong bài đang đọc'}
                 </h3>
-                <AudioTrigger text={vocab.exampleEn} locale="en-US" compact />
+                <AudioTrigger
+                  text={vocab.exampleEn || inspectedContext!.sentenceEn}
+                  locale="en-US"
+                  compact
+                />
               </div>
               <p lang="en" className="font-editorial text-[16.5px] leading-relaxed text-[var(--text-primary)]">
-                {vocab.exampleEn}
+                {vocab.exampleEn || inspectedContext?.sentenceEn}
               </p>
               <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-                {vocab.exampleVi}
+                {vocab.exampleEn ? vocab.exampleVi : inspectedContext?.sentenceVi}
               </p>
             </section>
           )}

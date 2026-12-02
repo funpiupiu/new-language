@@ -22,6 +22,7 @@ import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { TimelineAspectSvg } from '@langs/english/components/TimelineAspectSvg';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
+import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { cn } from '@shared/cn';
@@ -282,7 +283,8 @@ export function EnglishLessonStudio() {
             )}
 
             {/* Shadowing & Role-Play Control Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2.5">
                 <Button
                   variant={shadowingIdx !== null ? 'primary' : 'secondary'}
@@ -336,6 +338,8 @@ export function EnglishLessonStudio() {
                   </button>
                 ))}
               </div>
+            </div>
+              <VoiceRecorder compact label="Thu âm Shadowing / Đóng vai giọng bạn" />
             </div>
 
             <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">

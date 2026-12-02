@@ -23,10 +23,16 @@ export interface ToastNotice {
   tone?: 'neutral' | 'success' | 'warning';
 }
 
+export interface InspectedContext {
+  sentenceEn: string;
+  sentenceVi: string;
+}
+
 interface AppStoreState {
   initialized: boolean;
   data: PersistedAppData;
   inspectedVocabId: string | null;
+  inspectedContext: InspectedContext | null;
   zenMode: boolean;
   shortcutsOpen: boolean;
   storageWarning: string | null;
@@ -47,7 +53,7 @@ interface AppStoreState {
   toggleZenMode: () => void;
   setShortcutsOpen: (open: boolean) => void;
 
-  inspectVocab: (vocabId: string | null) => void;
+  inspectVocab: (vocabId: string | null, context?: InspectedContext | null) => void;
   saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
   saveMultipleVocabToSrs: (vocabIds: string[], lang?: LanguageCode) => number;
   isVocabInSrs: (vocabId: string, lang?: LanguageCode) => boolean;
@@ -55,6 +61,7 @@ interface AppStoreState {
   getDueCards: (lang?: LanguageCode) => SrsCard[];
 
   markLessonCompleted: (lessonId: string, scorePercent: number) => void;
+  recordReadingCompleted: (readingId: string, wpm: number) => void;
   toggleInterestedTrack: (lang: LanguageCode) => void;
 
   exportBackupJson: () => string;
@@ -80,10 +87,28 @@ function persistData(
   });
 }
 
+function todayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function bumpActivityToday(data: PersistedAppData, amount = 1): Record<string, number> {
+  const key = todayIsoDate();
+  const prev = data.activityByDate ?? {};
+  return {
+    ...prev,
+    [key]: (prev[key] ?? 0) + amount,
+  };
+}
+
 export const useAppStore = create<AppStoreState>((set, get) => ({
   initialized: false,
   data: createDefaultAppData(),
   inspectedVocabId: null,
+  inspectedContext: null,
   zenMode: false,
   shortcutsOpen: false,
   storageWarning: null,
@@ -168,7 +193,8 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
 
-  inspectVocab: (vocabId) => set({ inspectedVocabId: vocabId }),
+  inspectVocab: (vocabId, context = null) =>
+    set({ inspectedVocabId: vocabId, inspectedContext: vocabId ? context : null }),
 
   isVocabInSrs: (vocabId, lang) => {
     const { data } = get();
@@ -193,6 +219,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         ...data.srsByLang,
         [targetLang]: [newCard, ...existing],
       },
+      activityByDate: bumpActivityToday(data, 1),
     };
     set({ data: next });
     persistData(next, set);
@@ -243,6 +270,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         ...data.srsByLang,
         [lang]: updatedCards,
       },
+      activityByDate: bumpActivityToday(data, 1),
     };
     set({ data: next });
     persistData(next, set);
@@ -282,12 +310,35 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
           [lessonId]: Math.max(scores[lessonId] ?? 0, scorePercent),
         },
       },
+      activityByDate: bumpActivityToday(data, 2),
     };
     set({ data: next });
     persistData(next, set);
     if (scorePercent >= 80) {
       showToast(`Hoàn thành bài học (${scorePercent}%). Tiến độ đã được lưu.`, 'success');
     }
+  },
+
+  recordReadingCompleted: (readingId, wpm) => {
+    const { data, showToast } = get();
+    const lang = data.activeLang;
+    const prevByLang = data.readReadingsByLang ?? { zh: {}, en: {}, ko: {}, ja: {} };
+    const langReads = prevByLang[lang] ?? {};
+    const safeWpm = Math.max(40, Math.min(450, Math.round(wpm)));
+    const next: PersistedAppData = {
+      ...data,
+      readReadingsByLang: {
+        ...prevByLang,
+        [lang]: {
+          ...langReads,
+          [readingId]: Math.max(langReads[readingId] ?? 0, safeWpm),
+        },
+      },
+      activityByDate: bumpActivityToday(data, 2),
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(`Đã hoàn thành bài đọc (~${safeWpm} từ/phút).`, 'success');
   },
 
   toggleInterestedTrack: (lang) => {

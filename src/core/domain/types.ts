@@ -6,7 +6,7 @@ export type ScriptType = 'logographic' | 'alphabetic' | 'featural' | 'mixed';
 export type ToneNumber = 1 | 2 | 3 | 4 | 5;
 export type HanziFontMode = 'serif' | 'sans' | 'kai';
 export type ReadingFontScale = 'sm' | 'md' | 'lg';
-export type AudioRate = 0.75 | 1.0;
+export type AudioRate = 0.75 | 1.0 | 1.15;
 
 export interface LanguageCapabilities {
   hasPhoneticRuby: boolean;
@@ -389,7 +389,7 @@ export const LanguagePrefsSchema = z.object({
   showTranslation: z.boolean(),
   readingFontScale: z.enum(['sm', 'md', 'lg']),
   hanziFontMode: z.enum(['serif', 'sans', 'kai']),
-  audioRate: z.union([z.literal(0.75), z.literal(1.0)]),
+  audioRate: z.union([z.literal(0.75), z.literal(1.0), z.literal(1.15)]),
   englishAccent: z.enum(['en-US', 'en-GB']).optional().default('en-US'),
 });
 
@@ -415,6 +415,8 @@ export const PersistedAppDataSchema = z.object({
   completedLessonsByLang: createByLangSchema(z.array(z.string())),
   quizScoresByLang: createByLangSchema(z.record(z.string(), z.number())),
   interestedTracks: z.array(LanguageCodeEnum),
+  activityByDate: z.record(z.string(), z.number()).optional(),
+  readReadingsByLang: createByLangSchema(z.record(z.string(), z.number())).optional(),
 });
 
 export type PersistedAppData = z.infer<typeof PersistedAppDataSchema>;

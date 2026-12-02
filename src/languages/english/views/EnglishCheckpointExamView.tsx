@@ -16,6 +16,7 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { ENGLISH_CHECKPOINT_EXAMS, type ExamMcqQuestion } from '@langs/english/data/checkpointExam';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
+import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { useAppStore } from '@core/stores/useAppStore';
@@ -603,6 +604,8 @@ export function EnglishCheckpointExamView() {
                   })}
                 </div>
               </div>
+
+              <VoiceRecorder label="Thu âm bài nói của bạn để tự nghe lại và chấm Rubric" />
 
               {/* Model Answer Reveal */}
               <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
