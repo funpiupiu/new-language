@@ -40,14 +40,14 @@ export function StudyToolbarControls({
 
   const pillClass = (active: boolean) =>
     cn(
-      'tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+      'tactile-press inline-flex items-center gap-1 sm:gap-1.5 h-8 px-2 sm:px-2.5 rounded-[6px] border text-[11.5px] sm:text-[12px] font-medium transition-colors duration-150 cursor-pointer shrink-0 whitespace-nowrap',
       active
         ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
         : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
     );
 
   return (
-    <div role="toolbar" aria-label="Tùy chỉnh hiển thị học thuật" className="flex items-center gap-1.5">
+    <div role="toolbar" aria-label="Tùy chỉnh hiển thị học thuật" className="flex items-center gap-1 sm:gap-1.5 shrink-0">
       {isEnglish && (
         <>
           <button

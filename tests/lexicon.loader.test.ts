@@ -23,6 +23,7 @@ import rawRoots500 from '../public/data/en/word-roots-500.json';
 import rawKnowledgeIndex from '../public/data/en/readings-knowledge-index.json';
 import rawSciqBank from '../public/data/en/sciq-quiz-bank.json';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
+import { ENGLISH_LECTURE_NOTES } from '@langs/english/data/lessonLectures';
 import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
 import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
 import {
@@ -173,6 +174,10 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
     for (const lesson of ENGLISH_LESSONS) {
       expect(lessonIds.has(lesson.id)).toBe(false);
       lessonIds.add(lesson.id);
+      const lecture = ENGLISH_LECTURE_NOTES[lesson.id];
+      expect(Boolean(lecture)).toBe(true);
+      expect(lecture.vietnameseMistakes.length).toBeGreaterThanOrEqual(2);
+      expect(lecture.sentenceFrames.length).toBeGreaterThanOrEqual(3);
       for (const vid of lesson.vocabIds) {
         expect(Boolean(ENGLISH_VOCAB_MAP[vid])).toBe(true);
       }

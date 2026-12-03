@@ -94,7 +94,7 @@ export function EnglishFoundationsView() {
       breadcrumb="Nền tảng Ngữ âm & Gốc từ"
       topbarControls={<StudyToolbarControls audioOnly />}
     >
-      <div className="mx-auto max-w-[920px] px-5 py-8 md:px-10 md:py-10 space-y-8">
+      <div className="mx-auto max-w-[920px] px-3.5 py-5 sm:px-5 md:px-10 md:py-10 space-y-6 md:space-y-8">
         <header className="pb-6 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -109,7 +109,7 @@ export function EnglishFoundationsView() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shrink-0">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] max-w-full shrink-0">
             <button
               type="button"
               onClick={() => setTab('phonetics')}

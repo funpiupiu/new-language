@@ -245,3 +245,12 @@ dialog::backdrop {
 .tone-3 { color: var(--tone-3); }
 .tone-4 { color: var(--tone-4); }
 .tone-5 { color: var(--tone-5); }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

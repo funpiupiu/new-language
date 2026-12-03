@@ -267,9 +267,9 @@ export function EnglishCheckpointExamView() {
       }
       topbarControls={<StudyToolbarControls audioOnly />}
     >
-      <div className="mx-auto max-w-[840px] px-5 py-7 md:px-10 md:py-9 space-y-7">
+      <div className="mx-auto max-w-[840px] px-3.5 py-5 sm:px-5 md:px-10 md:py-9 space-y-6 md:space-y-7">
         {/* Exam Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-1">
           {ENGLISH_CHECKPOINT_EXAMS.map((item, idx) => (
             <button
               key={item.id}

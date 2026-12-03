@@ -157,9 +157,9 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
       {/* Center + Right Split Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Sticky Topbar (52px — well under 12% viewport height) */}
-        <header className="sticky top-0 z-20 h-[52px] shrink-0 px-4 md:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-[4px] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="md:hidden w-[164px]">
+        <header className="sticky top-0 z-20 h-[52px] shrink-0 px-3 md:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-[4px] flex items-center justify-between gap-2 md:gap-3">
+          <div className="flex items-center gap-2 md:gap-3 min-w-0 shrink-0 md:shrink">
+            <div className="md:hidden w-[124px] sm:w-[156px] shrink-0">
               <LanguageSwitcher compact />
             </div>
 
@@ -186,7 +186,9 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">{!isComingSoon && topbarControls}</div>
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end overflow-x-auto no-scrollbar">
+            {!isComingSoon && topbarControls}
+          </div>
         </header>
 
         {/* Non-blocking System Notices (Audio Fallback or Storage Warning) */}
@@ -211,7 +213,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
         {/* Main Canvas + Collapsible Linguistic Inspector */}
         <div className="flex-1 flex min-h-0">
-          <main className="flex-1 min-w-0 pb-20 md:pb-12">
+          <main className="flex-1 min-w-0 pb-24 md:pb-12">
             {isComingSoon ? <ComingSoonPreview meta={plugin.meta} /> : children}
           </main>
 
@@ -223,7 +225,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
       {!zenMode && (
         <nav
           aria-label="Điều hướng di động"
-          className="md:hidden fixed inset-x-0 bottom-0 z-20 h-[58px] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid grid-cols-5"
+          className="md:hidden fixed inset-x-0 bottom-0 z-20 min-h-[58px] pb-[env(safe-area-inset-bottom)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid grid-cols-5"
         >
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink

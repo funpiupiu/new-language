@@ -264,10 +264,10 @@ export function EnglishReviewView() {
       breadcrumb="Ôn tập SRS"
       topbarControls={<StudyToolbarControls audioOnly />}
     >
-      <div className="mx-auto max-w-[720px] px-5 py-8 md:py-10 space-y-6">
+      <div className="mx-auto max-w-[720px] px-3.5 py-5 sm:px-5 md:py-10 space-y-5 md:space-y-6">
         {/* Top View Switcher: Active Session vs Deck / Leech Explorer */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:inline-flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] max-w-full">
             <button
               type="button"
               onClick={() => setViewTab('session')}
@@ -684,7 +684,7 @@ export function EnglishReviewView() {
               </div>
 
               {/* CEFR Level Tabs + Phrasal Verbs */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-1">
                 {CEFR_SHARD_LEVELS.map((lvl) => (
                   <button
                     key={lvl}

@@ -172,9 +172,9 @@ export function EnglishGradedReader() {
       breadcrumb={`Phòng đọc / ${activeText.code}`}
       topbarControls={<StudyToolbarControls />}
     >
-      <div className="mx-auto max-w-[740px] px-5 py-7 md:px-10 md:py-10">
+      <div className="mx-auto max-w-[740px] px-3.5 py-5 sm:px-6 md:px-10 md:py-10">
         {/* Topic Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 mb-3 pb-1">
           {(
             [
               { id: 'all', label: `Tất cả (${allTexts.length})` },
@@ -200,7 +200,7 @@ export function EnglishGradedReader() {
                 }
               }}
               className={cn(
-                'px-3 py-1.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                'px-3 py-1.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap',
                 topicFilter === f.id
                   ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -213,8 +213,8 @@ export function EnglishGradedReader() {
 
         {/* Multi-Domain Knowledge Library Selector (95 Simple Wiki Articles) */}
         {knowledgeIndex && (
-          <div className="flex flex-wrap items-center gap-1.5 mb-4">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)] mr-1">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 mb-4 pb-1">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)] mr-1 shrink-0 whitespace-nowrap">
               Tri thức Đa ngành ({knowledgeIndex.totalArticles}):
             </span>
             {knowledgeIndex.domains.map((dom) => (
@@ -226,7 +226,7 @@ export function EnglishGradedReader() {
                   setActiveDomainSlug(activeDomainSlug === dom.slug ? null : dom.slug);
                 }}
                 className={cn(
-                  'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                  'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap',
                   activeDomainSlug === dom.slug
                     ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
                     : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'

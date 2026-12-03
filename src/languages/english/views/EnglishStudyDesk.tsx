@@ -77,7 +77,7 @@ export function EnglishStudyDesk() {
 
   return (
     <AppShell breadcrumb="Bàn học">
-      <div className="mx-auto max-w-[920px] px-5 py-8 md:px-10 md:py-11 space-y-10">
+      <div className="mx-auto max-w-[920px] px-3.5 py-6 sm:px-5 md:px-10 md:py-11 space-y-8 md:space-y-10">
         {/* Editorial Header + Word of the Day ("lucid") */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-8 border-b border-[var(--border-subtle)]">
           <div className="max-w-[500px]">
@@ -97,7 +97,7 @@ export function EnglishStudyDesk() {
           </div>
 
           {/* Word of the Day Card (Oxford Editorial Lexicon Style) */}
-          <div className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0 min-w-[238px]">
+          <div className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0 w-full sm:w-auto sm:min-w-[238px]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
                 Từ trong ngày · {wordOfDay.levelCode}
