@@ -1,0 +1,203 @@
+<mxfile host="app.diagrams.net" modified="2026-12-03T12:31:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="app-guide-overview" name="1. Hành trình Tổng thể từ A–Z">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="950" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="g1_title" value="FLOWCHART HƯỚNG DẪN SỬ DỤNG APP NEW LANGUAGE — MỤC TIẾNG ANH TỪ ĐẦU ĐẾN CUỐI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E3A5F;strokeColor=#1E3A5F;fontColor=#FFFFFF;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1320" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Step 1: Open App -->
+        <mxCell id="g1_s1" value="BƯỚC 1 · MỞ ỨNG DỤNG&#xa;• Máy tính / LAN: http://localhost:3003&#xa;• Điện thoại (HTTPS có Micro):&#xa;  funpiupiu.github.io/new-language" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;strokeWidth=2;fontColor=#1E3A5F;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="320" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- Step 2: Switch Language -->
+        <mxCell id="g1_s2" value="BƯỚC 2 · CHỌN MỤC TIẾNG ANH (En)&#xa;• Bấm bộ chọn ngôn ngữ ở góc trên trái&#xa;• Chọn Tiếng Anh (CEFR A2–B2 · Oxford Slate)&#xa;• Tiến độ &amp; SRS cô lập hoàn toàn với Tiếng Trung" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="400" y="95" width="350" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- Step 3: Topbar Controls -->
+        <mxCell id="g1_s3" value="BƯỚC 3 · THIẾT LẬP THANH CÔNG CỤ (TOPBAR)&#xa;• Đổi giọng US / UK · Tốc độ 0.75x / 1.0x / 1.15x&#xa;• Bật/tắt nhanh: IPA (P) · Cụm từ (T) · Dịch (V) · Zen&#xa;• Bấm nút [Tra từ] hoặc Ctrl+K để tra 8.648 từ mọi lúc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="790" y="95" width="380" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- Utility Box: Backup -->
+        <mxCell id="g1_util" value="TIỆN ÍCH HỆ THỐNG&#xa;• Sáng / Tối (Giấy Tuyên)&#xa;• Phím tắt &amp; Sao lưu (?)&#xa;  Xuất / Nhập file JSON" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.5;fontColor=#78350F;fontSize=11;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="95" width="160" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- Hub: Study Desk -->
+        <mxCell id="g1_hub" value="TRUNG TÂM ĐIỀU PHỐI — BÀN HỌC (/ Study Desk)&#xa;Xem Từ trong ngày · Chuỗi học tập (Streak) · Mục tiêu 5/5 hôm nay · Tiến độ 3 Chặng · Lối tắt 15–20 phút" style="rounded=1;whiteSpace=wrap;html=1;arcSize=30;fillColor=#1E3A5F;strokeColor=#1E3A5F;strokeWidth=2;fontColor=#FFFFFF;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="200" y="235" width="960" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- 6 Main Tabs Swimlane -->
+        <mxCell id="g1_tabs_lane" value="6 KHÔNG GIAN HỌC TẬP CHÍNH (CHỌN TRÊN THANH BÊN MÁY TÍNH HOẶC THANH ĐÁY ĐIỆN THOẠI)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="335" width="1320" height="430" as="geometry" />
+        </mxCell>
+
+        <!-- Row 1 of Tabs -->
+        <mxCell id="g1_t1" value="1. NỀN TẢNG (/foundations)&#xa;Ngữ âm, Gốc từ &amp; Đời sống&#xa;&#xa;• 14 Cặp âm Tối thiểu (Nghe mù A/B)&#xa;• 6 Quy luật nối âm Connected Speech&#xa;• 40 Họ gốc sâu + 500 gốc Borror&#xa;• Tab 4: 8 Tình huống Nhập vai Đời sống&#xa;  (Thu âm &amp; chấm cụm từ trực tiếp)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="25" y="50" width="405" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1_t2" value="2. BÀI HỌC (/lessons)&#xa;Giáo trình 12 Unit · 3 Chặng A2–B2&#xa;&#xa;• Bước 1: Hội thoại + Nghe mù + Hỏi nhanh&#xa;• Bước 2: Ma trận Collocation + Phát âm&#xa;• Bước 3: Trục thời gian SVG + 3 Chương sâu&#xa;• Bước 4: Nghe chép · Soi lỗi · Ghép câu&#xa;  · Trắc nghiệm · Nói 60–90s (Speech Coach)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;strokeWidth=2;fontColor=#1E3A5F;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="458" y="50" width="405" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1_t3" value="3. PHÒNG ĐỌC (/reader)&#xa;133 Bài đọc Tri thức &amp; Đời sống&#xa;&#xa;• 8 Bài lõi + 30 Khoa học + 95 Đa ngành&#xa;• Chế độ Nghe trước (ẩn chữ) &amp; Đọc đuổi&#xa;• Chạm từ gạch chân mở Giải phẫu IPA&#xa;• Đo tốc độ đọc WPM &amp; Trắc nghiệm đọc hiểu&#xa;• Luyện nói Read &amp; Retell 60 giây" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="890" y="50" width="405" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- Row 2 of Tabs -->
+        <mxCell id="g1_t4" value="4. TỪ ĐIỂN (/dictionary)&#xa;Kho 8.648 từ CEFR &amp; 1.658 Phrasal Verbs&#xa;&#xa;• Chỉ mục chữ cái A–Z &amp; tìm Anh/Việt&#xa;• Lọc cấp A1–C2, từ loại, NGSL/NAWL/BSL/TSL&#xa;• Logic 10 tiểu từ không gian (+up, +out...)&#xa;• Nghe US/UK, mở Chi tiết &amp; Lưu 10 từ vào SRS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="25" y="242" width="405" height="165" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1_t5" value="5. ÔN TẬP SRS (/review)&#xa;Khóa Trí Nhớ Dài Hạn (Thuật toán SM-2)&#xa;&#xa;• 3 chế độ ôn: Nhận diện · Cloze · Nghe chép&#xa;• Tự chấm 4 mức: Quên (1) · Khó (2) · Tốt (3) · Dễ (4)&#xa;• Quản lý kho thẻ, lọc thẻ khó (Leech)&#xa;• Hoàn tất hàng đợi mỗi ngày để giữ Streak" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#14532D;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="458" y="242" width="405" height="165" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1_t6" value="6. KỲ THI CHECKPOINT (/exam)&#xa;Kiểm định 4 Kỹ năng &amp; 760 câu SciQ&#xa;&#xa;• 3 Kỳ thi cổng Chặng: #1 (U01–04),&#xa;  #2 Cổng B1 (U05–08), #3 Cổng B2 (U09–12)&#xa;• Chấm điểm 4 phần: Nghe · Đọc · Cụm từ · Nói&#xa;• Báo cáo chẩn đoán &amp; đẩy từ sai vào SRS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.5;fontColor=#78350F;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="g1_tabs_lane">
+          <mxGeometry x="890" y="242" width="405" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- Bottom Outcome Bar -->
+        <mxCell id="g1_end" value="KẾT THÚC PHIÊN HỌC &amp; TÍCH LŨY DÀI HẠN&#xa;• Mọi hoạt động tự lưu cục bộ (localStorage) · Cộng điểm Chuỗi ngày (Streak) &amp; Bản đồ 12 tuần trên Bàn học&#xa;• Định kỳ 1 lần/tuần bấm [Phím tắt &amp; Sao lưu (?)] -&gt; Tải tệp JSON để sao lưu hoặc chuyển sang thiết bị khác" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontColor=#14532D;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="805" width="1320" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="g1_e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="g1_s1" target="g1_s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g1_e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="g1_s2" target="g1_s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g1_e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="g1_s3" target="g1_hub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g1_e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="g1_hub" target="g1_tabs_lane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g1_e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#15803D;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="g1_tabs_lane" target="g1_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="app-guide-workflows" name="2. Thao tác Chi tiết Từng Màn hình">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="950" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="g2_title" value="HƯỚNG DẪN THAO TÁC CHI TIẾT 4 LUỒNG CỐT LÕI (BÀI HỌC · PHÒNG ĐỌC · NHẬP VAI · TỪ ĐIỂN &amp; SRS)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E3A5F;strokeColor=#1E3A5F;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1320" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Workflow A: Lesson Studio -->
+        <mxCell id="g2_la" value="LUỒNG A · HỌC TRỌN 1 UNIT (/lessons)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1320" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_a1" value="1. Chọn Chặng &amp; Unit&#xa;Chặng 1 (U01–04)&#xa;Chặng 2 (U05–08)&#xa;Chặng 3 (U09–12)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;fontColor=#1E3A5F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_la">
+          <mxGeometry x="20" y="48" width="215" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_a2" value="2. Bước 01 · Hội thoại&#xa;• Bật [Nghe mù] nghe 1 lượt&#xa;• Bấm [Shadowing] đọc đuổi&#xa;• Làm Câu hỏi nghe nhanh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_la">
+          <mxGeometry x="268" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_a3" value="3. Bước 02 · Cụm từ &amp; Gốc&#xa;• Xem Ma trận Collocation&#xa;• Luyện nối âm &amp; trọng âm&#xa;• Bấm [Lưu tất cả vào SRS]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_la">
+          <mxGeometry x="530" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_a4" value="4. Bước 03 · Trục &amp; Bài giảng&#xa;• Xem sơ đồ Trục thời gian SVG&#xa;• Đọc 3 Chương + 10 Vạn Câu&#xa;  Hỏi Vì Sao + Khung câu mẫu" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_la">
+          <mxGeometry x="792" y="48" width="240" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_a5" value="5. Bước 04 · Thực hành 4 tầng&#xa;• Nghe chép -&gt; Soi lỗi -&gt; Ghép câu&#xa;• Nộp Trắc nghiệm (Hoàn thành)&#xa;• Thu âm Nói 60–90s (Speech Coach)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_la">
+          <mxGeometry x="1062" y="48" width="238" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_ae1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_la" source="g2_a1" target="g2_a2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ae2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_la" source="g2_a2" target="g2_a3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ae3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_la" source="g2_a3" target="g2_a4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ae4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_la" source="g2_a4" target="g2_a5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Workflow B: Graded Reader -->
+        <mxCell id="g2_lb" value="LUỒNG B · ĐỌC TRI THỨC &amp; LUYỆN NÓI READ-AND-RETELL (/reader)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="290" width="1320" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_b1" value="1. Chọn Bài đọc (133 bài)&#xa;• Lọc Khoa học / Đa ngành / A2–C1&#xa;• Trên điện thoại bấm nút&#xa;  [Chọn bài đọc] thu gọn" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;fontColor=#1E3A5F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lb">
+          <mxGeometry x="20" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_b2" value="2. Nghe trước (Ẩn chữ)&#xa;• Bấm [Nghe trước] để luyện tai&#xa;• Phát toàn bài tốc độ 0.75x/1.0x&#xa;• Sau đó mở chữ để đối chiếu" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lb">
+          <mxGeometry x="282" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_b3" value="3. Đọc đuổi &amp; Tra từ&#xa;• Bấm [Đọc đuổi từng đoạn]&#xa;• Chạm từ gạch chân mở Giải phẫu&#xa;  bên phải -&gt; bấm [Lưu SRS]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lb">
+          <mxGeometry x="544" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_b4" value="4. Lưu WPM &amp; Đọc hiểu&#xa;• Bấm [Đánh dấu Đã đọc &amp; WPM]&#xa;• Làm câu hỏi Đọc hiểu Khoa học&#xa;  (nếu bài có) và xem giải thích" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lb">
+          <mxGeometry x="806" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_b5" value="5. Read &amp; Retell 60 giây&#xa;• Bấm đồng hồ 60s + Thu âm&#xa;• Tự tóm tắt lại ý chính bằng lời&#xa;• Speech Coach tự chấm cụm từ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lb">
+          <mxGeometry x="1068" y="48" width="232" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_be1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lb" source="g2_b1" target="g2_b2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_be2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lb" source="g2_b2" target="g2_b3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_be3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lb" source="g2_b3" target="g2_b4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_be4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lb" source="g2_b4" target="g2_b5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Workflow C: Everyday Roleplay -->
+        <mxCell id="g2_lc" value="LUỒNG C · NHẬP VAI GIAO TIẾP ĐỜI SỐNG (/foundations?tab=roleplay)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="490" width="1320" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_c1" value="1. Chọn 1/8 Tình huống&#xa;Cà phê · Khám bệnh · Sân bay&#xa;Họp nhóm · Phỏng vấn · Mua sắm&#xa;Xã giao · Xử lý sự cố" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;fontColor=#1E3A5F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lc">
+          <mxGeometry x="20" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_c2" value="2. Nghe đối phương nói&#xa;• Bấm [Nghe đối phương]&#xa;• Chỉ bấm [Xem dịch] khi thật sự&#xa;  chưa nắm được ý chính" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lc">
+          <mxGeometry x="282" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_c3" value="3. Né bẫy dịch từng chữ&#xa;• Đọc nhiệm vụ phản xạ của bạn&#xa;• Xem cảnh báo câu hay dịch sai&#xa;• Ghi nhớ 2–4 cụm từ mục tiêu" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#78350F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lc">
+          <mxGeometry x="544" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_c4" value="4. Thu âm &amp; Chấm nói&#xa;• Bấm [Bắt đầu thu] và trả lời&#xa;• Live Speech Coach hiện chữ&#xa;  và tự tick xanh cụm đã dùng" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lc">
+          <mxGeometry x="806" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_c5" value="5. Đối chiếu &amp; Sang lượt&#xa;• Mở [Câu trả lời chuẩn bản xứ]&#xa;• Nghe mẫu, đọc lại 1 lần&#xa;• Bấm [Lượt tiếp theo] -&gt; Hết 3 lượt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_lc">
+          <mxGeometry x="1068" y="48" width="232" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_ce1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lc" source="g2_c1" target="g2_c2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ce2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lc" source="g2_c2" target="g2_c3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ce3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lc" source="g2_c3" target="g2_c4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_ce4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_lc" source="g2_c4" target="g2_c5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Workflow D: Dictionary + SRS + Backup -->
+        <mxCell id="g2_ld" value="LUỒNG D · TRA TỪ ĐIỂN, ÔN TẬP SRS &amp; SAO LƯU DỮ LIỆU (/dictionary · /review · Ctrl+K · ?)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="690" width="1320" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_d1" value="1. Tra nhanh mọi nơi&#xa;• Nhấn [Ctrl+K] hoặc nút [Tra từ]&#xa;• Hoặc mở tab [Từ điển] (/dictionary)&#xa;• Gõ từ Anh hoặc nghĩa Việt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;fontColor=#1E3A5F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_ld">
+          <mxGeometry x="20" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_d2" value="2. Lọc thông minh A–Z&#xa;• Lọc theo chữ A–Z, cấp A1–C2,&#xa;  NGSL-S, NAWL hoặc Phrasal Verbs&#xa;• Bấm [Lưu 10 từ đầu vào SRS]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_ld">
+          <mxGeometry x="282" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_d3" value="3. Ôn thẻ SRS 3 chế độ&#xa;• Vào [Ôn tập] (/review)&#xa;• Đổi chế độ: Nhận diện · Cloze&#xa;  · Nghe chép để nhớ đa chiều" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_ld">
+          <mxGeometry x="544" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_d4" value="4. Chấm mức nhớ trung thực&#xa;• Phím 1 Quên · 2 Khó · 3 Tốt · 4 Dễ&#xa;• Thuật toán SM-2 tự hẹn ngày ôn&#xa;• Xem tab [Thẻ khó (Leech)]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;fontColor=#1F2937;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_ld">
+          <mxGeometry x="806" y="48" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_d5" value="5. Bảo vệ Tiến độ (?)&#xa;• Bấm [Phím tắt &amp; Sao lưu]&#xa;• Xuất file JSON dự phòng&#xa;• Nhập lại khi đổi máy / điện thoại" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#78350F;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="g2_ld">
+          <mxGeometry x="1068" y="48" width="232" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="g2_de1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_ld" source="g2_d1" target="g2_d2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_de2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_ld" source="g2_d2" target="g2_d3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_de3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1E3A5F;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_ld" source="g2_d3" target="g2_d4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2_de4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#B45309;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="g2_ld" source="g2_d4" target="g2_d5"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
