@@ -15,7 +15,7 @@ const DATA_DIR = path.join(ROOT, 'public', 'data', 'en');
 
 function loadLexiconLookup() {
   const byWord = new Map();
-  for (const lvl of ['a2', 'b1', 'b2', 'c1']) {
+  for (const lvl of ['a1', 'a2', 'b1', 'b2', 'c1']) {
     const file = path.join(DATA_DIR, `lexicon-${lvl}.json`);
     if (!fs.existsSync(file)) continue;
     const entries = JSON.parse(fs.readFileSync(file, 'utf8'));

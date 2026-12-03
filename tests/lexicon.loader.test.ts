@@ -10,6 +10,7 @@ import {
   type LexiconShardRawEntry,
 } from '@langs/english/data/loader';
 import rawMeta from '../public/data/en/lexicon-meta.json';
+import rawA1 from '../public/data/en/lexicon-a1.json';
 import rawA2 from '../public/data/en/lexicon-a2.json';
 import rawB1 from '../public/data/en/lexicon-b1.json';
 import rawB2 from '../public/data/en/lexicon-b2.json';
@@ -28,6 +29,7 @@ import {
 import type { EnglishGradedText } from '@core/domain/types';
 
 const SHARDS: Record<CefrShardLevel, LexiconShardRawEntry[]> = {
+  A1: rawA1 as LexiconShardRawEntry[],
   A2: rawA2 as LexiconShardRawEntry[],
   B1: rawB1 as LexiconShardRawEntry[],
   B2: rawB2 as LexiconShardRawEntry[],
@@ -40,11 +42,18 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
     vi.restoreAllMocks();
   });
 
-  it('ships valid, deduplicated JSON shards covering >6,500 A2-C1 headwords with >90% IPA coverage', () => {
+  it('ships valid, deduplicated JSON shards covering >7,500 A1-C1 headwords with >90% IPA and >50% Vietnamese meaning coverage', () => {
     const meta = rawMeta as LexiconMeta;
-    expect(meta.totalWords).toBeGreaterThanOrEqual(6500);
+    expect(meta.totalWords).toBeGreaterThanOrEqual(7500);
+    expect(meta.levels.A1).toBeGreaterThanOrEqual(900);
     expect(meta.coverage.ipaUs / meta.totalWords).toBeGreaterThan(0.9);
     expect(meta.coverage.cmuStress / meta.totalWords).toBeGreaterThan(0.9);
+    expect((meta.coverage.meaningVi ?? 0) / meta.totalWords).toBeGreaterThan(0.5);
+
+    const a1Words = new Set(SHARDS.A1.map((e) => e.w.toLowerCase()));
+    expect(a1Words.has('water')).toBe(true);
+    expect(a1Words.has('sleep')).toBe(true);
+    expect(a1Words.has('brain')).toBe(true);
 
     const seenIds = new Set<string>();
     let counted = 0;

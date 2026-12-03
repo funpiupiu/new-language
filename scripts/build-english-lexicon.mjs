@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CORPORA_DIR = path.join(ROOT, 'corpora', 'english');
 const OUT_DIR = path.join(ROOT, 'public', 'data', 'en');
 
-const TARGET_LEVELS = ['A2', 'B1', 'B2', 'C1'];
+const TARGET_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const LEVEL_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
 
 function readText(relPath) {
@@ -209,14 +209,49 @@ function buildSyllables(word, stresses) {
   return pieces.map((text, idx) => [text, idx === safePrimary ? 1 : 0]);
 }
 
+function loadViwiktionary() {
+  const fullPath = path.join(CORPORA_DIR, '04_bilingual_en_vi', 'viwiktionary-en-vi.json');
+  if (!fs.existsSync(fullPath)) return Object.create(null);
+  return JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+}
+
+function loadTatoebaExamples() {
+  const fullPath = path.join(CORPORA_DIR, '04_bilingual_en_vi', 'tatoeba-en-vi.jsonl');
+  const byToken = new Map();
+  if (!fs.existsSync(fullPath)) return byToken;
+
+  const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    if (!line) continue;
+    let pair;
+    try {
+      pair = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!pair.en || !pair.vi) continue;
+    if (pair.en.length < 24 || pair.en.length > 110) continue;
+    const tokens = pair.en.toLowerCase().match(/[a-z]{2,}/g) || [];
+    for (const tok of tokens) {
+      if (!byToken.has(tok)) {
+        byToken.set(tok, [pair.en, pair.vi]);
+      }
+    }
+  }
+  return byToken;
+}
+
 function main() {
-  console.log('Building English CEFR A2-C1 lexicon shards...');
+  console.log('Building English CEFR A1-C1 lexicon shards...');
 
   const ipaUsMap = loadIpaDict('02_pronunciation_ipa/ipa-dict-en_US.txt');
   const ipaUkMap = loadIpaDict('02_pronunciation_ipa/ipa-dict-en_UK.txt');
   const cmuMap = loadCmuStress('02_pronunciation_ipa/cmudict.dict');
   const ngsl = loadFrequencyList('01_cefr_wordlists/NGSL-1.01.csv');
   const nawl = loadFrequencyList('01_cefr_wordlists/NAWL-1.0.csv');
+  const ngslSpoken = loadFrequencyList('01_cefr_wordlists/NGSL-Spoken_1.2_en.csv');
+  const viDict = loadViwiktionary();
+  const tatoebaByWord = loadTatoebaExamples();
 
   // Collect headwords from CEFR-J (A1-B2) + Octanove (C1-C2)
   const rawEntries = new Map();
@@ -253,13 +288,16 @@ function main() {
   ingestCsv('01_cefr_wordlists/cefrj-vocabulary-profile-1.5.csv');
   ingestCsv('01_cefr_wordlists/octanove-vocabulary-profile-c1c2-1.0.csv');
 
-  const shards = { A2: [], B1: [], B2: [], C1: [] };
+  const shards = { A1: [], A2: [], B1: [], B2: [], C1: [] };
   const usedIds = new Set();
   let matchedUs = 0;
   let matchedUk = 0;
   let matchedCmu = 0;
+  let matchedVi = 0;
+  let matchedEx = 0;
   let ngslCount = 0;
   let nawlCount = 0;
+  let ngslSpokenCount = 0;
 
   for (const [key, item] of rawEntries.entries()) {
     if (!TARGET_LEVELS.includes(item.cefr)) continue;
@@ -283,10 +321,17 @@ function main() {
 
     const ngslRank = ngsl.lemmaRank.get(key);
     const nawlRank = nawl.lemmaRank.get(key);
+    const spokenRank = ngslSpoken.lemmaRank.get(key);
     if (ngslRank) ngslCount++;
     if (nawlRank) nawlCount++;
+    if (spokenRank) ngslSpokenCount++;
 
-    const fam = ngsl.wordFamily.get(key) || nawl.wordFamily.get(key);
+    const viEntry = viDict[key];
+    const exPair = tatoebaByWord.get(key);
+    if (viEntry?.vi) matchedVi++;
+    if (exPair) matchedEx++;
+
+    const fam = ngsl.wordFamily.get(key) || nawl.wordFamily.get(key) || ngslSpoken.wordFamily.get(key);
     const pos = Array.from(item.posSet).slice(0, 2).join(' / ');
 
     const entry = {
@@ -300,6 +345,9 @@ function main() {
     if (uk && uk !== us) entry.uk = uk;
     if (ngslRank) entry.ngsl = ngslRank;
     if (nawlRank) entry.nawl = nawlRank;
+    if (spokenRank) entry.sp = spokenRank;
+    if (viEntry?.vi) entry.vi = viEntry.vi;
+    if (exPair) entry.ex = exPair;
     if (fam && fam.length > 1) entry.fam = fam;
 
     shards[item.cefr].push(entry);
@@ -336,15 +384,20 @@ function main() {
     levels: levelCounts,
     ngslCount,
     nawlCount,
+    ngslSpokenCount,
     coverage: {
       ipaUs: matchedUs,
       ipaUk: matchedUk,
       cmuStress: matchedCmu,
+      meaningVi: matchedVi,
+      examples: matchedEx,
     },
     sources: [
       'CEFR-J Vocabulary Profile v1.5 (TUFS)',
       'Octanove C1-C2 Vocabulary Profile v1.0 (CC BY-SA 4.0)',
-      'NGSL v1.01 & NAWL v1.0 (CC BY-SA 4.0)',
+      'NGSL v1.01, NAWL v1.0 & NGSL-Spoken v1.2 (CC BY-SA 4.0)',
+      'Kaikki viwiktionary EN->VI (CC BY-SA 4.0)',
+      'OPUS-Tatoeba EN-VI (CC BY 2.0 / CC0)',
       'ipa-dict en-US / en-GB (MIT / CC BY-SA 4.0)',
       'CMU Pronouncing Dictionary (BSD-2-Clause)',
     ],

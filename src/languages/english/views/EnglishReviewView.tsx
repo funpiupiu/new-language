@@ -40,7 +40,7 @@ import { cn } from '@shared/cn';
 
 type ReviewMode = 'recognition' | 'cloze' | 'audio';
 type DeckFilter = 'all' | 'due' | 'learning' | 'mastered' | 'leech';
-type LexiconFilter = 'all' | 'ngsl' | 'nawl' | 'curated';
+type LexiconFilter = 'all' | 'ngsl_spoken' | 'ngsl' | 'nawl' | 'curated';
 
 const RATINGS: Array<{ rating: SrsRating; label: string; toneClass: string }> = [
   { rating: 1, label: 'Quên', toneClass: 'hover:border-[var(--semantic-danger)] hover:text-[var(--semantic-danger)]' },
@@ -240,6 +240,7 @@ export function EnglishReviewView() {
         const pItem = item as EnglishVocabEntry & { particle?: string };
         if (activeParticle !== 'all' && pItem.particle !== activeParticle) return false;
       } else {
+        if (lexiconFilter === 'ngsl_spoken' && !item.isNgslSpoken) return false;
         if (lexiconFilter === 'ngsl' && !item.isNgsl) return false;
         if (lexiconFilter === 'nawl' && !item.isNawl) return false;
         if (lexiconFilter === 'curated' && item.source !== 'curated') return false;
@@ -740,6 +741,7 @@ export function EnglishReviewView() {
                     {(
                       [
                         { id: 'all', label: 'Tất cả' },
+                        { id: 'ngsl_spoken', label: 'Lõi Nói NGSL-S' },
                         { id: 'ngsl', label: 'NGSL Lõi' },
                         { id: 'nawl', label: 'NAWL Học thuật' },
                         { id: 'curated', label: 'Biên soạn sâu' },
@@ -858,11 +860,12 @@ export function EnglishReviewView() {
                             <span className="text-[11px] font-medium text-[var(--text-tertiary)]">
                               {item.partOfSpeech}
                             </span>
-                            {item.isNgsl && <Badge tone="accent">NGSL</Badge>}
+                            {item.isNgslSpoken && <Badge tone="accent">NGSL-S</Badge>}
+                            {!item.isNgslSpoken && item.isNgsl && <Badge tone="accent">NGSL</Badge>}
                             {item.isNawl && <Badge tone="outline">NAWL</Badge>}
                             {item.source === 'curated' && <Badge tone="success">Sâu</Badge>}
                           </div>
-                          {(item.source === 'curated' || activeCefr === 'PHRASAL') && (
+                          {item.meaningVi && (
                             <p className="text-[12.5px] text-[var(--text-secondary)] truncate mt-0.5">
                               {item.meaningVi}
                             </p>

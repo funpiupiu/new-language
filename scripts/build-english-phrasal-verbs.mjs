@@ -13,7 +13,37 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const SOURCE_FILE = path.join(ROOT, 'corpora', 'english', '03_morphology_phrasal', 'phrasal-verbs.json');
+const VI_DICT_FILE = path.join(ROOT, 'corpora', 'english', '04_bilingual_en_vi', 'viwiktionary-en-vi.json');
+const IPA_US_FILE = path.join(ROOT, 'corpora', 'english', '02_pronunciation_ipa', 'ipa-dict-en_US.txt');
 const OUT_FILE = path.join(ROOT, 'public', 'data', 'en', 'phrasal-verbs.json');
+
+function loadIpaUs() {
+  const map = new Map();
+  if (!fs.existsSync(IPA_US_FILE)) return map;
+  for (const line of fs.readFileSync(IPA_US_FILE, 'utf8').split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue;
+    const tab = line.indexOf('\t');
+    if (tab === -1) continue;
+    const k = line.slice(0, tab).trim().toLowerCase();
+    const v = line.slice(tab + 1).trim().split(',')[0].trim();
+    if (k && v && !map.has(k)) map.set(k, v);
+  }
+  return map;
+}
+
+function composePhraseIpa(phrase, ipaMap) {
+  const exact = ipaMap.get(phrase.toLowerCase());
+  if (exact) return exact;
+  const parts = phrase.toLowerCase().split(/\s+/);
+  const ipas = parts.map((p) => {
+    const found = ipaMap.get(p);
+    return found ? found.replace(/^\/|\/$/g, '') : null;
+  });
+  if (ipas.every(Boolean)) {
+    return `/${ipas.join(' ')}/`;
+  }
+  return undefined;
+}
 
 const PARTICLES = [
   { id: 'up', logicVi: 'Hoàn tất · Tăng lên · Xuất hiện (give up, speed up, show up)' },
@@ -46,6 +76,8 @@ function main() {
   }
 
   const raw = JSON.parse(fs.readFileSync(SOURCE_FILE, 'utf8'));
+  const viDict = fs.existsSync(VI_DICT_FILE) ? JSON.parse(fs.readFileSync(VI_DICT_FILE, 'utf8')) : {};
+  const ipaMap = loadIpaUs();
   const buckets = new Map(PARTICLES.map((p) => [p.id, []]));
   const usedIds = new Set();
 
@@ -71,7 +103,7 @@ function main() {
     const ex = examples[0].trim();
     if (def.length > 220 || ex.length > 220) continue;
 
-    buckets.get(particle).push({
+    const entry = {
       id,
       w: phrase.trim(),
       p: particle,
@@ -79,7 +111,13 @@ function main() {
       def,
       ex,
       syn: synonyms.slice(0, 4),
-    });
+    };
+    const viEntry = viDict[phrase.trim().toLowerCase()];
+    if (viEntry?.vi) entry.vi = viEntry.vi;
+    const usIpa = composePhraseIpa(phrase.trim(), ipaMap);
+    if (usIpa) entry.us = usIpa;
+
+    buckets.get(particle).push(entry);
   }
 
   // Pick top entries per particle (balanced across all 10 spatial particles -> 360 total)

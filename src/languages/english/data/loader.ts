@@ -1,9 +1,9 @@
 import type { EnglishGradedText, EnglishVocabEntry } from '@core/domain/types';
 import { ENGLISH_VOCAB_MAP } from './vocab';
 
-export type CefrShardLevel = 'A2' | 'B1' | 'B2' | 'C1';
+export type CefrShardLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 
-export const CEFR_SHARD_LEVELS: CefrShardLevel[] = ['A2', 'B1', 'B2', 'C1'];
+export const CEFR_SHARD_LEVELS: CefrShardLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 export interface LexiconShardRawEntry {
   id: string;
@@ -15,6 +15,9 @@ export interface LexiconShardRawEntry {
   syl: Array<[string, 0 | 1]>;
   ngsl?: number;
   nawl?: number;
+  sp?: number;
+  vi?: string;
+  ex?: [string, string];
   fam?: string[];
 }
 
@@ -24,10 +27,13 @@ export interface LexiconMeta {
   levels: Record<CefrShardLevel, number>;
   ngslCount: number;
   nawlCount: number;
+  ngslSpokenCount?: number;
   coverage: {
     ipaUs: number;
     ipaUk: number;
     cmuStress: number;
+    meaningVi?: number;
+    examples?: number;
   };
   sources: string[];
 }
@@ -45,6 +51,8 @@ export interface PhrasalVerbRawItem {
   def: string;
   ex: string;
   syn?: string[];
+  vi?: string;
+  us?: string;
 }
 
 export interface PhrasalVerbDataset {
@@ -87,6 +95,8 @@ export function hydrateLexiconEntry(raw: LexiconShardRawEntry): EnglishVocabEntr
       ngslRank: raw.ngsl,
       isNawl: Boolean(raw.nawl),
       nawlRank: raw.nawl,
+      isNgslSpoken: Boolean(raw.sp),
+      ngslSpokenRank: raw.sp,
       source: 'curated',
     };
     // Index under both the lexicon ID and the curated ID for seamless lookup
@@ -105,21 +115,23 @@ export function hydrateLexiconEntry(raw: LexiconShardRawEntry): EnglishVocabEntr
     id: raw.id,
     levelCode: raw.lvl,
     word: raw.w,
-    ipaUs: raw.us ?? `/${raw.w}/`,
+    ipaUs: raw.us ?? '',
     ipaUk: raw.uk,
     syllables: raw.syl.map(([text, stressed]) => ({ text, stressed: stressed === 1 })),
     partOfSpeech: raw.pos,
     register: raw.nawl ? 'Formal' : 'Neutral',
-    meaningVi: `${raw.pos} · ${priorityTag} (Đang chờ biên soạn nghĩa Việt sâu ở Phase 1)`,
+    meaningVi: raw.vi ?? `${raw.pos} · ${priorityTag}`,
     collocations: [],
     morphemes: [],
     wordFamily: raw.fam ?? [raw.w],
-    exampleEn: '',
-    exampleVi: '',
+    exampleEn: raw.ex?.[0] ?? '',
+    exampleVi: raw.ex?.[1] ?? '',
     isNgsl: Boolean(raw.ngsl),
     ngslRank: raw.ngsl,
     isNawl: Boolean(raw.nawl),
     nawlRank: raw.nawl,
+    isNgslSpoken: Boolean(raw.sp),
+    ngslSpokenRank: raw.sp,
     source: 'lexicon',
   };
 
@@ -215,11 +227,11 @@ export function hydratePhrasalVerb(raw: PhrasalVerbRawItem): EnglishVocabEntry &
     id: raw.id,
     levelCode: 'B1–B2',
     word: raw.w,
-    ipaUs: `/${raw.w}/`,
+    ipaUs: raw.us ?? '',
     syllables: parts.map((text, idx) => ({ text, stressed: idx === parts.length - 1 })),
     partOfSpeech: 'Phrasal Verb',
     register: 'Spoken',
-    meaningVi: raw.def,
+    meaningVi: raw.vi ? `${raw.vi} — ${raw.def}` : raw.def,
     collocations: [],
     morphemes: [],
     wordFamily: raw.syn && raw.syn.length > 0 ? [raw.w, ...raw.syn] : [raw.w],

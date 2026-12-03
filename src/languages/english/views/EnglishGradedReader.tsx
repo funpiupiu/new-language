@@ -27,7 +27,7 @@ export function EnglishGradedReader() {
   const setHanziFontMode = useAppStore((s) => s.setHanziFontMode);
 
   const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
-  const [levelFilter, setLevelFilter] = useState<'all' | 'A2' | 'B1' | 'B2'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | 'A2' | 'B1' | 'B2' | 'C1'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unread' | 'read'>('all');
   const [readerSearch, setReaderSearch] = useState('');
   const [blindListening, setBlindListening] = useState(false);
@@ -185,7 +185,7 @@ export function EnglishGradedReader() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-1">
-            {(['all', 'A2', 'B1', 'B2'] as const).map((lvl) => (
+            {(['all', 'A2', 'B1', 'B2', 'C1'] as const).map((lvl) => (
               <button
                 key={lvl}
                 type="button"

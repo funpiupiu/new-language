@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "corpora:fetch": "node scripts/fetch-english-corpora.mjs",
+    "corpora:wave1": "node scripts/fetch-english-wave1-corpora.mjs",
     "corpora:verify": "node scripts/verify-english-corpora.mjs",
     "lexicon:build": "node scripts/build-english-lexicon.mjs",
     "readings:build": "node scripts/build-english-science-readings.mjs",

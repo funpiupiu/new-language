@@ -18,7 +18,8 @@ import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { speechService } from '@core/speech/speechService';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
-import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
+import { getResolvedVocabById, resolveVocabByIdAsync } from '@langs/english/data/loader';
+import type { EnglishVocabEntry } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { TimelineAspectSvg } from '@langs/english/components/TimelineAspectSvg';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
@@ -123,9 +124,26 @@ export function EnglishLessonStudio() {
     }
   };
 
+  const [vocabRevision, setVocabRevision] = useState(0);
+
+  useEffect(() => {
+    const missing = activeLesson.vocabIds.filter((id) => !getResolvedVocabById(id));
+    if (missing.length === 0) return;
+    let active = true;
+    void Promise.all(missing.map((id) => resolveVocabByIdAsync(id))).then(() => {
+      if (active) setVocabRevision((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeLesson.vocabIds]);
+
   const lessonVocab = useMemo(
-    () => activeLesson.vocabIds.map((id) => ENGLISH_VOCAB_MAP[id]).filter(Boolean),
-    [activeLesson]
+    () =>
+      activeLesson.vocabIds
+        .map((id) => getResolvedVocabById(id))
+        .filter((v): v is EnglishVocabEntry => Boolean(v)),
+    [activeLesson, vocabRevision]
   );
 
   const correctCount = activeLesson.quiz.reduce(

@@ -16,6 +16,7 @@ export function EnglishLinguisticInspector() {
   const saveVocabToSrs = useAppStore((s) => s.saveVocabToSrs);
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const audioRate = useAppStore((s) => s.data.prefsByLang.en.audioRate);
+  const accent = useAppStore((s) => s.data.prefsByLang.en.englishAccent ?? 'en-US');
   const setAudioRate = useAppStore((s) => s.setAudioRate);
 
   const syncVocab = inspectedVocabId ? getResolvedVocabById(inspectedVocabId) : null;
@@ -104,7 +105,7 @@ export function EnglishLinguisticInspector() {
                 >
                   {audioRate === 0.75 ? '0.75×' : audioRate === 1.15 ? '1.15×' : '1.0×'}
                 </button>
-                <AudioTrigger text={vocab.word} locale="en-US" label="Nghe" />
+                <AudioTrigger text={vocab.word} locale={accent} label="Nghe" />
               </div>
             </div>
 
@@ -165,7 +166,7 @@ export function EnglishLinguisticInspector() {
                         {col.meaningVi}
                       </div>
                     </div>
-                    <AudioTrigger text={col.phrase} locale="en-US" compact />
+                    <AudioTrigger text={col.phrase} locale={accent} compact />
                   </div>
                 ))}
               </div>
@@ -201,7 +202,7 @@ export function EnglishLinguisticInspector() {
                 </h3>
                 <AudioTrigger
                   text={vocab.exampleEn || inspectedContext!.sentenceEn}
-                  locale="en-US"
+                  locale={accent}
                   compact
                 />
               </div>

@@ -1,23 +1,29 @@
 {
-  "generatedAt": "2026-12-02T03:53:59.597Z",
-  "totalWords": 6710,
+  "generatedAt": "2026-12-03T02:32:34.296Z",
+  "totalWords": 7773,
   "levels": {
+    "A1": 1063,
     "A2": 1241,
     "B1": 2139,
     "B2": 2417,
     "C1": 913
   },
-  "ngslCount": 2186,
-  "nawlCount": 539,
+  "ngslCount": 3045,
+  "nawlCount": 560,
+  "ngslSpokenCount": 718,
   "coverage": {
-    "ipaUs": 6403,
-    "ipaUk": 6138,
-    "cmuStress": 6403
+    "ipaUs": 7451,
+    "ipaUk": 7099,
+    "cmuStress": 7451,
+    "meaningVi": 7448,
+    "examples": 2482
   },
   "sources": [
     "CEFR-J Vocabulary Profile v1.5 (TUFS)",
     "Octanove C1-C2 Vocabulary Profile v1.0 (CC BY-SA 4.0)",
-    "NGSL v1.01 & NAWL v1.0 (CC BY-SA 4.0)",
+    "NGSL v1.01, NAWL v1.0 & NGSL-Spoken v1.2 (CC BY-SA 4.0)",
+    "Kaikki viwiktionary EN->VI (CC BY-SA 4.0)",
+    "OPUS-Tatoeba EN-VI (CC BY 2.0 / CC0)",
     "ipa-dict en-US / en-GB (MIT / CC BY-SA 4.0)",
     "CMU Pronouncing Dictionary (BSD-2-Clause)"
   ]
