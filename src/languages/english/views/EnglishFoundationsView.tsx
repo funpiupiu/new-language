@@ -94,27 +94,27 @@ export function EnglishFoundationsView() {
       breadcrumb="Nền tảng Ngữ âm & Gốc từ"
       topbarControls={<StudyToolbarControls audioOnly />}
     >
-      <div className="mx-auto max-w-[920px] px-3.5 py-5 sm:px-5 md:px-10 md:py-10 space-y-6 md:space-y-8">
-        <header className="pb-6 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
+      <div className="mx-auto max-w-[920px] px-3.5 py-5 sm:px-5 lg:px-10 lg:py-10 space-y-6 lg:space-y-8">
+        <header className="pb-6 border-b border-[var(--border-subtle)] flex flex-col gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
               <Badge tone="accent">Trụ 01 & 02 · Nền tảng Tiếng Anh</Badge>
               <Badge tone="outline">CEFR A2–B2</Badge>
             </div>
-            <h1 className="font-editorial text-[30px] font-medium text-[var(--text-primary)] leading-tight">
+            <h1 className="font-editorial text-[26px] sm:text-[30px] font-medium text-[var(--text-primary)] leading-tight">
               Cặp âm Tối thiểu IPA & Gốc từ Latin–Hy Lạp
             </h1>
-            <p className="mt-2 text-[14px] text-[var(--text-secondary)] max-w-[580px] leading-relaxed">
+            <p className="mt-2 text-[14px] text-[var(--text-secondary)] max-w-[640px] leading-relaxed">
               Chỉnh tận gốc những cặp âm người Việt hay phát âm trùng nhau, luyện nghe mù A/B, sau đó mở rộng vốn từ học thuật theo quy luật gốc từ.
             </p>
           </div>
 
-          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] max-w-full shrink-0">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] w-fit max-w-full">
             <button
               type="button"
               onClick={() => setTab('phonetics')}
               className={cn(
-                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'phonetics'
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -126,20 +126,20 @@ export function EnglishFoundationsView() {
               type="button"
               onClick={() => setTab('connected')}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'connected'
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               )}
             >
-              <Waves className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <Waves className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
               <span>Connected Speech ({ENGLISH_CONNECTED_SPEECH.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setTab('roots')}
               className={cn(
-                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer',
+                'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'roots'
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -202,7 +202,7 @@ export function EnglishFoundationsView() {
             </div>
 
             {phoneticsMode === 'study' ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {ENGLISH_MINIMAL_PAIRS.map((pair) => (
                   <article
                     key={pair.id}
