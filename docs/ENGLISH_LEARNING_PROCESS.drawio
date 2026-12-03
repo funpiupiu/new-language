@@ -1,0 +1,186 @@
+<mxfile host="app.diagrams.net" modified="2026-12-03T12:06:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="daily-20min-loop" name="1. Vòng lặp 20 phút &amp; Cơ chế">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="p1_title" value="QUY TRÌNH HỌC TIẾNG ANH KHOA HỌC — VÒNG LẶP 20 PHÚT MỖI NGÀY (NEW LANGUAGE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E3A5F;strokeColor=#1E3A5F;fontColor=#FFFFFF;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1320" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Start Node -->
+        <mxCell id="p1_start" value="BẮT ĐẦU PHIÊN HỌC (/ Bàn học)&#xa;Kiểm tra Chuỗi ngày (Streak) &amp; Mục tiêu 5 hoạt động&#xa;Định vị trình độ hiện tại (A2 / B1 / B2)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#EBF2F7;strokeColor=#1E3A5F;strokeWidth=2;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="420" y="90" width="440" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- Block 1: 0-3 min -->
+        <mxCell id="p1_b1" value="CHẶNG 1 · PHÚT 0–3: KHỞI ĐỘNG TAI &amp; MIỆNG&#xa;(/foundations &amp; ?tab=roleplay)&#xa;&#xa;• 5 câu Luyện tai mù A/B (14 Cặp âm Tối thiểu IPA)&#xa;• 6 Quy luật Connected Speech (Nối âm tốc độ thực)&#xa;• 1 lượt Nhập vai Đời sống (8 Tình huống · Né dịch word-by-word)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="205" width="380" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- Block 2: 3-8 min -->
+        <mxCell id="p1_b2" value="CHẶNG 2 · PHÚT 3–8: ĐỌC HIỂU TRI THỨC &amp; ĐỌC ĐUỔI&#xa;(/reader — 133 bài: 8 Cốt lõi · 30 Khoa học · 95 Đa ngành)&#xa;&#xa;• Bật Nghe trước (Ẩn chữ) 1 lượt để luyện tai độc lập&#xa;• Bật Đọc đuổi từng đoạn (Read-Along Shadowing)&#xa;• Chạm từ lạ mở Giải phẫu -> Lưu SRS &amp; Tóm tắt Read &amp; Retell 60s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="490" y="205" width="410" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- Block 3: 8-16 min -->
+        <mxCell id="p1_b3" value="CHẶNG 3 · PHÚT 8–16: BÀI HỌC CHUYÊN SÂU 4 BƯỚC&#xa;(/lessons — 12 Unit chuẩn Flagship · 1–2 Bước/ngày)&#xa;&#xa;• Bước 1: Hội thoại + Nghe mù + Câu hỏi nghe nhanh&#xa;• Bước 2: Ma trận Collocation + Huấn luyện Phát âm &amp; Trọng âm&#xa;• Bước 3: Trục thời gian SVG + 3 Chương &amp; 10 Vạn Câu Hỏi Vì Sao&#xa;• Bước 4: Nghe chép -> Soi lỗi -> Ghép câu -> Nói 60–90s (Live Speech Coach)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="490" y="380" width="410" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- Block 4: 16-20 min -->
+        <mxCell id="p1_b4" value="CHẶNG 4 · PHÚT 16–20: KHÓA TRÍ NHỚ SRS &amp; TỪ ĐIỂN&#xa;(/review &amp; /dictionary &amp; Ctrl+K)&#xa;&#xa;• Ôn sạch hàng đợi SRS 3 chế độ (Nhận diện · Cloze · Nghe chép)&#xa;• Tra cứu A–Z trong 8.648 từ CEFR &amp; 1.658 Phrasal Verbs&#xa;• Lưu tối đa 10–15 thẻ mới/ngày (tránh quá tải hàng đợi)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="380" width="380" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Diamond: Checkpoint -->
+        <mxCell id="p1_gate" value="CỔNG KIỂM ĐỊNH&#xa;Checkpoint 4 kỹ năng&#xa;(sau mỗi 4 Unit)&#xa;Đạt &gt;= 80%?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=2;fontColor=#78350F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="355" y="590" width="230" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Outcome NO: Mistake & Leech Loop -->
+        <mxCell id="p1_no" value="CHƯA ĐẠT (&lt; 80%) — VÒNG LẶP CỦNG CỐ&#xa;• Đẩy từ/câu sai vào hàng đợi SRS &amp; Thẻ Leech&#xa;• Ôn lại Sổ Lỗi Sai &amp; Trục thời gian SVG&#xa;• Luyện nói lại với Live Speech Coach rồi thi lại" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.5;fontColor=#7F1D1D;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="765" width="370" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Outcome YES: Advance -->
+        <mxCell id="p1_yes" value="ĐẠT CHUẨN (&gt;= 80%) — MỞ CHẶNG MỚI&#xa;• Ghi nhận Hoàn thành Chặng &amp; Duy trì Chuỗi Streak&#xa;• Tiến lên Cụm Unit kế tiếp (A2 -&gt; B1 -&gt; B2 -&gt; C1)&#xa;• Nâng tốc độ nghe 1.0x -&gt; 1.15x &amp; đọc báo Đa ngành" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#14532D;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="765" width="380" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Scientific Foundation Sidebar Callout -->
+        <mxCell id="p1_sci_box" value="CƠ SỞ KHOA HỌC BẢO CHỨNG (SLA &amp; NHẬN THỨC)" style="swimlane;whiteSpace=wrap;html=1;startSize=34;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="90" width="400" height="785" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_1" value="1. Krashen (i+1) &amp; Paul Nation (95–98%)&#xa;Độ phủ từ vựng quyết định độ mượt khi đọc/nghe.&#xa;2.800 từ lõi NGSL phủ ~92% tiếng Anh đời sống." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="55" width="360" height="86" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_2" value="2. Swain Output &amp; Bjork Desirable Difficulty&#xa;Chỉ đọc thụ động gây ảo giác thuộc. Phải tự tạo câu&#xa;(Ghép câu, Nói 60–90s) mới xây đường dẫn thần kinh bền." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="160" width="360" height="92" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_3" value="3. Ebbinghaus Forgetting Curve &amp; SM-2 SRS&#xa;Nhắc lại đúng thời điểm trước khi quên giúp giảm&#xa;70% thời gian ôn mà vẫn khóa được trí nhớ dài hạn." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="272" width="360" height="92" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_4" value="4. Đối chiếu Việt–Anh (L1–L2 Contrastive)&#xa;Đánh thẳng vào 4 điểm mù của người Việt:&#xa;• Thì/Thể (Trục thời gian SVG)&#xa;• Âm cuối &amp; Cặp âm tối thiểu IPA&#xa;• Nối âm tốc độ thực (Connected Speech)&#xa;• Dịch từng chữ -&gt; Thay bằng Collocations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="384" width="360" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_5" value="5. Dual Coding &amp; Hình vị học (Morphology)&#xa;• 500 gốc Latin–Hy Lạp: nhân vốn từ theo họ&#xa;• 1.658 Phrasal Verbs theo 10 tiểu từ không gian&#xa;• 10 Vạn Câu Hỏi Vì Sao: gắn ngữ pháp với tri thức" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="534" width="360" height="106" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_sci_6" value="5 NGUYÊN TẮC VÀNG KHI HỌC&#xa;1. Tai đi trước Mắt (Nghe mù trước)&#xa;2. Nói thành tiếng &amp; tự nghe lại bản thu&#xa;3. Học nguyên cụm Collocation, không học từ rời&#xa;4. Tối đa 10–15 thẻ SRS mới mỗi ngày&#xa;5. 20 phút đều đặn thắng 2 tiếng học dồn" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;fontColor=#1E3A5F;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;fontStyle=1;" vertex="1" parent="p1_sci_box">
+          <mxGeometry x="20" y="658" width="360" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_start" target="p1_b1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_b1" target="p1_b2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_b2" target="p1_b3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_b3" target="p1_b4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_b4" target="p1_gate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="Chưa đạt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B91C1C;strokeWidth=2;fontColor=#B91C1C;fontStyle=1;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_gate" target="p1_no">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="Đạt &gt;= 80%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803D;strokeWidth=2;fontColor=#15803D;fontStyle=1;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_gate" target="p1_yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="Quay lại ôn tập" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B91C1C;strokeWidth=1.5;dashed=1;fontColor=#B91C1C;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_no" target="p1_b4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="820" />
+              <mxPoint x="20" y="455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="roadmap-16-weeks" name="2. Lộ trình 16 tuần &amp; Mở rộng">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="p2_title" value="LỘ TRÌNH LÀM CHỦ TIẾNG ANH 16 TUẦN (A2 -&gt; B2+) &amp; KẾ HOẠCH MỞ RỘNG HỆ THỐNG (PHASE A–C)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E3A5F;strokeColor=#1E3A5F;fontColor=#FFFFFF;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1320" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Section 1: 16-Week Learning Roadmap Swimlane -->
+        <mxCell id="p2_lane1" value="PHẦN A: LỘ TRÌNH HỌC TẬP 16 TUẦN CHO NGƯỜI HỌC (20 PHÚT/NGÀY)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1320" height="330" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_s0" value="CHẶNG 0 · TUẦN 1&#xa;Hiệu chuẩn Nền tảng&#xa;&#xa;• 14 Cặp âm Tối thiểu IPA&#xa;• 6 Connected Speech&#xa;• 8 Tình huống Đời sống&#xa;  (Quán ăn, Khám bệnh,&#xa;   Sân bay, Họp nhóm...)&#xa;&#xa;Gate: Nghe mù A/B &gt;= 85%" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p2_lane1">
+          <mxGeometry x="25" y="55" width="290" height="245" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_s1" value="CHẶNG 1 · TUẦN 2–5&#xa;Trục Thời gian &amp; Collocations&#xa;&#xa;• Units 01–04 (A2+ -&gt; B1)&#xa;• Hiện tại / Quá khứ / Hoàn thành&#xa;• Câu điều kiện &amp; Phản biện 2 bước&#xa;• 3 Essay + 10 Khoa học A2–B1&#xa;• 150 từ NGSL-S từ Từ điển&#xa;&#xa;Gate: Checkpoint #1 &gt;= 80%" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p2_lane1">
+          <mxGeometry x="355" y="55" width="290" height="245" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_s2" value="CHẶNG 2 · TUẦN 6–10&#xa;Cổng B1 · Giải thích Thế giới&#xa;&#xa;• Units 05–08 (Cổng B1)&#xa;• Quy luật tự nhiên &amp; Nhân–Quả&#xa;• Khung Nói 3 Câu trong 60s&#xa;• 20 bài 10 Vạn Câu Hỏi Vì Sao&#xa;• 100 Phrasal Verbs (+up/+out/+off)&#xa;&#xa;Gate: Checkpoint #2 &gt;= 80% · 150 WPM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p2_lane1">
+          <mxGeometry x="685" y="55" width="290" height="245" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_s3" value="CHẶNG 3 · TUẦN 11–16&#xa;Cổng B2 · Lập luận &amp; Tổng hợp&#xa;&#xa;• Units 09–12 (Cổng B2)&#xa;• Bị động khoa học &amp; Rút gọn B2&#xa;• whereas · consequently · nevertheless&#xa;• 30 bài Tri thức Đa ngành (95 bài)&#xa;• Luyện đề SciQ 760 câu · Nói 90s&#xa;&#xa;Gate: Checkpoint #3 &gt;= 80% · 180 WPM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontColor=#14532D;fontSize=11.5;align=left;spacingLeft=10;spacingRight=8;" vertex="1" parent="p2_lane1">
+          <mxGeometry x="1015" y="55" width="285" height="245" as="geometry" />
+        </mxCell>
+
+        <!-- Roadmap Arrows -->
+        <mxCell id="p2_e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="p2_lane1" source="p2_s0" target="p2_s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="p2_lane1" source="p2_s1" target="p2_s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#15803D;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="p2_lane1" source="p2_s2" target="p2_s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Section 2: System Expansion Plan Swimlane -->
+        <mxCell id="p2_lane2" value="PHẦN B: KẾ HOẠCH MỞ RỘNG SẢN PHẨM THEO QUY TẮC 80/20 (PHASE A -&gt; B -&gt; C)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;fillColor=#F8F6F2;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="1320" height="420" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_pa" value="PHASE A · CÁ NHÂN HÓA &amp; KHÉP KÍN VÒNG LẶP&#xa;(Ưu tiên số 1 — 20% công sức -&gt; 80% giá trị)&#xa;&#xa;1. Trang Hướng dẫn &amp; Lộ trình tích hợp (/guide)&#xa;2. Kiểm tra Định vị Đầu vào 5 phút (12 câu -&gt; gợi ý Chặng)&#xa;3. Sổ Tay Lỗi Sai Tự động (Mistake Clinic -&gt; SRS)&#xa;   Gom mọi câu sai Bước 4 &amp; Checkpoint để ôn lại&#xa;4. Click-to-Lookup MỌI từ trong Phòng đọc &amp; Hội thoại&#xa;   (Chuẩn hóa dạng gốc nhẹ -&gt; tra thẳng 8.648 từ)&#xa;&#xa;KPI: 100% từ đọc tra được · Schema v4 Zero-Data-Loss" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=2;fontColor=#78350F;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="p2_lane2">
+          <mxGeometry x="25" y="55" width="400" height="330" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_pb" value="PHASE B · CHIỀU SÂU B2+ -&gt; C1 &amp; CHẤM NÓI SÂU&#xa;(Nâng trần năng lực cho người học dài hạn)&#xa;&#xa;1. Chặng 4 · Units 13–16 (Cổng C1) + Checkpoint #4:&#xa;   Đàm phán, Thuyết trình Dữ liệu, Nghiên cứu, Phản biện&#xa;2. Mở rộng Phòng Nhập vai: 8 -&gt; 16 Tình huống&#xa;   + Lưu tiến độ hoàn thành vĩnh viễn vào localStorage&#xa;3. Word-Level Speech Diff Coach trong VoiceRecorder:&#xa;   Tô xanh từ nói trúng, tô cam từ bỏ sót + nghe chậm 0.75x&#xa;&#xa;KPI: 16/16 Unit flagship · 16 Roleplay lưu bền vững" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1F2937;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="p2_lane2">
+          <mxGeometry x="460" y="55" width="400" height="330" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_pc" value="PHASE C · HIỆU NĂNG MOBILE, PWA &amp; ĐỒNG BỘ&#xa;(Chuẩn sản phẩm thương mại &amp; học mọi lúc mọi nơi)&#xa;&#xa;1. Route-Level Code Splitting (React.lazy + Vite chunks)&#xa;   Giảm main bundle từ ~1.06 MB xuống &lt; 250 kB&#xa;2. PWA Offline-First (Service Worker + Cache Storage)&#xa;   Cài lên màn hình chính điện thoại, học 100% offline&#xa;3. Đồng bộ Đa thiết bị (Tùy chọn):&#xa;   Mã sao lưu nhanh hoặc đồng bộ SQLite / Supabase&#xa;&#xa;KPI: LCP Mobile &lt; 1.5s · 100% Tests PASS (&gt;= 55 tests)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2F7;strokeColor=#1E3A5F;strokeWidth=1.5;fontColor=#1E3A5F;fontSize=11.5;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="p2_lane2">
+          <mxGeometry x="895" y="55" width="400" height="330" as="geometry" />
+        </mxCell>
+
+        <!-- Phase Arrows -->
+        <mxCell id="p2_pe1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#B45309;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="p2_lane2" source="p2_pa" target="p2_pb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_pe2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E3A5F;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="p2_lane2" source="p2_pb" target="p2_pc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
