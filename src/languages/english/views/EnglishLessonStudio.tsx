@@ -7,13 +7,19 @@ import {
   BookmarkCheck,
   BookmarkPlus,
   CheckCircle2,
+  Eye,
   EyeOff,
+  Headphones,
   Info,
+  Lightbulb,
   Lock,
-  Mic,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
+  Target,
+  Volume2,
+  XCircle,
 } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
@@ -25,6 +31,7 @@ import { getResolvedVocabById, resolveVocabByIdAsync } from '@langs/english/data
 import type { EnglishVocabEntry } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { TimelineAspectSvg } from '@langs/english/components/TimelineAspectSvg';
+import { UnitDrillLab, UnitSpeakingLab } from '@langs/english/components/UnitPracticeLab';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -67,6 +74,12 @@ export function EnglishLessonStudio() {
   const [submitted, setSubmitted] = useState(false);
   const [shadowingIdx, setShadowingIdx] = useState<number | null>(null);
   const [mutedSpeaker, setMutedSpeaker] = useState<string | null>(null);
+  const [blindListening, setBlindListening] = useState(false);
+  const [listeningCheckAnswer, setListeningCheckAnswer] = useState<number | null>(null);
+  const [clozePicked, setClozePicked] = useState<Record<string, string>>({});
+  const [errorPicked, setErrorPicked] = useState<Record<string, number>>({});
+  const [checkedPhrases, setCheckedPhrases] = useState<Record<string, boolean>>({});
+  const [showModelAnswer, setShowModelAnswer] = useState(false);
   const shadowAbortRef = useRef<AbortController | null>(null);
 
   const speakers = useMemo(
@@ -81,12 +94,26 @@ export function EnglishLessonStudio() {
     setShadowingIdx(null);
   };
 
+  const goToStep = (nextStep: number) => {
+    stopShadowing();
+    setStep(nextStep);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  };
+
   useEffect(() => {
     stopShadowing();
     setStep(0);
     setAnswers({});
     setSubmitted(false);
     setMutedSpeaker(null);
+    setBlindListening(false);
+    setListeningCheckAnswer(null);
+    setClozePicked({});
+    setErrorPicked({});
+    setCheckedPhrases({});
+    setShowModelAnswer(false);
   }, [activeLesson.id]);
 
   useEffect(() => () => stopShadowing(), []);
@@ -171,11 +198,11 @@ export function EnglishLessonStudio() {
       breadcrumb={`Bài học / ${activeLesson.code}`}
       topbarControls={<StudyToolbarControls showFontScale={false} />}
     >
-      <div className="mx-auto max-w-[840px] px-3.5 py-5 sm:px-6 md:px-10 md:py-9 space-y-6 md:space-y-7">
+      <div className="mx-auto max-w-[840px] px-3 py-4 sm:px-6 md:px-10 md:py-9 space-y-5 md:space-y-7">
         {/* Curriculum Unit Strip (Horizontal Snap-Scroll on Mobile, 4-Col Grid on Desktop) */}
         <nav
           aria-label="Chọn bài học Tiếng Anh"
-          className="flex md:grid md:grid-cols-4 gap-2 md:gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1"
+          className="flex md:grid md:grid-cols-4 gap-2 md:gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3 sm:mx-0 sm:px-0"
         >
           {ENGLISH_LESSONS.map((lesson) => {
             const isActive = lesson.id === activeLesson.id;
@@ -189,7 +216,7 @@ export function EnglishLessonStudio() {
                 disabled={isUpcoming}
                 onClick={() => setSearchParams({ unit: lesson.id })}
                 className={cn(
-                  'min-w-[176px] md:min-w-0 snap-start shrink-0 p-3 rounded-[8px] border text-left transition-colors',
+                  'min-w-[162px] sm:min-w-[176px] md:min-w-0 snap-start shrink-0 p-3 rounded-[8px] border text-left transition-colors',
                   isUpcoming
                     ? 'bg-[var(--bg-canvas)] border-dashed border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
                     : isActive
@@ -219,10 +246,10 @@ export function EnglishLessonStudio() {
         </nav>
 
         {/* Cumulative Checkpoint Exam Banner (After 4-Unit Cluster) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/55">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3.5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/55">
+          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
             <Award className="w-4 h-4 mt-0.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.7} />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                   Bài Thi Tổng Hợp #{clusterIndex} ({clusterRange})
@@ -233,13 +260,13 @@ export function EnglishLessonStudio() {
                   </Badge>
                 )}
               </div>
-              <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">
+              <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5 leading-snug">
                 Ôn tổng hợp 4 phần (Nghe · Đọc · Phản xạ Cụm từ · Nói 60s) và nhận Báo cáo Chẩn đoán lỗ hổng.
               </p>
             </div>
           </div>
-          <Link to="/exam" className="shrink-0">
-            <Button variant="primary" size="sm">
+          <Link to="/exam" className="shrink-0 w-full sm:w-auto">
+            <Button variant="primary" size="sm" className="w-full sm:w-auto justify-center">
               <span>{checkpointBestScore !== null ? 'Thi lại Tổng hợp' : 'Vào Bài Thi #1'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
@@ -247,28 +274,29 @@ export function EnglishLessonStudio() {
         </div>
 
         {/* Lesson Header */}
-        <header className="pb-6 border-b border-[var(--border-subtle)]">
-          <div className="flex flex-wrap items-center gap-2 mb-2.5">
+        <header className="pb-5 sm:pb-6 border-b border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
             <Badge tone="accent">{activeLesson.code}</Badge>
+            <Badge tone="outline">~{activeLesson.estimatedMinutes} phút</Badge>
             {completedLessons.includes(activeLesson.id) && (
               <Badge tone="success">Đã hoàn thành</Badge>
             )}
           </div>
-          <h1 className="font-editorial text-[28px] md:text-[32px] font-medium text-[var(--text-primary)] leading-tight">
+          <h1 className="font-editorial text-[24px] sm:text-[28px] md:text-[32px] font-medium text-[var(--text-primary)] leading-tight">
             {activeLesson.titleVi}
           </h1>
-          <p lang="en" className="text-[15px] font-medium text-[var(--text-tertiary)] mt-1">
+          <p lang="en" className="text-[14px] sm:text-[15px] font-medium text-[var(--text-tertiary)] mt-1">
             {activeLesson.titleEn}
           </p>
-          <p className="mt-2 text-[14px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="mt-2 text-[13.5px] sm:text-[14px] text-[var(--text-secondary)] leading-relaxed">
             {activeLesson.subtitleVi}
           </p>
 
-          {/* 4-Step Logical Stepper */}
+          {/* 4-Step Logical Stepper (44px touch targets on mobile) */}
           <div
             role="tablist"
             aria-label="4 bước bài học Tiếng Anh"
-            className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2"
+            className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2"
           >
             {STEPS.map((item) => {
               const active = step === item.id;
@@ -278,9 +306,9 @@ export function EnglishLessonStudio() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setStep(item.id)}
+                  onClick={() => goToStep(item.id)}
                   className={cn(
-                    'flex items-center gap-2 px-3 py-2.5 rounded-[7px] border text-left transition-colors cursor-pointer',
+                    'min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-[7px] border text-left transition-colors cursor-pointer',
                     active
                       ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                       : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -288,7 +316,7 @@ export function EnglishLessonStudio() {
                 >
                   <span
                     className={cn(
-                      'font-mono-meta text-[11px] font-semibold',
+                      'font-mono-meta text-[11px] font-semibold shrink-0',
                       active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
                     )}
                   >
@@ -301,75 +329,128 @@ export function EnglishLessonStudio() {
           </div>
         </header>
 
-        {/* STEP 1 — Print-Script Editorial Dialogue + Shadowing & Role-Play */}
+        {/* STEP 1 — Print-Script Editorial Dialogue + Blind Listening + Shadowing & Role-Play */}
         {step === 0 && (
-          <section className="editorial-card-fade space-y-5">
+          <section className="editorial-card-fade space-y-4 sm:space-y-5">
+            {lecture?.scenarioBriefVi && (
+              <div className="p-3.5 sm:p-4 rounded-[9px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/35 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)]">
+                  <Headphones className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bối cảnh & Mục tiêu Nghe</span>
+                </div>
+                <p className="text-[13.5px] text-[var(--text-primary)] leading-relaxed">
+                  {lecture.scenarioBriefVi.settingVi}
+                </p>
+                <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                  <strong>Mẹo nghe:</strong> {lecture.scenarioBriefVi.listenGoalVi}
+                </p>
+              </div>
+            )}
+
             {activeLesson.focusCalloutVi && (
-              <div className="flex items-start gap-2.5 p-4 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+              <div className="flex items-start gap-2.5 p-3.5 sm:p-4 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[13px] sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                 <Info className="w-4 h-4 mt-0.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.6} />
                 <span>{activeLesson.focusCalloutVi}</span>
               </div>
             )}
 
-            {/* Shadowing & Role-Play Control Strip */}
+            {/* Shadowing, Blind Listening & Role-Play Control Strip */}
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2.5">
-                <Button
-                  variant={shadowingIdx !== null ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={startShadowing}
-                >
-                  {shadowingIdx !== null ? (
-                    <>
-                      <Square className="w-3.5 h-3.5 fill-current" />
-                      <span>Dừng Shadowing (Câu {shadowingIdx + 1}/{activeLesson.dialogue.length})</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5" />
-                      <span>Phát Shadowing (+1.5s nghỉ)</span>
-                    </>
-                  )}
-                </Button>
-              </div>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 p-3 sm:px-4 sm:py-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant={shadowingIdx !== null ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={startShadowing}
+                    className="flex-1 sm:flex-none justify-center"
+                  >
+                    {shadowingIdx !== null ? (
+                      <>
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                        <span>Dừng ({shadowingIdx + 1}/{activeLesson.dialogue.length})</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Phát Shadowing (+1.5s)</span>
+                      </>
+                    )}
+                  </Button>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-                <span className="text-[var(--text-tertiary)] inline-flex items-center gap-1 mr-1">
-                  <EyeOff className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>Đóng vai:</span>
+                  <Button
+                    variant={blindListening ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setBlindListening((v) => !v)}
+                    aria-pressed={blindListening}
+                    className="flex-1 sm:flex-none justify-center"
+                  >
+                    {blindListening ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Hiện chữ</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>Nghe mù</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {!blindListening && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[12px] pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--border-subtle)]">
+                    <span className="text-[var(--text-tertiary)] inline-flex items-center gap-1 mr-1">
+                      <EyeOff className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Đóng vai:</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMutedSpeaker(null)}
+                      className={cn(
+                        'min-h-[32px] px-2.5 py-1 rounded-[5px] border text-[11.5px] cursor-pointer transition-colors',
+                        mutedSpeaker === null
+                          ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)] font-medium'
+                          : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      )}
+                    >
+                      Hiện đủ
+                    </button>
+                    {speakers.map((sp) => (
+                      <button
+                        key={sp}
+                        type="button"
+                        onClick={() => setMutedSpeaker(mutedSpeaker === sp ? null : sp)}
+                        className={cn(
+                          'min-h-[32px] px-2.5 py-1 rounded-[5px] border text-[11.5px] cursor-pointer transition-colors',
+                          mutedSpeaker === sp
+                            ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)] font-medium'
+                            : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        )}
+                      >
+                        Ẩn {sp}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <VoiceRecorder compact label="Thu âm Shadowing / Đóng vai giọng bạn" />
+            </div>
+
+            {blindListening && (
+              <div className="p-3.5 rounded-[8px] border border-dashed border-[var(--accent-border)] bg-[var(--accent-tint)]/30 text-[13px] text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>Chế độ Nghe mù đang bật:</strong> Nghe hết hội thoại trước rồi thử trả lời câu hỏi nghe nhanh bên dưới!
                 </span>
                 <button
                   type="button"
-                  onClick={() => setMutedSpeaker(null)}
-                  className={cn(
-                    'px-2 py-1 rounded-[5px] border text-[11.5px] cursor-pointer transition-colors',
-                    mutedSpeaker === null
-                      ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)] font-medium'
-                      : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                  )}
+                  onClick={() => setBlindListening(false)}
+                  className="text-[12.5px] font-semibold text-[var(--accent-primary)] underline cursor-pointer"
                 >
-                  Hiện đủ
+                  Mở toàn bộ lời thoại
                 </button>
-                {speakers.map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => setMutedSpeaker(mutedSpeaker === sp ? null : sp)}
-                    className={cn(
-                      'px-2 py-1 rounded-[5px] border text-[11.5px] cursor-pointer transition-colors',
-                      mutedSpeaker === sp
-                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)] font-medium'
-                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                    )}
-                  >
-                    Ẩn {sp}
-                  </button>
-                ))}
               </div>
-            </div>
-              <VoiceRecorder compact label="Thu âm Shadowing / Đóng vai giọng bạn" />
-            </div>
+            )}
 
             <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
               {activeLesson.dialogue.map((line, idx) => {
@@ -379,19 +460,30 @@ export function EnglishLessonStudio() {
                   <div
                     key={`${line.speaker}-${idx}`}
                     className={cn(
-                      'grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] gap-3 sm:gap-5 px-5 py-5 items-start transition-colors',
+                      'flex flex-col sm:grid sm:grid-cols-[118px_1fr_auto] gap-2.5 sm:gap-5 px-3.5 py-4 sm:px-5 sm:py-5 items-stretch sm:items-start transition-colors',
                       isShadowActive && 'bg-[var(--accent-tint)]/45 border-l-2 border-l-[var(--accent-primary)]'
                     )}
                   >
-                    <div className="pt-1">
-                      <div className="font-mono-meta text-[11px] font-semibold tracking-[0.07em] text-[var(--accent-primary)]">
-                        {line.speaker}
+                    {/* Mobile Compact Header Row (Speaker + Inline Audio); Desktop Splits into Col 1 & Col 3 */}
+                    <div className="flex items-center justify-between gap-2 sm:block sm:pt-1">
+                      <div>
+                        <div className="font-mono-meta text-[11px] font-semibold tracking-[0.07em] text-[var(--accent-primary)]">
+                          {line.speaker}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-tertiary)]">{line.speakerRole}</div>
                       </div>
-                      <div className="text-[11px] text-[var(--text-tertiary)]">{line.speakerRole}</div>
+                      <div className="sm:hidden shrink-0">
+                        <AudioTrigger text={line.fullText} locale={accent} compact />
+                      </div>
                     </div>
 
-                    <div className="space-y-2.5 min-w-0">
-                      {isHiddenRole ? (
+                    <div className="space-y-2 min-w-0">
+                      {blindListening ? (
+                        <div className="p-3 rounded-[7px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[13px] text-[var(--text-tertiary)] flex items-center gap-2">
+                          <Headphones className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                          <span>Lượt thoại 0{idx + 1} đang ẩn chữ — bấm nút loa để nghe và bắt ý chính.</span>
+                        </div>
+                      ) : isHiddenRole ? (
                         <div className="p-3 rounded-[7px] border border-dashed border-[var(--accent-border)] bg-[var(--bg-canvas)] text-[13.5px] text-[var(--text-secondary)]">
                           <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)] block mb-1">
                             Lượt nói của bạn (Gợi ý Tiếng Việt)
@@ -415,7 +507,7 @@ export function EnglishLessonStudio() {
                             ))}
                           </div>
                           {prefs.showTranslation && (
-                            <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                            <p className="text-[13px] sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                               {line.translationVi}
                             </p>
                           )}
@@ -423,7 +515,7 @@ export function EnglishLessonStudio() {
                       )}
                     </div>
 
-                    <div className="sm:pt-1">
+                    <div className="hidden sm:block sm:pt-1">
                       <AudioTrigger text={line.fullText} locale={accent} compact />
                     </div>
                   </div>
@@ -431,31 +523,77 @@ export function EnglishLessonStudio() {
               })}
             </div>
 
-            {lecture && (
-              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/40 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+            {/* Quick Listening Comprehension Check */}
+            {lecture?.listeningCheck && (
+              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    <Mic className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span>Thử Thách Nói Ứng Dụng ({lecture.speakingChallenge.durationSec}s)</span>
+                    <Target className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                    <span>Kiểm tra Nghe hiểu nhanh</span>
                   </div>
+                  {listeningCheckAnswer !== null && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setListeningCheckAnswer(null)}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Thử lại</span>
+                    </Button>
+                  )}
                 </div>
-                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  {lecture.speakingChallenge.promptVi}
+                <p className="text-[13.5px] text-[var(--text-primary)] leading-snug">
+                  {lecture.listeningCheck.questionVi}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {lecture.speakingChallenge.targetPhrases.map((p) => (
-                    <Badge key={p} tone="outline">{p}</Badge>
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {lecture.listeningCheck.options.map((opt, idx) => {
+                    const answered = listeningCheckAnswer !== null;
+                    const isPicked = listeningCheckAnswer === idx;
+                    const isRight = idx === lecture.listeningCheck?.correctIndex;
+                    let cls =
+                      'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]';
+                    if (answered && isRight) {
+                      cls =
+                        'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)] text-[var(--semantic-success)] font-medium';
+                    } else if (answered && isPicked && !isRight) {
+                      cls =
+                        'bg-[var(--semantic-danger-tint)] border-[var(--semantic-danger)] text-[var(--semantic-danger)]';
+                    }
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={answered}
+                        onClick={() => setListeningCheckAnswer(idx)}
+                        className={cn(
+                          'min-h-[42px] px-3 py-2 rounded-[7px] border text-left text-[13px] leading-snug transition-colors',
+                          !answered && 'cursor-pointer',
+                          cls
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
                 </div>
-                <VoiceRecorder label="Thu âm bài nói ứng dụng của bạn" />
+                {listeningCheckAnswer !== null && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)] flex items-start gap-2 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                    {listeningCheckAnswer === lecture.listeningCheck.correctIndex ? (
+                      <CheckCircle2 className="w-4 h-4 text-[var(--semantic-success)] shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-[var(--semantic-danger)] shrink-0 mt-0.5" />
+                    )}
+                    <span>{lecture.listeningCheck.explanationVi}</span>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <span className="text-[12.5px] text-[var(--text-tertiary)]">
                 Bấm vào các cụm được đánh dấu để mở Giải phẫu Hình vị & Collocations.
               </span>
-              <Button variant="primary" onClick={() => setStep(1)}>
+              <Button variant="primary" onClick={() => goToStep(1)} className="w-full sm:w-auto justify-center">
                 <span>Sang Cụm từ & Gốc từ</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.7} />
               </Button>
@@ -468,7 +606,7 @@ export function EnglishLessonStudio() {
           <section className="editorial-card-fade space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[13px] text-[var(--text-secondary)]">
-                {lessonVocab.length} cụm từ & từ khóa trọng tâm · Bấm vào dòng để mở Giải phẫu Hình vị bên phải.
+                {lessonVocab.length} cụm từ & từ khóa trọng tâm · Chạm vào cụm từ để mở Giải phẫu Hình vị & Collocations.
               </p>
               <Button
                 variant="secondary"
@@ -521,7 +659,7 @@ export function EnglishLessonStudio() {
                         type="button"
                         onClick={() => saveVocabToSrs(item.id, 'en')}
                         className={cn(
-                          'inline-flex items-center gap-1 h-7 px-2.5 rounded-[6px] border text-[11.5px] font-medium cursor-pointer',
+                          'inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[6px] border text-[12px] font-medium cursor-pointer',
                           isSaved
                             ? 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)]/30 text-[var(--semantic-success)]'
                             : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
@@ -604,31 +742,95 @@ export function EnglishLessonStudio() {
               </table>
             </div>
 
-            {lecture && (
-              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/40 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    <Mic className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span>Thử Thách Nói Ứng Dụng ({lecture.speakingChallenge.durationSec}s)</span>
-                  </div>
+            {/* Collocation Contrast Matrix (Avoid Literal Translation) */}
+            {lecture?.collocationMatrix && lecture.collocationMatrix.length > 0 && (
+              <article className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                  <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    Ma Trận Collocation Tự Nhiên (Tránh Dịch Từng Chữ)
+                  </h3>
                 </div>
-                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  {lecture.speakingChallenge.promptVi}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {lecture.speakingChallenge.targetPhrases.map((p) => (
-                    <Badge key={p} tone="outline">{p}</Badge>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {lecture.collocationMatrix.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-2 flex flex-col justify-between"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--text-tertiary)]">
+                          {row.contextVi}
+                        </div>
+                        <div lang="en" className="text-[13px] text-[var(--semantic-danger)] line-through">
+                          ✗ {row.wrongLiteralEn}
+                        </div>
+                        <div lang="en" className="text-[14px] font-semibold text-[var(--semantic-success)]">
+                          ✓ {row.naturalEn}
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-[var(--border-subtle)] flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div lang="en" className="text-[13px] font-medium text-[var(--text-primary)] leading-snug">
+                            {row.exampleEn}
+                          </div>
+                          <div className="text-[12px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                            {row.exampleVi}
+                          </div>
+                        </div>
+                        <AudioTrigger text={row.exampleEn} locale={accent} compact />
+                      </div>
+                    </div>
                   ))}
                 </div>
-                <VoiceRecorder label="Thu âm bài nói ứng dụng của bạn" />
-              </div>
+              </article>
             )}
 
-            <div className="flex items-center justify-between pt-2">
-              <Button variant="ghost" onClick={() => setStep(0)}>
+            {/* Pronunciation & Connected Speech Coaching */}
+            {lecture?.pronunciationCoaching && lecture.pronunciationCoaching.length > 0 && (
+              <article className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3.5">
+                <div className="flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                  <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    Luyện Phát Âm, Trọng Âm & Nối Âm Bản Xứ
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {lecture.pronunciationCoaching.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div lang="en" className="font-editorial text-[17px] font-medium text-[var(--text-primary)]">
+                            {item.phraseEn}
+                          </div>
+                          <div className="font-mono-meta text-[12px] font-semibold text-[var(--accent-primary)] mt-0.5">
+                            {item.linkedReading}
+                          </div>
+                          <div className="font-pinyin text-[12px] text-[var(--text-tertiary)]">
+                            {item.ipa}
+                          </div>
+                        </div>
+                        <AudioTrigger text={item.phraseEn} locale={accent} compact />
+                      </div>
+                      <div className="text-[12px] font-medium text-[var(--text-primary)]">
+                        {item.stressGuide}
+                      </div>
+                      <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                        {item.tipVi}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+              <Button variant="ghost" onClick={() => goToStep(0)} className="w-full sm:w-auto justify-center">
                 ← Quay lại Hội thoại
               </Button>
-              <Button variant="primary" onClick={() => setStep(2)}>
+              <Button variant="primary" onClick={() => goToStep(2)} className="w-full sm:w-auto justify-center">
                 <span>Sang Trục thời gian</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.7} />
               </Button>
@@ -636,9 +838,27 @@ export function EnglishLessonStudio() {
           </section>
         )}
 
-        {/* STEP 3 — Deep Lecture: Core Concept + Timeline SVG + Mistake Clinic + Sentence Frames + Related Readings */}
+        {/* STEP 3 — Deep Lecture: Objectives + Core Concept + Structured Chapters + Science Bridge + Timeline SVG + Mistake Clinic + Sentence Frames */}
         {step === 2 && (
           <section className="editorial-card-fade space-y-5">
+            {/* Lesson Objectives */}
+            {activeLesson.objectives.length > 0 && (
+              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--accent-primary)]">
+                  <Target className="w-3.5 h-3.5 shrink-0" />
+                  <span>Mục tiêu Đầu ra Bài học</span>
+                </div>
+                <ul className="space-y-1.5 text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                  {activeLesson.objectives.map((obj, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-1" />
+                      <span>{obj}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {lecture && (
               <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/35 space-y-2">
                 <span className="font-mono-meta text-[11px] font-semibold uppercase tracking-[0.07em] text-[var(--accent-primary)]">
@@ -650,16 +870,128 @@ export function EnglishLessonStudio() {
               </div>
             )}
 
+            {/* Structured Deep Lecture Chapters (Mental Model, Stative Verbs, 10 Van Cau Hoi Vi Sao) */}
+            {lecture?.lectureChapters && lecture.lectureChapters.length > 0 && (
+              <div className="space-y-4">
+                {lecture.lectureChapters.map((chapter) => (
+                  <article
+                    key={chapter.code}
+                    className="p-4 sm:p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <span className="font-mono-meta text-[11px] font-semibold tracking-[0.06em] text-[var(--accent-primary)]">
+                        {chapter.code}
+                      </span>
+                      <h2 className="text-[16px] sm:text-[17px] font-semibold text-[var(--text-primary)] leading-snug">
+                        {chapter.titleVi}
+                      </h2>
+                    </div>
+
+                    <p className="text-[13.5px] sm:text-[14px] text-[var(--text-secondary)] leading-relaxed">
+                      {chapter.summaryVi}
+                    </p>
+
+                    <div className="space-y-2.5">
+                      {chapter.keyPoints.map((kp, kpIdx) => (
+                        <div
+                          key={kpIdx}
+                          className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-1.5"
+                        >
+                          <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            {kp.labelVi}
+                          </div>
+                          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                            {kp.detailVi}
+                          </p>
+                          {kp.exampleEn && (
+                            <div className="pt-2 mt-1.5 border-t border-[var(--border-subtle)] flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div lang="en" className="text-[13.5px] font-medium text-[var(--text-primary)]">
+                                  {kp.exampleEn}
+                                </div>
+                                {kp.exampleVi && (
+                                  <div className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                                    {kp.exampleVi}
+                                  </div>
+                                )}
+                              </div>
+                              <AudioTrigger text={kp.exampleEn} locale={accent} compact />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {chapter.signalContrast && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <div className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] space-y-2">
+                          <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                            {chapter.signalContrast.leftTitle}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {chapter.signalContrast.leftItems.map((sig) => (
+                              <Badge key={sig} tone="outline">{sig}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="p-3.5 rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/35 space-y-2">
+                          <div className="text-[12px] font-semibold text-[var(--accent-primary)]">
+                            {chapter.signalContrast.rightTitle}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {chapter.signalContrast.rightItems.map((sig) => (
+                              <Badge key={sig} tone="accent">{sig}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {chapter.scienceSpotlight && (
+                      <div className="p-4 sm:p-5 rounded-[9px] border border-[var(--accent-border)] bg-[var(--bg-canvas)] space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-1 min-w-0">
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)]">
+                              <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                              <span>{chapter.scienceSpotlight.questionVi}</span>
+                            </div>
+                            <h3 lang="en" className="font-editorial text-[17px] sm:text-[18px] font-medium text-[var(--text-primary)] leading-snug">
+                              {chapter.scienceSpotlight.titleEn}
+                            </h3>
+                          </div>
+                          <AudioTrigger
+                            text={chapter.scienceSpotlight.passageEn}
+                            locale={accent}
+                            label="Nghe đoạn khoa học"
+                          />
+                        </div>
+
+                        <p lang="en" className="font-editorial text-[15px] sm:text-[16px] text-[var(--text-primary)] leading-relaxed">
+                          {chapter.scienceSpotlight.passageEn}
+                        </p>
+                        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+                          {chapter.scienceSpotlight.passageVi}
+                        </p>
+                        <div className="p-3 rounded-[7px] bg-[var(--accent-tint)]/40 text-[12.5px] text-[var(--text-primary)] leading-relaxed">
+                          <strong>Điểm ngữ pháp đắt giá:</strong> {chapter.scienceSpotlight.takeawayVi}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+
             {activeLesson.grammar.map((pattern, idx) => (
               <article
                 key={pattern.id}
-                className="p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4"
+                className="p-4 sm:p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-meta text-[11px] font-semibold text-[var(--accent-primary)]">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="font-mono-meta text-[11px] font-semibold text-[var(--accent-primary)] shrink-0">
                     CẤU TRÚC 0{idx + 1}
                   </span>
-                  <h2 className="text-[16.5px] font-semibold text-[var(--text-primary)]">
+                  <h2 className="text-[15.5px] sm:text-[16.5px] font-semibold text-[var(--text-primary)] leading-snug">
                     {pattern.titleVi}
                   </h2>
                 </div>
@@ -671,12 +1003,12 @@ export function EnglishLessonStudio() {
                 />
 
                 {/* Structural Formula Blocks */}
-                <div className="p-4 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex flex-wrap items-center gap-2">
+                <div className="p-3 sm:p-4 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {pattern.formulaBlocks.map((block, bIdx) => (
-                    <div key={`${block.label}-${bIdx}`} className="flex items-center gap-2">
+                    <div key={`${block.label}-${bIdx}`} className="flex items-center gap-1.5 sm:gap-2">
                       <span
                         className={cn(
-                          'px-3 py-1.5 rounded-[6px] border text-[13px] font-medium',
+                          'px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-[6px] border text-[12.5px] sm:text-[13px] font-medium',
                           block.accent
                             ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)] font-semibold'
                             : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]'
@@ -691,11 +1023,11 @@ export function EnglishLessonStudio() {
                   ))}
                 </div>
 
-                <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-[13.5px] sm:text-[14px] text-[var(--text-secondary)] leading-relaxed">
                   {pattern.explanationVi}
                 </p>
 
-                <div className="p-3.5 rounded-[7px] bg-[var(--bg-canvas)] border-l-2 border-[var(--accent-primary)] text-[13.5px] text-[var(--text-primary)] leading-relaxed">
+                <div className="p-3.5 rounded-[7px] bg-[var(--bg-canvas)] border-l-2 border-[var(--accent-primary)] text-[13px] sm:text-[13.5px] text-[var(--text-primary)] leading-relaxed">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)] block mb-1">
                     Đối chiếu tư duy Tiếng Việt
                   </span>
@@ -706,9 +1038,9 @@ export function EnglishLessonStudio() {
                   {pattern.examples.map((ex, eIdx) => (
                     <div
                       key={eIdx}
-                      className="flex items-start justify-between gap-3 p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                      className="flex items-start justify-between gap-2.5 sm:gap-3 p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
                     >
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-end gap-x-1.5 gap-y-1.5">
                           {ex.segments.map((seg, sIdx) => (
                             <EnglishWordToken
@@ -723,7 +1055,7 @@ export function EnglishLessonStudio() {
                             />
                           ))}
                         </div>
-                        <p className="text-[13px] text-[var(--text-secondary)]">{ex.translationVi}</p>
+                        <p className="text-[12.5px] sm:text-[13px] text-[var(--text-secondary)]">{ex.translationVi}</p>
                       </div>
                       <AudioTrigger text={ex.sentenceEn} locale={accent} compact />
                     </div>
@@ -744,11 +1076,14 @@ export function EnglishLessonStudio() {
                       key={i}
                       className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-1.5"
                     >
-                      <div lang="en" className="text-[13.5px] text-[var(--semantic-danger)] line-through">
+                      <div lang="en" className="text-[13px] sm:text-[13.5px] text-[var(--semantic-danger)] line-through">
                         ✗ {m.wrongEn}
                       </div>
-                      <div lang="en" className="text-[14px] font-semibold text-[var(--semantic-success)]">
-                        ✓ {m.rightEn}
+                      <div className="flex items-start justify-between gap-2">
+                        <div lang="en" className="text-[13.5px] sm:text-[14px] font-semibold text-[var(--semantic-success)] min-w-0">
+                          ✓ {m.rightEn}
+                        </div>
+                        <AudioTrigger text={m.rightEn} locale={accent} compact />
                       </div>
                       <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
                         {m.whyVi}
@@ -759,11 +1094,11 @@ export function EnglishLessonStudio() {
               </article>
             )}
 
-            {/* 3 Reusable Sentence Frames */}
+            {/* Reusable Sentence Frames */}
             {lecture && lecture.sentenceFrames.length > 0 && (
               <article className="p-4 sm:p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3.5">
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
-                  3 Khung Câu Ứng Dụng Thực Chiến
+                  {lecture.sentenceFrames.length} Khung Câu Ứng Dụng Thực Chiến
                 </h3>
                 <div className="space-y-3">
                   {lecture.sentenceFrames.map((frame, i) => (
@@ -774,12 +1109,12 @@ export function EnglishLessonStudio() {
                       <div className="text-[11.5px] font-semibold text-[var(--accent-primary)]">
                         {frame.labelVi}
                       </div>
-                      <div lang="en" className="font-mono-meta text-[12.5px] text-[var(--text-secondary)]">
+                      <div lang="en" className="font-mono-meta text-[12px] sm:text-[12.5px] text-[var(--text-secondary)] break-words">
                         {frame.patternEn}
                       </div>
-                      <div className="flex items-start justify-between gap-3 pt-1">
-                        <div>
-                          <div lang="en" className="text-[14px] font-medium text-[var(--text-primary)]">
+                      <div className="flex items-start justify-between gap-2.5 pt-1">
+                        <div className="min-w-0">
+                          <div lang="en" className="text-[13.5px] sm:text-[14px] font-medium text-[var(--text-primary)]">
                             {frame.exampleEn}
                           </div>
                           <div className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">
@@ -823,94 +1158,65 @@ export function EnglishLessonStudio() {
               </div>
             )}
 
-            {lecture && (
-              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/40 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    <Mic className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span>Thử Thách Nói Ứng Dụng ({lecture.speakingChallenge.durationSec}s)</span>
-                  </div>
-                </div>
-                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  {lecture.speakingChallenge.promptVi}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {lecture.speakingChallenge.targetPhrases.map((p) => (
-                    <Badge key={p} tone="outline">{p}</Badge>
-                  ))}
-                </div>
-                <VoiceRecorder label="Thu âm bài nói ứng dụng của bạn" />
-              </div>
-            )}
-
-            <div className="flex items-center justify-between pt-2">
-              <Button variant="ghost" onClick={() => setStep(1)}>
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+              <Button variant="ghost" onClick={() => goToStep(1)} className="w-full sm:w-auto justify-center">
                 ← Quay lại Cụm từ
               </Button>
-              <Button variant="primary" onClick={() => setStep(3)}>
-                <span>Làm Thực hành nhanh</span>
+              <Button variant="primary" onClick={() => goToStep(3)} className="w-full sm:w-auto justify-center">
+                <span>Vào Phòng Thực hành</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.7} />
               </Button>
             </div>
           </section>
         )}
 
-        {/* STEP 4 — Active Recall Quiz */}
+        {/* STEP 4 — Multi-Modal Practice Lab (Phần 1 Listening Cloze + Phần 2 Error Spotting + Phần 3 Active Recall Quiz + Phần 4 Guided Speaking) */}
         {step === 3 && (
           <section className="editorial-card-fade space-y-5">
-            {submitted && (
-              <div
-                className={cn(
-                  'p-5 rounded-[10px] border flex flex-col sm:flex-row sm:items-center justify-between gap-4',
-                  scorePercent >= 80
-                    ? 'bg-[var(--semantic-success-tint)] border-transparent text-[var(--semantic-success)]'
-                    : 'bg-[var(--semantic-warning-tint)] border-transparent text-[var(--semantic-warning)]'
-                )}
-              >
-                <div>
-                  <div className="text-[15px] font-semibold">
-                    Kết quả: {correctCount}/{activeLesson.quiz.length} câu đúng ({scorePercent}%)
-                  </div>
-                  <p className="text-[13px] mt-0.5 opacity-90">
-                    {scorePercent >= 80
-                      ? 'Đạt tiêu chuẩn hoàn thành bài học (≥ 80%). Tiến độ Tiếng Anh đã được lưu riêng.'
-                      : 'Cần đạt tối thiểu 80% để đánh dấu hoàn thành. Xem giải thích bên dưới và thử lại.'}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setAnswers({});
-                    setSubmitted(false);
-                  }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Làm lại</span>
-                </Button>
-              </div>
+            {/* Phần 1 (Listening Cloze) + Phần 2 (Error Spotting) */}
+            {lecture && (
+              <UnitDrillLab
+                lecture={lecture}
+                accent={accent}
+                clozePicked={clozePicked}
+                onPickCloze={(itemId, opt) => setClozePicked((prev) => ({ ...prev, [itemId]: opt }))}
+                onResetCloze={() => setClozePicked({})}
+                errorPicked={errorPicked}
+                onPickError={(itemId, sIdx) => setErrorPicked((prev) => ({ ...prev, [itemId]: sIdx }))}
+                onResetError={() => setErrorPicked({})}
+              />
             )}
 
+            {/* Phần 3 — Active Recall Multiple-Choice Quiz */}
             <div className="space-y-4">
+              {lecture?.practiceLab && (
+                <div className="flex items-center gap-2 pt-1">
+                  <Target className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                  <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    Phần 3 · Trắc nghiệm Phản xạ Tổng hợp ({activeLesson.quiz.length} câu · Bắt buộc để hoàn thành bài)
+                  </h3>
+                </div>
+              )}
+
               {activeLesson.quiz.map((q, qIdx) => {
                 const chosen = answers[q.id];
                 return (
                   <article
                     key={q.id}
-                    className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4"
+                    className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3.5 sm:space-y-4"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+                      <div className="min-w-0">
                         <span className="font-mono-meta text-[11px] font-semibold text-[var(--text-tertiary)]">
                           CÂU 0{qIdx + 1}
                         </span>
-                        <h3 className="mt-1 text-[15px] font-medium text-[var(--text-primary)] leading-snug">
+                        <h3 className="mt-1 text-[14.5px] sm:text-[15px] font-medium text-[var(--text-primary)] leading-snug">
                           {q.promptVi}
                         </h3>
                       </div>
                       {q.stimulusEn && (
-                        <div className="px-3 py-1.5 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-center shrink-0">
-                          <span lang="en" className="font-editorial text-[20px] text-[var(--text-primary)] block leading-tight">
+                        <div className="px-3 py-1.5 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-left sm:text-center self-start shrink-0">
+                          <span lang="en" className="font-editorial text-[19px] sm:text-[20px] text-[var(--text-primary)] block leading-tight">
                             {q.stimulusEn}
                           </span>
                           {q.stimulusIpa && (
@@ -944,7 +1250,7 @@ export function EnglishLessonStudio() {
                             disabled={submitted}
                             onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
                             className={cn(
-                              'px-3.5 py-2.5 rounded-[7px] border text-left text-[13.5px] transition-colors',
+                              'min-h-[44px] px-3.5 py-2.5 rounded-[7px] border text-left text-[13.5px] transition-colors',
                               !submitted && 'cursor-pointer',
                               style
                             )}
@@ -963,41 +1269,75 @@ export function EnglishLessonStudio() {
                   </article>
                 );
               })}
+
+              {/* Quiz Submit or Immediate Inline Result Banner (Always Visible Right Below Quiz on Mobile) */}
+              {submitted ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={cn(
+                    'p-4 sm:p-5 rounded-[10px] border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5',
+                    scorePercent >= 80
+                      ? 'bg-[var(--semantic-success-tint)] border-transparent text-[var(--semantic-success)]'
+                      : 'bg-[var(--semantic-warning-tint)] border-transparent text-[var(--semantic-warning)]'
+                  )}
+                >
+                  <div>
+                    <div className="text-[15px] font-semibold">
+                      Kết quả Trắc nghiệm: {correctCount}/{activeLesson.quiz.length} câu đúng ({scorePercent}%)
+                    </div>
+                    <p className="text-[13px] mt-0.5 opacity-90">
+                      {scorePercent >= 80
+                        ? 'Đạt tiêu chuẩn hoàn thành bài học (≥ 80%). Tiến độ Tiếng Anh đã được lưu riêng.'
+                        : 'Cần đạt tối thiểu 80% để đánh dấu hoàn thành. Xem giải thích từng câu phía trên và thử lại.'}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setAnswers({});
+                      setSubmitted(false);
+                    }}
+                    className="w-full sm:w-auto justify-center shrink-0"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Làm lại</span>
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex justify-end">
+                  <Button
+                    variant="primary"
+                    disabled={Object.keys(answers).length < activeLesson.quiz.length}
+                    onClick={handleSubmitQuiz}
+                    className="w-full sm:w-auto justify-center"
+                  >
+                    Nộp bài kiểm chứng ({Object.keys(answers).length}/{activeLesson.quiz.length})
+                  </Button>
+                </div>
+              )}
             </div>
 
+            {/* Phần 4 — Guided Speaking Lab (Culmination Output) */}
             {lecture && (
-              <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/40 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    <Mic className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span>Thử Thách Nói Ứng Dụng ({lecture.speakingChallenge.durationSec}s)</span>
-                  </div>
-                </div>
-                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  {lecture.speakingChallenge.promptVi}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {lecture.speakingChallenge.targetPhrases.map((p) => (
-                    <Badge key={p} tone="outline">{p}</Badge>
-                  ))}
-                </div>
-                <VoiceRecorder label="Thu âm bài nói ứng dụng của bạn" />
-              </div>
+              <UnitSpeakingLab
+                lecture={lecture}
+                accent={accent}
+                sectionPrefix={lecture.practiceLab ? 'Phần 4' : undefined}
+                checkedPhrases={checkedPhrases}
+                onTogglePhrase={(phrase) =>
+                  setCheckedPhrases((prev) => ({ ...prev, [phrase]: !prev[phrase] }))
+                }
+                showModelAnswer={showModelAnswer}
+                onToggleModelAnswer={() => setShowModelAnswer((v) => !v)}
+              />
             )}
 
-            <div className="flex items-center justify-between pt-2">
-              <Button variant="ghost" onClick={() => setStep(2)}>
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+              <Button variant="ghost" onClick={() => goToStep(2)} className="w-full sm:w-auto justify-center">
                 ← Quay lại Trục thời gian
               </Button>
-              {!submitted && (
-                <Button
-                  variant="primary"
-                  disabled={Object.keys(answers).length < activeLesson.quiz.length}
-                  onClick={handleSubmitQuiz}
-                >
-                  Nộp bài kiểm chứng ({Object.keys(answers).length}/{activeLesson.quiz.length})
-                </Button>
-              )}
             </div>
           </section>
         )}

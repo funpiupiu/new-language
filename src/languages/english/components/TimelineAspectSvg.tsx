@@ -13,7 +13,7 @@ export function TimelineAspectSvg({ type, captionVi, className }: TimelineAspect
   return (
     <figure
       className={cn(
-        'p-4 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]',
+        'p-3 sm:p-4 rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] overflow-x-auto',
         className
       )}
     >

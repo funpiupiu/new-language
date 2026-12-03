@@ -73,7 +73,7 @@ export function AudioTrigger({
       title={speaking ? 'Nhấn để dừng' : label ?? `Nghe phát âm (${effectiveLocale} · ${effectiveRate}x)`}
       className={cn(
         'tactile-press inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-tint)] transition-colors duration-150 cursor-pointer',
-        compact ? 'h-7 w-7 p-0' : 'h-8 px-2.5 text-[12px] font-medium',
+        compact ? 'h-8 w-8 sm:h-7 sm:w-7 p-0' : 'h-9 sm:h-8 px-2.5 text-[12px] font-medium',
         speaking && 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-primary)]',
         className
       )}

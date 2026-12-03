@@ -1,5 +1,76 @@
+export interface ListeningClozeItem {
+  id: string;
+  audioTextEn: string;
+  promptBefore: string;
+  promptAfter: string;
+  answer: string;
+  options: string[];
+  translationVi: string;
+  explanationVi: string;
+}
+
+export interface ErrorSpottingItem {
+  id: string;
+  instructionVi: string;
+  segments: string[];
+  errorIndex: number;
+  correctionEn: string;
+  fixedSentenceEn: string;
+  explanationVi: string;
+}
+
+export interface LectureChapter {
+  code: string;
+  titleVi: string;
+  summaryVi: string;
+  keyPoints: Array<{
+    labelVi: string;
+    detailVi: string;
+    exampleEn?: string;
+    exampleVi?: string;
+  }>;
+  signalContrast?: {
+    leftTitle: string;
+    leftItems: string[];
+    rightTitle: string;
+    rightItems: string[];
+  };
+  scienceSpotlight?: {
+    questionVi: string;
+    titleEn: string;
+    passageEn: string;
+    passageVi: string;
+    takeawayVi: string;
+  };
+}
+
 export interface EnglishLectureDepth {
   coreConceptVi: string;
+  scenarioBriefVi?: {
+    settingVi: string;
+    listenGoalVi: string;
+  };
+  listeningCheck?: {
+    questionVi: string;
+    options: string[];
+    correctIndex: number;
+    explanationVi: string;
+  };
+  collocationMatrix?: Array<{
+    wrongLiteralEn: string;
+    naturalEn: string;
+    contextVi: string;
+    exampleEn: string;
+    exampleVi: string;
+  }>;
+  pronunciationCoaching?: Array<{
+    phraseEn: string;
+    linkedReading: string;
+    ipa: string;
+    stressGuide: string;
+    tipVi: string;
+  }>;
+  lectureChapters?: LectureChapter[];
   vietnameseMistakes: Array<{
     wrongEn: string;
     rightEn: string;
@@ -16,6 +87,15 @@ export interface EnglishLectureDepth {
     durationSec: number;
     targetPhrases: string[];
   };
+  practiceLab?: {
+    listeningCloze: ListeningClozeItem[];
+    errorSpotting: ErrorSpottingItem[];
+    speakingGuide: {
+      stepsVi: string[];
+      modelAnswerEn: string;
+      modelAnswerVi: string;
+    };
+  };
   relatedReadings: Array<{
     id: string;
     titleVi: string;
@@ -26,7 +106,158 @@ export interface EnglishLectureDepth {
 export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
   'en-b1-u1': {
     coreConceptVi:
-      'Người bản xứ phân biệt rạch ròi giữa "quy luật ổn định" (Present Simple) và "trạng thái tạm thời đang diễn ra" (Present Continuous), đồng thời nói theo nguyên cụm Động từ + Danh từ (Collocation) thay vì dịch từng chữ.',
+      'Người bản xứ phân biệt rạch ròi giữa "quy luật ổn định / sự thật khoa học" (Present Simple) và "trạng thái thử nghiệm tạm thời quanh hiện tại" (Present Continuous), đồng thời nói theo nguyên cụm Động từ + Danh từ (Collocation) thay vì dịch từng chữ từ Tiếng Việt.',
+    scenarioBriefVi: {
+      settingVi:
+        'Buổi trao đổi ngắn 2 phút giữa Linh (Product Lead) và David (Design Partner) về việc chuyển từ họp dài sang viết bản tóm tắt ngắn.',
+      listenGoalVi:
+        'Hãy bật chế độ "Nghe mù" trước 1 lượt: lắng nghe xem bình thường nhóm ra quyết định vào ngày nào, và tuần này họ đang thử nghiệm thay đổi gì.',
+    },
+    listeningCheck: {
+      questionVi: 'Nghe nhanh: Vì sao nhóm của Linh đạt được đồng thuận (reach a consensus) nhanh hơn trong tuần này?',
+      options: [
+        'Vì họ hủy toàn bộ cuộc họp thứ Sáu trong cả quý.',
+        'Vì hai kỹ sư chủ động viết bản tóm tắt ngắn gọn thay vì họp dài.',
+        'Vì David tự ra quyết định sản phẩm một mình.',
+        'Vì họ kéo dài buổi họp nhanh lên 30 phút mỗi ngày.',
+      ],
+      correctIndex: 1,
+      explanationVi:
+        'Trong câu 3, Linh nói: "two engineers even took the initiative to write concise notes, so we reach a consensus much faster."',
+    },
+    collocationMatrix: [
+      {
+        wrongLiteralEn: 'do a decision / give a decision',
+        naturalEn: 'make a decision / reach a decision',
+        contextVi: 'Đưa ra quyết định (công việc & đời sống)',
+        exampleEn: 'We rarely make good decisions when we feel rushed.',
+        exampleVi: 'Chúng ta hiếm khi đưa ra quyết định tốt khi bị vội vã.',
+      },
+      {
+        wrongLiteralEn: 'be active to write notes',
+        naturalEn: 'take the initiative to write notes',
+        contextVi: 'Chủ động đi bước đầu mà không đợi nhắc',
+        exampleEn: 'She took the initiative to summarize the key risks before the call.',
+        exampleVi: 'Cô ấy đã chủ động tóm tắt các rủi ro chính trước cuộc gọi.',
+      },
+      {
+        wrongLiteralEn: 'arrive at / get a same opinion',
+        naturalEn: 'reach a consensus / build consensus',
+        contextVi: 'Đạt được sự đồng thuận chung của cả nhóm',
+        exampleEn: 'Clear data helps a team reach a consensus without endless debate.',
+        exampleVi: 'Dữ liệu rõ ràng giúp cả nhóm đạt đồng thuận mà không tranh luận bất tận.',
+      },
+      {
+        wrongLiteralEn: 'watch carefully to details',
+        naturalEn: 'pay close attention to details',
+        contextVi: 'Chú ý kỹ lưỡng vào chi tiết quan trọng',
+        exampleEn: 'Please pay close attention to how the verb changes with "this week".',
+        exampleVi: 'Hãy chú ý kỹ cách động từ thay đổi khi đi kèm cụm "this week".',
+      },
+    ],
+    pronunciationCoaching: [
+      {
+        phraseEn: 'make a decision',
+        linkedReading: 'make_a de-CI-sion',
+        ipa: '/meɪk ə dɪˈsɪʒ.ən/',
+        stressGuide: 'Nhấn mạnh âm tiết thứ 2: de-CI-sion (đọc /ʒ/ mềm, không đọc /s/)',
+        tipVi: 'Âm /k/ cuối "make" nối mượt sang "a" thành /meɪ-kə/, không tách rời cứng nhắc.',
+      },
+      {
+        phraseEn: 'fresh perspective',
+        linkedReading: 'fresh per-SPEC-tive',
+        ipa: '/freʃ pərˈspek.tɪv/',
+        stressGuide: 'Nhấn mạnh gốc Latin: per-SPEC-tive (âm 2)',
+        tipVi: 'Âm đầu "per-" đọc lướt nhẹ /pər/, dồn lực hơi vào "SPEC" và bật nhẹ âm /v/ cuối.',
+      },
+      {
+        phraseEn: 'took the initiative',
+        linkedReading: 'took the_i-NI-tia-tive',
+        ipa: '/tʊk ði ɪˈnɪʃ.ə.tɪv/',
+        stressGuide: 'Nhấn âm 2: i-NI-tia-tive (4 âm tiết)',
+        tipVi: 'Vì "initiative" bắt đầu bằng nguyên âm /ɪ/, mạo từ "the" đọc là /ðiː/ và nối nhẹ sang /ɪ/.',
+      },
+      {
+        phraseEn: 'stay consistent',
+        linkedReading: 'stay con-SIS-tent',
+        ipa: '/steɪ kənˈsɪs.tənt/',
+        stressGuide: 'Nhấn âm 2: con-SIS-tent (không nhấn âm 1)',
+        tipVi: 'Tránh đọc "CON-sistent" kiểu Việt hóa; âm đầu "con-" hạ thấp thành /kən/.',
+      },
+    ],
+    lectureChapters: [
+      {
+        code: 'CHƯƠNG 01',
+        titleVi: 'Bản chất tư duy: Quy luật Ổn định vs Khung Tạm thời',
+        summaryVi:
+          'Sai lầm lớn nhất khi học thì ở trường là nghĩ Present Continuous chỉ dùng cho "hành động ngay giây phút nói". Thực tế, người bản xứ dùng nó cho MỌI thử nghiệm, dự án hoặc thay đổi đang diễn ra trong một khung thời gian tạm thời (tuần này, tháng này, quý này).',
+        keyPoints: [
+          {
+            labelVi: '1. Present Simple = Bản đồ mặc định (Default Mode)',
+            detailVi:
+              'Dùng cho thói quen lặp lại, lịch cố định, quy trình nhóm và mọi quy luật tự nhiên / khoa học luôn đúng.',
+            exampleEn: 'Usually we make product decisions on Fridays.',
+            exampleVi: 'Thường thì chúng tôi ra quyết định sản phẩm vào thứ Sáu.',
+          },
+          {
+            labelVi: '2. Present Continuous = Chế độ Thử nghiệm Tạm thời (Temporary Mode)',
+            detailVi:
+              'Dùng khi bạn muốn đối chiếu sự thay đổi hiện tại với nếp cũ — dù ngay giây phút nói bạn không hề đang làm việc đó.',
+            exampleEn: 'This week we are testing a shorter review cycle.',
+            exampleVi: 'Tuần này chúng tôi đang thử nghiệm chu kỳ duyệt ngắn hơn.',
+          },
+        ],
+        signalContrast: {
+          leftTitle: 'Present Simple (Ổn định / Quy luật)',
+          leftItems: ['usually / normally', 'always / rarely', 'every Friday', 'whenever + fact'],
+          rightTitle: 'Present Continuous (Tạm thời / Đang thử)',
+          rightItems: ['this week / this month', 'for now / currently', 'these days', 'at the moment'],
+        },
+      },
+      {
+        code: 'CHƯƠNG 02',
+        titleVi: 'Cạm bẫy Động từ Trạng thái (Stative Verbs) — Khi nào CẤM dùng V-ing?',
+        summaryVi:
+          'Trong Tiếng Anh, các động từ chỉ nhận thức, cảm xúc, sở thích hoặc trạng thái tinh thần (know, prefer, understand, believe, seem, make sense) mô tả một TRẠNG THÁI, không phải hành động có thể bật/tắt theo giây — vì vậy KHÔNG chia V-ing.',
+        keyPoints: [
+          {
+            labelVi: 'Nhóm Nhận thức & Sở thích (know, believe, prefer, understand)',
+            detailVi:
+              'Dù bạn muốn nói "Bây giờ tôi đang biết / mọi người đang thích ít họp hơn", vẫn PHẢI dùng Present Simple.',
+            exampleEn: 'I know everyone prefers fewer calls.',
+            exampleVi: 'Tôi biết mọi người đều thích ít cuộc gọi hơn. (KHÔNG nói: I am knowing...)',
+          },
+          {
+            labelVi: 'Phân biệt nhanh: "think" (quan điểm) vs "think" (đang cân nhắc)',
+            detailVi:
+              '"I think this works" (nêu quan điểm → Simple) khác với "I am thinking about changing my routine" (đang suy nghĩ cân nhắc → Continuous).',
+          },
+        ],
+      },
+      {
+        code: 'CHƯƠNG 03 · 10 VẠN CÂU HỎI VÌ SAO',
+        titleVi: 'Khoa học Đời sống: Vì sao 15 phút đều đặn mỗi ngày thắng 3 tiếng học dồn?',
+        summaryVi:
+          'Hãy quan sát cách một đoạn khoa học thực tế kết hợp Present Simple (quy luật sinh học của não) với Present Continuous (thử nghiệm thói quen hiện tại của chính bạn).',
+        keyPoints: [
+          {
+            labelVi: 'Ứng dụng Đọc & Nghe Khoa học',
+            detailVi:
+              'Trong bài đọc "10 vạn câu hỏi vì sao", câu giải thích cơ chế luôn dùng Present Simple (strengthens, wraps, fires); còn câu mô tả quá trình bạn đang áp dụng hôm nay dùng Present Continuous.',
+          },
+        ],
+        scienceSpotlight: {
+          questionVi: '10 Vạn Câu Hỏi Vì Sao · Khoa học Thần kinh (Neuroplasticity)',
+          titleEn: 'Why do small daily habits rewire the brain faster than rare marathon sessions?',
+          passageEn:
+            'Every time you repeat a small habit, your brain fires the same neural pathway and wraps it in a thin layer called myelin. That insulation makes signals travel faster and more accurately. Cramming once a week gives your brain too little repetition to lock the pattern in. That is why many learners are shifting from three-hour weekend marathons to fifteen focused minutes every morning.',
+          passageVi:
+            'Mỗi khi bạn lặp lại một thói quen nhỏ, não bộ kích hoạt cùng một đường dẫn thần kinh và bọc quanh nó một lớp mỏng gọi là myelin. Lớp cách điện đó giúp tín hiệu truyền đi nhanh và chính xác hơn. Học dồn một lần mỗi tuần không đủ tần suất lặp để não khóa chặt mô hình. Đó là lý do nhiều người học hiện nay đang chuyển từ những buổi học dồn 3 tiếng cuối tuần sang 15 phút tập trung mỗi sáng.',
+          takeawayVi:
+            'Chú ý trục thì trong đoạn trên: "repeat / fires / wraps / makes / gives" dùng Present Simple (quy luật não bộ bất biến), còn "are shifting" dùng Present Continuous (xu hướng chuyển dịch đang diễn ra hiện nay).',
+        },
+      },
+    ],
     vietnameseMistakes: [
       {
         wrongEn: 'We will do a decision tomorrow.',
@@ -37,6 +268,21 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
         wrongEn: 'This week we test a new schedule.',
         rightEn: 'This week we are testing a new schedule.',
         whyVi: 'Có khung thời gian tạm thời ("this week") đang thử nghiệm → dùng Present Continuous.',
+      },
+      {
+        wrongEn: 'I am knowing everyone is preferring shorter meetings.',
+        rightEn: 'I know everyone prefers shorter meetings.',
+        whyVi: '"know" và "prefer" là động từ trạng thái (Stative Verbs) → KHÔNG chia tiếp diễn (-ing).',
+      },
+      {
+        wrongEn: 'She always pay close attention to details.',
+        rightEn: 'She always pays close attention to details.',
+        whyVi: 'Chủ ngữ ngôi thứ 3 số ít ("She") ở Present Simple BẮT BUỘC thêm "-s" → "pays".',
+      },
+      {
+        wrongEn: 'Two engineers were active to write concise notes.',
+        rightEn: 'Two engineers took the initiative to write concise notes.',
+        whyVi: 'Tránh dịch sát "chủ động = be active to"; dùng collocation chuẩn "take the initiative to + V".',
       },
     ],
     sentenceFrames: [
@@ -58,19 +304,100 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
         exampleEn: 'I will take the initiative to draft the summary and keep everyone aligned.',
         exampleVi: 'Tôi sẽ chủ động phác thảo bản tóm tắt để mọi người cùng nắm.',
       },
+      {
+        labelVi: 'Khung 4 · Giải thích quy luật khoa học & thói quen',
+        patternEn: 'Whenever you [Present Simple], your brain [V-s], so staying consistent always beats [X].',
+        exampleEn: 'Whenever you practice for fifteen minutes, your brain strengthens the habit, so staying consistent always beats cramming.',
+        exampleVi: 'Mỗi khi bạn luyện 15 phút, não củng cố thói quen, nên giữ sự đều đặn luôn thắng việc học dồn.',
+      },
     ],
     speakingChallenge: {
-      promptVi: 'Nói trong 45 giây mô tả 1 thói quen làm việc/học tập hàng ngày của bạn và 1 điều bạn đang thử thay đổi tuần này.',
-      durationSec: 45,
-      targetPhrases: ['Usually', 'this week', 'make a decision', 'pay close attention'],
+      promptVi: 'Nói trong 45–60 giây mô tả 1 thói quen làm việc/học tập hàng ngày của bạn, 1 điều bạn đang thử thay đổi tuần này, và vì sao sự đều đặn quan trọng.',
+      durationSec: 60,
+      targetPhrases: ['Usually', 'this week', 'make a decision', 'pay close attention', 'stay consistent'],
+    },
+    practiceLab: {
+      listeningCloze: [
+        {
+          id: 'u1-lc-1',
+          audioTextEn: 'Usually we make product decisions on Fridays, but this week we are testing a shorter review cycle.',
+          promptBefore: 'Usually we',
+          promptAfter: 'on Fridays, but this week we are testing a shorter review cycle.',
+          answer: 'make product decisions',
+          options: ['do product decisions', 'give product decisions', 'make product decisions', 'are making product decisions'],
+          translationVi: 'Thường thì chúng tôi ra quyết định sản phẩm vào thứ Sáu, nhưng tuần này chúng tôi đang thử nghiệm chu kỳ duyệt ngắn hơn.',
+          explanationVi: 'Collocation chuẩn "make decisions" + Present Simple vì có trạng từ tần suất "Usually".',
+        },
+        {
+          id: 'u1-lc-2',
+          audioTextEn: 'Two engineers took the initiative to write concise notes, so we reach a consensus much faster.',
+          promptBefore: 'Two engineers',
+          promptAfter: 'to write concise notes, so we reach a consensus much faster.',
+          answer: 'took the initiative',
+          options: ['made the initiative', 'took the initiative', 'were active', 'paid the initiative'],
+          translationVi: 'Hai kỹ sư đã chủ động viết ghi chú súc tích, nên chúng tôi đạt được đồng thuận nhanh hơn nhiều.',
+          explanationVi: 'Quá khứ của "take the initiative" là "took the initiative" (chủ động khởi xướng).',
+        },
+        {
+          id: 'u1-lc-3',
+          audioTextEn: 'I know everyone prefers fewer calls, so we are keeping daily stand-ups under ten minutes for now.',
+          promptBefore: 'I know everyone prefers fewer calls, so we',
+          promptAfter: 'daily stand-ups under ten minutes for now.',
+          answer: 'are keeping',
+          options: ['keep', 'kept', 'am keeping', 'are keeping'],
+          translationVi: 'Tôi biết mọi người đều thích ít cuộc gọi hơn, nên tạm thời chúng tôi đang giữ buổi họp nhanh hàng ngày dưới mười phút.',
+          explanationVi: 'Cụm "for now" (tạm thời lúc này) báo hiệu khung thời gian tạm thời → dùng Present Continuous ("are keeping").',
+        },
+      ],
+      errorSpotting: [
+        {
+          id: 'u1-es-1',
+          instructionVi: 'Chạm vào cụm bị SAI trong câu dưới đây (lỗi dịch từng chữ từ Tiếng Việt):',
+          segments: ['Before we', 'do a decision,', 'let us check', 'all the data.'],
+          errorIndex: 1,
+          correctionEn: 'make a decision,',
+          fixedSentenceEn: 'Before we make a decision, let us check all the data.',
+          explanationVi: 'Không dùng "do a decision". Cụm bản xứ luôn là "make a decision" hoặc "reach a decision".',
+        },
+        {
+          id: 'u1-es-2',
+          instructionVi: 'Chạm vào cụm bị SAI về thì (khung thử nghiệm tạm thời trong tuần này):',
+          segments: ['Normally I read', 'at night, but', 'this week I try', 'fifteen minutes each morning.'],
+          errorIndex: 2,
+          correctionEn: 'this week I am trying',
+          fixedSentenceEn: 'Normally I read at night, but this week I am trying fifteen minutes each morning.',
+          explanationVi: '"this week" tương phản với thói quen cũ ("Normally") → phải chia Present Continuous: "I am trying".',
+        },
+        {
+          id: 'u1-es-3',
+          instructionVi: 'Chạm vào cụm bị SAI về Động từ Trạng thái (Stative Verb):',
+          segments: ['I am knowing', 'that short daily practice', 'builds stronger', 'memory pathways.'],
+          errorIndex: 0,
+          correctionEn: 'I know',
+          fixedSentenceEn: 'I know that short daily practice builds stronger memory pathways.',
+          explanationVi: '"know" là động từ trạng thái chỉ nhận thức, không chia ở dạng tiếp diễn (-ing).',
+        },
+      ],
+      speakingGuide: {
+        stepsVi: [
+          'Bước 1 (15s · Thói quen cũ): Mở đầu bằng "Usually I..." để mô tả nếp làm việc hoặc học tập hàng ngày của bạn.',
+          'Bước 2 (20s · Thử nghiệm tuần này): Chuyển sang "But this week I am..." để nói về 1 thay đổi tạm thời bạn đang thử.',
+          'Bước 3 (20s · Góc nhìn & Kết luận): Dùng ít nhất 1 collocation ("pay close attention", "make a decision", "stay consistent") để giải thích vì sao cách mới hiệu quả.',
+        ],
+        modelAnswerEn:
+          'Usually I review my tasks late at night, and I often feel too tired to make good decisions. But this week I am testing a new fifteen-minute morning routine. I pay close attention to my top two priorities before opening any messages. It gives me a fresh perspective, and I know staying consistent with small habits always beats rushing at the end of the day.',
+        modelAnswerVi:
+          'Thường thì tôi xem lại công việc vào tối muộn và hay thấy quá mệt để ra quyết định tốt. Nhưng tuần này tôi đang thử một thói quen 15 phút buổi sáng. Tôi chú ý kỹ vào hai ưu tiên hàng đầu trước khi mở bất kỳ tin nhắn nào. Cách này cho tôi một góc nhìn mới mẻ, và tôi biết duy trì sự đều đặn với những thói quen nhỏ luôn hiệu quả hơn việc vội vã cuối ngày.',
+      },
     },
     relatedReadings: [
       { id: 'en-r1-routine', titleVi: 'Sức mạnh thầm lặng của thói quen buổi sáng', code: 'ESSAY 01' },
+      { id: 'en-sci-sleep', titleVi: 'Não bộ thực sự làm gì trong lúc bạn đang ngủ say?', code: 'SCI-11 · A2+' },
     ],
   },
   'en-b1-u2': {
     coreConceptVi:
-      'Past Simple đóng khung một sự kiện đã khép lại ở mốc thời gian xác định trong quá khứ; ngược lại, Present Perfect bắc một cây cầu từ hành động quá khứ nối thẳng tới kết quả còn nóng hổi ở hiện tại.',
+      'Past Simple đóng khung một sự kiện đã kết thúc trọn vẹn ở mốc thời gian xác định trong quá khứ; ngược lại, Present Perfect bắc một cây cầu từ hành động quá khứ nối thẳng tới kết quả còn nóng hổi ở hiện tại.',
     vietnameseMistakes: [
       {
         wrongEn: 'I have launched the app last month.',

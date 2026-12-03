@@ -70,7 +70,7 @@ export function EnglishLinguisticInspector() {
             type="button"
             onClick={() => inspectVocab(null)}
             aria-label="Đóng bảng giải phẫu"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer transition-colors"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -217,7 +217,7 @@ export function EnglishLinguisticInspector() {
         </div>
 
         {/* Sticky Footer Primary Action */}
-        <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <Button
             variant={isSaved ? 'secondary' : 'primary'}
             className="w-full"
