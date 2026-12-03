@@ -35,9 +35,11 @@ const NAV_ITEMS = [
   { to: '/review', label: 'Ôn tập', icon: RotateCw },
 ];
 
+const EMPTY_SRS_CARDS: never[] = [];
+
 export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps) {
   const activeLang = useAppStore((s) => s.data.activeLang);
-  const srsCards = useAppStore((s) => s.data.srsByLang[activeLang] ?? []);
+  const srsCards = useAppStore((s) => s.data.srsByLang[activeLang] ?? EMPTY_SRS_CARDS);
   const zenMode = useAppStore((s) => s.zenMode);
   const setZenMode = useAppStore((s) => s.setZenMode);
   const inspectVocab = useAppStore((s) => s.inspectVocab);

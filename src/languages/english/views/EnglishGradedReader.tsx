@@ -1,9 +1,26 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Eye, Headphones, Info, Mic, Play, RotateCcw, Search, Square } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Eye,
+  Headphones,
+  Info,
+  Mic,
+  Play,
+  RotateCcw,
+  Search,
+  Square,
+} from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
+import { speechService } from '@core/speech/speechService';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
 import {
   loadKnowledgeDomain,
@@ -31,12 +48,17 @@ export function EnglishGradedReader() {
   const inspectedVocabId = useAppStore((s) => s.inspectedVocabId);
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const setHanziFontMode = useAppStore((s) => s.setHanziFontMode);
+  const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
+  const accent = prefs.englishAccent ?? 'en-US';
 
   const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | 'A2' | 'B1' | 'B2' | 'C1'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unread' | 'read'>('all');
   const [readerSearch, setReaderSearch] = useState('');
   const [blindListening, setBlindListening] = useState(false);
+  const [mobileLibraryOpen, setMobileLibraryOpen] = useState(false);
+  const [readAlongIdx, setReadAlongIdx] = useState<number | null>(null);
+  const readAlongAbortRef = useRef<AbortController | null>(null);
   const [extraScienceTexts, setExtraScienceTexts] = useState<EnglishGradedText[]>([]);
   const [knowledgeIndex, setKnowledgeIndex] = useState<KnowledgeIndex | null>(null);
   const [activeDomainSlug, setActiveDomainSlug] = useState<string | null>(null);
@@ -135,13 +157,78 @@ export function EnglishGradedReader() {
   const [retellRunning, setRetellRunning] = useState(false);
   const [retellChecked, setRetellChecked] = useState<Record<string, boolean>>({});
 
+  const stopReadAlong = () => {
+    readAlongAbortRef.current?.abort();
+    readAlongAbortRef.current = null;
+    speechService.stop();
+    setReadAlongIdx(null);
+  };
+
+  const startReadAlong = async () => {
+    if (readAlongIdx !== null) {
+      stopReadAlong();
+      return;
+    }
+    const controller = new AbortController();
+    readAlongAbortRef.current = controller;
+    for (let i = 0; i < activeText.paragraphs.length; i++) {
+      if (controller.signal.aborted) break;
+      setReadAlongIdx(i);
+      const res = await speechService.speakAndWait(
+        activeText.paragraphs[i].fullText,
+        accent,
+        prefs.audioRate,
+        controller.signal
+      );
+      if (controller.signal.aborted) break;
+      if (!res.ok && !res.aborted && res.fallbackMessage) {
+        setSpeechFallbackNotice(res.fallbackMessage);
+        break;
+      }
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, 1200);
+        controller.signal.addEventListener(
+          'abort',
+          () => {
+            window.clearTimeout(timer);
+            resolve();
+          },
+          { once: true }
+        );
+      });
+    }
+    if (!controller.signal.aborted) {
+      setReadAlongIdx(null);
+    }
+  };
+
   useEffect(() => {
+    stopReadAlong();
     setRetellSec(60);
     setRetellRunning(false);
     setRetellChecked({});
     setCompAnswers({});
     setReadElapsedSec(0);
   }, [activeText.id]);
+
+  useEffect(() => () => stopReadAlong(), []);
+
+  const activeVisibleIdx = visibleTexts.findIndex((t) => t.id === activeText.id);
+  const prevArticle = activeVisibleIdx > 0 ? visibleTexts[activeVisibleIdx - 1] : null;
+  const nextArticle =
+    activeVisibleIdx >= 0 && activeVisibleIdx < visibleTexts.length - 1
+      ? visibleTexts[activeVisibleIdx + 1]
+      : null;
+
+  const selectArticle = (id: string) => {
+    stopReadAlong();
+    setSearchParams({ text: id });
+    inspectVocab(null);
+    setMobileLibraryOpen(false);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  };
 
   // Track active reading seconds to compute real WPM
   useEffect(() => {
@@ -285,58 +372,102 @@ export function EnglishGradedReader() {
           </div>
         </div>
 
-        {/* Compact Scrollable Library Switcher (never buries the essay) */}
-        <nav
-          aria-label="Chọn bài luận Tiếng Anh"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-7 max-h-[212px] overflow-y-auto pr-1"
-        >
-          {visibleTexts.map((item) => {
-            const active = item.id === activeText.id;
-            const isRead = Boolean(readReadings[item.id]);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSearchParams({ text: item.id });
-                  inspectVocab(null);
-                }}
-                className={cn(
-                  'px-3 py-2 rounded-[8px] border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between',
-                  active
-                    ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-1.5 min-w-0">
-                  <div className="flex items-baseline gap-1.5 min-w-0">
-                    <span
-                      className={cn(
-                        'font-mono-meta text-[10.5px] font-semibold shrink-0',
-                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
-                      )}
-                    >
-                      {item.code}
-                    </span>
-                    <span lang="en" className="text-[12.5px] font-medium leading-snug line-clamp-1">
-                      {item.titleEn}
-                    </span>
-                  </div>
-                  {isRead && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)] shrink-0" />
+        {/* Mobile Compact Library Switcher Toggle */}
+        <div className="sm:hidden mb-3">
+          <button
+            type="button"
+            onClick={() => setMobileLibraryOpen((v) => !v)}
+            className="w-full min-h-[42px] px-3.5 py-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 text-[13px] font-medium text-[var(--text-primary)] cursor-pointer"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <BookOpen className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <span className="truncate">
+                Chọn bài đọc ({visibleTexts.length} bài) · {activeText.code}
+              </span>
+            </span>
+            {mobileLibraryOpen ? (
+              <ChevronUp className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />
+            )}
+          </button>
+        </div>
+
+        {/* Empty Search State */}
+        {visibleTexts.length === 0 ? (
+          <div className="mb-7 p-5 rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-center space-y-2.5">
+            <p className="text-[13.5px] font-medium text-[var(--text-primary)]">
+              Không tìm thấy bài đọc nào khớp với bộ lọc hiện tại.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setReaderSearch('');
+                setLevelFilter('all');
+                setStatusFilter('all');
+                setTopicFilter('all');
+                setActiveDomainSlug(null);
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Xóa bộ lọc</span>
+            </Button>
+          </div>
+        ) : (
+          /* Compact Scrollable Library Switcher (never buries the essay) */
+          <nav
+            aria-label="Chọn bài luận Tiếng Anh"
+            className={cn(
+              'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-6 sm:mb-7 max-h-[212px] overflow-y-auto pr-1',
+              mobileLibraryOpen ? 'grid' : 'hidden sm:grid'
+            )}
+          >
+            {visibleTexts.map((item) => {
+              const active = item.id === activeText.id;
+              const isRead = Boolean(readReadings[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectArticle(item.id)}
+                  className={cn(
+                    'min-h-[44px] px-3 py-2 rounded-[8px] border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between',
+                    active
+                      ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   )}
-                </div>
-                <div className="mt-1 text-[11px] text-[var(--text-tertiary)]">
-                  {item.knownCoveragePercent}% từ quen · {item.estimatedMinutes} phút
-                </div>
-              </button>
-            );
-          })}
-        </nav>
+                >
+                  <div className="flex items-baseline justify-between gap-1.5 min-w-0">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <span
+                        className={cn(
+                          'font-mono-meta text-[10.5px] font-semibold shrink-0',
+                          active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                        )}
+                      >
+                        {item.code}
+                      </span>
+                      <span lang="en" className="text-[12.5px] font-medium leading-snug line-clamp-1">
+                        {item.titleEn}
+                      </span>
+                    </div>
+                    {isRead && (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)] shrink-0" />
+                    )}
+                  </div>
+                  <div className="mt-1 text-[11px] text-[var(--text-tertiary)]">
+                    {item.knownCoveragePercent}% từ quen · {item.estimatedMinutes} phút
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Oxford Editorial Essay Sheet */}
-        <article className="editorial-card-fade rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-8 md:px-11 md:py-11">
-          <header className="pb-7 border-b border-[var(--border-subtle)]">
+        <article className="editorial-card-fade rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 sm:px-6 sm:py-8 md:px-11 md:py-11">
+          <header className="pb-6 sm:pb-7 border-b border-[var(--border-subtle)]">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="accent">{activeText.levelCode}</Badge>
@@ -346,13 +477,13 @@ export function EnglishGradedReader() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setBlindListening((v) => !v)}
                   aria-pressed={blindListening}
                   className={cn(
-                    'tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                    'tactile-press inline-flex items-center gap-1.5 min-h-[34px] px-2.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
                     blindListening
                       ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -361,7 +492,24 @@ export function EnglishGradedReader() {
                   <Headphones className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>{blindListening ? 'Đang ẩn chữ' : 'Nghe trước'}</span>
                 </button>
-                <AudioTrigger text={fullEssayText} locale="en-US" label="Nghe cả bài" />
+                <button
+                  type="button"
+                  onClick={() => void startReadAlong()}
+                  className={cn(
+                    'tactile-press inline-flex items-center gap-1.5 min-h-[34px] px-2.5 rounded-[6px] border text-[12px] font-medium transition-colors cursor-pointer',
+                    readAlongIdx !== null
+                      ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  )}
+                >
+                  {readAlongIdx !== null ? (
+                    <Square className="w-3 h-3 fill-current" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" />
+                  )}
+                  <span>{readAlongIdx !== null ? 'Dừng đọc đuổi' : 'Đọc đuổi từng đoạn'}</span>
+                </button>
+                <AudioTrigger text={fullEssayText} locale={accent} label="Nghe cả bài" />
               </div>
             </div>
 
@@ -424,7 +572,7 @@ export function EnglishGradedReader() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                <AudioTrigger text={fullEssayText} locale="en-US" label="Phát toàn bài ngay" />
+                <AudioTrigger text={fullEssayText} locale={accent} label="Phát toàn bài ngay" />
                 <Button variant="secondary" size="sm" onClick={() => setBlindListening(false)}>
                   <Eye className="w-3.5 h-3.5" />
                   <span>Hiện văn bản để đọc & tra từ</span>
@@ -432,10 +580,16 @@ export function EnglishGradedReader() {
               </div>
             </div>
           ) : (
-            <div className="py-8 space-y-8">
+            <div className="py-7 sm:py-8 space-y-7 sm:space-y-8">
               {activeText.paragraphs.map((paragraph, pIndex) => (
-                <section key={paragraph.id} className="space-y-3">
-                  <div className="flex items-start justify-between gap-4">
+                <section
+                  key={paragraph.id}
+                  className={cn(
+                    'space-y-3 rounded-[8px] transition-colors',
+                    readAlongIdx === pIndex && 'p-3 -mx-3 bg-[var(--accent-tint)]/55 border border-[var(--accent-border)]'
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-3 sm:gap-4">
                     <div className="flex flex-wrap items-end gap-y-2.5 gap-x-1.5 flex-1">
                       {paragraph.segments.map((seg, sIdx) => (
                         <EnglishWordToken
@@ -458,7 +612,7 @@ export function EnglishGradedReader() {
                     <div className="pt-1 shrink-0">
                       <AudioTrigger
                         text={paragraph.fullText}
-                        locale="en-US"
+                        locale={accent}
                         label={`Đoạn ${pIndex + 1}`}
                         compact
                       />
@@ -646,6 +800,26 @@ export function EnglishGradedReader() {
 
               <VoiceRecorder label="Thu âm bài tóm tắt 60 giây của bạn" />
             </section>
+
+            {/* Prev / Next Article Navigation */}
+            {(prevArticle || nextArticle) && (
+              <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                {prevArticle ? (
+                  <Button variant="secondary" size="sm" onClick={() => selectArticle(prevArticle.id)}>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span className="truncate max-w-[140px] sm:max-w-[240px]">{prevArticle.code} · Bài trước</span>
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {nextArticle && (
+                  <Button variant="primary" size="sm" onClick={() => selectArticle(nextArticle.id)}>
+                    <span className="truncate max-w-[140px] sm:max-w-[240px]">Bài tiếp · {nextArticle.code}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                )}
+              </div>
+            )}
           </footer>
         </article>
       </div>

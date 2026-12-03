@@ -101,18 +101,18 @@ export const ENGLISH_LESSONS_CLUSTER_3: EnglishLessonUnit[] = [
         id: 'en-q-u9-1',
         promptVi: 'Chọn câu bị động khoa học ĐÚNG ngữ pháp:',
         options: [
+          'Melatonin production is delay by midnight blue light.',
           'Melatonin production is delayed by midnight blue light.',
           'Melatonin production delayed by midnight blue light.',
-          'Melatonin production is delay by midnight blue light.',
         ],
-        correctIndex: 0,
+        correctIndex: 1,
         explanationVi: 'Bị động Hiện tại Đơn bắt buộc có "is/are + V3/ed": "is delayed".',
       },
       {
         id: 'en-q-u9-2',
         promptVi: 'Hoàn thành câu: "During deep sleep, fragile short-term memories ___ into long-term storage."',
-        options: ['are encoded', 'encode', 'are encoding', 'is encoded'],
-        correctIndex: 0,
+        options: ['are encoding', 'is encoded', 'are encoded', 'encode'],
+        correctIndex: 2,
         explanationVi: 'Chủ ngữ số nhiều "memories" chịu tác động → "are encoded".',
       },
       {
@@ -225,15 +225,15 @@ export const ENGLISH_LESSONS_CLUSTER_3: EnglishLessonUnit[] = [
       {
         id: 'en-q-u10-2',
         promptVi: 'Trong câu "Stars orbiting an invisible black hole move at extreme speeds", động từ chính của câu là từ nào?',
-        options: ['move', 'orbiting', 'invisible', 'extreme'],
-        correctIndex: 0,
+        options: ['invisible', 'extreme', 'move', 'orbiting'],
+        correctIndex: 2,
         explanationVi: '"orbiting an invisible black hole" là mệnh đề quan hệ rút gọn bổ nghĩa cho "Stars"; động từ chính là "move".',
       },
       {
         id: 'en-q-u10-3',
         promptVi: 'Chọn dạng rút gọn chủ động đúng: "Light rays ___ through hot asphalt air bend upward."',
-        options: ['traveling', 'traveled', 'travel', 'are traveling'],
-        correctIndex: 0,
+        options: ['are traveling', 'traveling', 'traveled', 'travel'],
+        correctIndex: 1,
         explanationVi: 'Tia sáng tự di chuyển (chủ động) → dùng V-ing rút gọn "traveling".',
       },
     ],
@@ -326,8 +326,8 @@ export const ENGLISH_LESSONS_CLUSTER_3: EnglishLessonUnit[] = [
       {
         id: 'en-q-u11-1',
         promptVi: 'Chọn từ nối so sánh hai vế song song: "Low-silica magma flows smoothly, ___ high-silica magma traps gas."',
-        options: ['whereas', 'consequently', 'therefore', 'for instance'],
-        correctIndex: 0,
+        options: ['consequently', 'therefore', 'for instance', 'whereas'],
+        correctIndex: 3,
         explanationVi: 'So sánh đối lập song song giữa hai loại magma trong cùng một câu → dùng "whereas".',
       },
       {
@@ -340,8 +340,8 @@ export const ENGLISH_LESSONS_CLUSTER_3: EnglishLessonUnit[] = [
       {
         id: 'en-q-u11-3',
         promptVi: 'Chọn từ nối nhượng bộ trái kỳ vọng: "No light can escape a black hole; ___, astronomers still locate them."',
-        options: ['nevertheless', 'therefore', 'similarly', 'moreover'],
-        correctIndex: 0,
+        options: ['moreover', 'nevertheless', 'therefore', 'similarly'],
+        correctIndex: 1,
         explanationVi: 'Trái với kỳ vọng "không phát sáng → không tìm được" → dùng "nevertheless".',
       },
     ],
@@ -432,8 +432,8 @@ export const ENGLISH_LESSONS_CLUSTER_3: EnglishLessonUnit[] = [
       {
         id: 'en-q-u12-1',
         promptVi: 'Tính từ nào có nghĩa "đáng tin cậy, có cơ sở khoa học vững chắc"?',
-        options: ['credible', 'fragmented', 'reversible', 'chilly'],
-        correctIndex: 0,
+        options: ['reversible', 'chilly', 'credible', 'fragmented'],
+        correctIndex: 2,
         explanationVi: '"Credible" (gốc Latin cred = tin tưởng) dùng cho bằng chứng, nghiên cứu hoặc nguồn tin đáng tin cậy.',
       },
       {

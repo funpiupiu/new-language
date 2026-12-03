@@ -19,7 +19,7 @@ import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 import { cn } from '@shared/cn';
 
-const TOTAL_ENGLISH_READINGS = ENGLISH_GRADED_TEXTS.length + 30; // 8 core + 15 A2-B1 + 15 B1-B2 science shards
+const TOTAL_ENGLISH_READINGS = ENGLISH_GRADED_TEXTS.length + 30 + 95; // 8 core + 30 science + 95 multi-domain knowledge shards
 
 const LEDGER_SHADES = [
   'bg-[var(--bg-subtle)] border-[var(--border-subtle)]',
@@ -45,6 +45,8 @@ function buildLast84DaysLedger(activityByDate: Record<string, number>) {
 const EMPTY_RECORD: Record<string, number> = {};
 
 export function EnglishStudyDesk() {
+  const prefs = useAppStore((s) => s.data.prefsByLang.en);
+  const accent = prefs.englishAccent ?? 'en-US';
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const completedLessons = useAppStore((s) => s.data.completedLessonsByLang.en);
   const rawActivityByDate = useAppStore((s) => s.data.activityByDate);
@@ -102,7 +104,7 @@ export function EnglishStudyDesk() {
               <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
                 Từ trong ngày · {wordOfDay.levelCode}
               </span>
-              <AudioTrigger text={wordOfDay.word} locale="en-US" compact />
+              <AudioTrigger text={wordOfDay.word} locale={accent} compact />
             </div>
 
             <div className="mt-2 flex items-baseline gap-2">
@@ -292,7 +294,7 @@ export function EnglishStudyDesk() {
               {
                 tag: '04 · 3 PHÚT',
                 title: 'Khóa Trí nhớ & Từ điển',
-                detail: `${dueCards.length} thẻ đến hạn · 6.710 từ CEFR`,
+                detail: `${dueCards.length} thẻ đến hạn · 8.648 từ CEFR`,
                 to: '/review',
                 icon: RotateCw,
               },
@@ -327,7 +329,7 @@ export function EnglishStudyDesk() {
               Lộ trình Tứ Trụ Tiếng Anh
             </h2>
             <span className="text-[12.5px] text-[var(--text-tertiary)]">
-              IPA · 40 Gốc từ · 12 Bài học · 38 Bài đọc · 3 Kỳ thi
+              IPA · 500 Gốc từ · 12 Bài học · {TOTAL_ENGLISH_READINGS} Bài đọc · 3 Kỳ thi
             </span>
           </div>
 
@@ -350,14 +352,14 @@ export function EnglishStudyDesk() {
               {
                 step: '03 · PHÒNG ĐỌC',
                 title: `${TOTAL_ENGLISH_READINGS} Bài đọc Phân tầng`,
-                metric: `35 Khoa học Đời sống · Đo tốc độ WPM`,
+                metric: `35 Khoa học + 95 Tri thức Đa ngành · WPM`,
                 to: '/reader',
                 active: true,
               },
               {
                 step: '04 · TỪ ĐIỂN & THI',
-                title: '6.710 Từ & 3 Bài thi',
-                metric: `360 Phrasal Verbs · Checkpoint #1–#3`,
+                title: '8.648 Từ & 3 Bài thi',
+                metric: `1.658 Phrasal Verbs · 760 câu SciQ`,
                 to: '/exam',
                 active: true,
               },
