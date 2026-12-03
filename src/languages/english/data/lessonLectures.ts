@@ -1,3 +1,6 @@
+import { ENGLISH_LECTURE_CLUSTER2 } from './lessonLecturesCluster2';
+import { ENGLISH_LECTURE_CLUSTER3 } from './lessonLecturesCluster3';
+
 export interface ListeningClozeItem {
   id: string;
   audioTextEn: string;
@@ -398,6 +401,136 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
   'en-b1-u2': {
     coreConceptVi:
       'Past Simple đóng khung một sự kiện đã kết thúc trọn vẹn ở mốc thời gian xác định trong quá khứ; ngược lại, Present Perfect bắc một cây cầu từ hành động quá khứ nối thẳng tới kết quả còn nóng hổi ở hiện tại.',
+    scenarioBriefVi: {
+      settingVi:
+        'Cuộc kiểm tra tiến độ giữa Minh (Product Builder) và Anna (Curriculum Lead) về hành trình từ lúc ra mắt bản thử nghiệm tháng 3 đến hiện tại.',
+      listenGoalVi:
+        'Bật "Nghe mù" trước 1 lượt: phân biệt việc nào đã chốt ở mốc cụ thể (tháng 3 / hôm qua) và việc nào đã tạo kết quả kéo dài tới hiện tại.',
+    },
+    listeningCheck: {
+      questionVi: 'Nghe nhanh: Nhóm của Minh đã làm gì vào ngày hôm qua và đạt kết quả gì tính tới hôm nay?',
+      options: [
+        'Họ ra mắt bản thử nghiệm đầu tiên vào hôm qua.',
+        'Họ hủy toàn bộ lộ trình Tiếng Anh để làm lại từ đầu.',
+        'Họ cân nhắc các đánh đổi vào hôm qua và đã chạm cột mốc đầu tiên.',
+        'Họ vẫn chưa bắt đầu tinh gọn luồng học tập.',
+      ],
+      correctIndex: 2,
+      explanationVi:
+        'Trong câu 3, Minh nói: "we weighed the trade-offs yesterday (Past Simple) and we have already hit our first milestone (Present Perfect)."',
+    },
+    collocationMatrix: [
+      {
+        wrongLiteralEn: 'think about the pros and cons heavily',
+        naturalEn: 'weigh the trade-offs',
+        contextVi: 'Cân nhắc thiệt–hơn giữa các phương án đánh đổi',
+        exampleEn: 'Before choosing a framework, we weighed the trade-offs carefully.',
+        exampleVi: 'Trước khi chọn công nghệ, chúng tôi đã cân nhắc kỹ các đánh đổi.',
+      },
+      {
+        wrongLiteralEn: 'reach / touch a milestone',
+        naturalEn: 'hit a milestone / reach a milestone',
+        contextVi: 'Chạm tới một cột mốc quan trọng của dự án',
+        exampleEn: 'Our small team has already hit its Q2 milestone ahead of schedule.',
+        exampleVi: 'Nhóm nhỏ của chúng tôi đã chạm cột mốc quý 2 sớm hơn kế hoạch.',
+      },
+      {
+        wrongLiteralEn: 'make the workflow more simple',
+        naturalEn: 'streamline the workflow / study flow',
+        contextVi: 'Tinh gọn quy trình để giảm bước thừa',
+        exampleEn: 'Since March, we have streamlined onboarding from seven steps to two.',
+        exampleVi: 'Từ tháng 3 đến nay, chúng tôi đã tinh gọn bước làm quen từ 7 bước xuống còn 2.',
+      },
+      {
+        wrongLiteralEn: 'explain clear the structure',
+        naturalEn: 'clarify the structure',
+        contextVi: 'Làm sáng tỏ cấu trúc để mọi người hiểu thống nhất',
+        exampleEn: 'Could you clarify the structure before we publish the guide?',
+        exampleVi: 'Bạn có thể làm rõ cấu trúc trước khi chúng ta xuất bản tài liệu không?',
+      },
+    ],
+    pronunciationCoaching: [
+      {
+        phraseEn: 'have streamlined',
+        linkedReading: 'həv STREAM-lined',
+        ipa: '/həv ˈstriːmlaɪnd/',
+        stressGuide: 'Nhấn mạnh STREAM; đọc lướt "have" thành /həv/ hoặc /v/ khi nối sau đại từ (we’ve).',
+        tipVi: 'Người bản xứ hiếm khi đọc rõ /hæv/ nặng nề trong câu khẳng định — hãy lướt nhanh "we’ve streamlined".',
+      },
+      {
+        phraseEn: 'weighed the trade-offs',
+        linkedReading: 'weid ðə TRADE-offs',
+        ipa: '/weɪd ðə ˈtreɪd ɔːfs/',
+        stressGuide: 'Trọng âm kép rơi vào TRADE; âm /d/ cuối "weighed" bật nhẹ không đọc thành "weigh-ed" 2 âm tiết.',
+        tipVi: 'Đuôi -ed sau nguyên âm dài /eɪ/ chỉ đọc là /d/, tuyệt đối không tách thành 2 âm tiết.',
+      },
+      {
+        phraseEn: 'hit our first milestone',
+        linkedReading: 'hi-d‿our first MILE-stone',
+        ipa: '/hɪt ˈaʊər fɜːrst ˈmaɪlstoʊn/',
+        stressGuide: 'Âm /t/ ở "hit" nối sang "our" thành âm vỗ nhẹ (flap t) trong giọng Mỹ; nhấn âm 1 MILE.',
+        tipVi: 'Đọc liền hơi "hit_our" thay vì ngắt cứng sau "hit" sẽ tự nhiên hơn hẳn.',
+      },
+    ],
+    lectureChapters: [
+      {
+        code: 'CHƯƠNG 01',
+        titleVi: 'Đóng khung Quá khứ (Past Simple) vs Cây cầu Hiện tại (Present Perfect)',
+        summaryVi:
+          'Tiếng Việt chỉ dùng một chữ "đã" cho cả hai tình huống, nhưng Tiếng Anh tách làm hai: sự kiện đã đóng nắp ở mốc cũ (Past Simple) và kết quả còn đang tác động ngay bây giờ (Present Perfect).',
+        keyPoints: [
+          {
+            labelVi: 'Past Simple = Mốc thời gian đã đóng lại',
+            detailVi: 'Hễ câu có "yesterday, last month, in March, two years ago", cánh cửa quá khứ đã đóng — bắt buộc dùng V2/ed.',
+            exampleEn: 'We launched the first prototype in March.',
+            exampleVi: 'Chúng tôi ra mắt bản mẫu đầu tiên vào tháng Ba.',
+          },
+          {
+            labelVi: 'Present Perfect = Cây cầu nối tới hiện tại',
+            detailVi: 'Dùng với "since, for, already, yet, so far" để nhấn mạnh thành quả còn giá trị tới tận giây phút này.',
+            exampleEn: 'Since then, we have streamlined the entire study flow.',
+            exampleVi: 'Từ đó đến nay, chúng tôi đã tinh gọn toàn bộ luồng học.',
+          },
+        ],
+        signalContrast: {
+          leftTitle: 'Past Simple (Mốc đã đóng)',
+          leftItems: ['yesterday / last week', 'in March / in 2024', 'two days ago', 'when I started'],
+          rightTitle: 'Present Perfect (Cầu nối hiện tại)',
+          rightItems: ['since March / since then', 'for three months', 'already / yet / just', 'so far / recently'],
+        },
+      },
+      {
+        code: 'CHƯƠNG 02',
+        titleVi: 'Kết hợp 2 thì trong cùng một câu báo cáo chuyên nghiệp',
+        summaryVi:
+          'Trong phỏng vấn và báo cáo công việc, câu đắt giá nhất luôn mở bằng Past Simple (điểm xuất phát) rồi chuyển sang Present Perfect (thành quả tích lũy).',
+        keyPoints: [
+          {
+            labelVi: 'Công thức "Bắt đầu → Tích lũy"',
+            detailVi: 'Vế 1 neo mốc lịch sử bằng V2, vế 2 nối bằng "and since then" + have/has V3.',
+            exampleEn: 'I joined the team last year, and since then I have led four releases.',
+            exampleVi: 'Tôi gia nhập nhóm năm ngoái, và từ đó đến nay tôi đã dẫn dắt 4 đợt phát hành.',
+          },
+        ],
+      },
+      {
+        code: 'CHƯƠNG 03 · 10 VẠN CÂU HỎI VÌ SAO',
+        titleVi: 'Vì sao não bộ ghi nhớ câu chuyện tiến trình tốt hơn bảng số liệu khô khan?',
+        summaryVi:
+          'Kết nối ngữ pháp Past Simple → Present Perfect với khoa học nhận thức để nhớ sâu cả tiếng Anh lẫn kiến thức đời sống.',
+        keyPoints: [],
+        scienceSpotlight: {
+          questionVi: 'Vì sao khi kể lại hành trình (Trước đây → Đến nay), người nghe nhớ lâu gấp nhiều lần so với liệt kê rời rạc?',
+          titleEn: 'Why have humans evolved to remember stories better than isolated facts?',
+          passageEn:
+            'For tens of thousands of years, humans have passed down survival knowledge through cause-and-effect stories. When you hear a timeline—what happened first and what has changed since then—your brain activates both language and sensory regions at once.',
+          passageVi:
+            'Hàng chục nghìn năm qua, loài người đã truyền lại tri thức sinh tồn qua các câu chuyện nhân–quả. Khi bạn nghe một trục thời gian — điều gì xảy ra trước và điều gì đã thay đổi từ đó — não bộ kích hoạt đồng thời cả vùng ngôn ngữ lẫn vùng giác quan.',
+          takeawayVi:
+            'Chú ý cách đoạn khoa học dùng "have passed down" và "has changed since then" để nối lịch sử tiến hóa với não bộ ngày nay!',
+        },
+      },
+    ],
     vietnameseMistakes: [
       {
         wrongEn: 'I have launched the app last month.',
@@ -433,15 +566,220 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
     speakingChallenge: {
       promptVi: 'Kể trong 60 giây về 1 kỹ năng bạn bắt đầu học trước đây và kết quả bạn đã đạt được tới hôm nay.',
       durationSec: 60,
-      targetPhrases: ['started', 'since then', 'have improved', 'milestone'],
+      targetPhrases: ['started', 'since then', 'have streamlined', 'have improved', 'milestone'],
+    },
+    practiceLab: {
+      listeningCloze: [
+        {
+          id: 'u2-lc1',
+          audioTextEn: 'We launched the first prototype in March, and since then we have streamlined the entire study flow.',
+          promptBefore: 'We launched the first prototype in March, and since then we',
+          promptAfter: 'the entire study flow.',
+          answer: 'have streamlined',
+          options: ['streamlined', 'are streamlining', 'have streamlined', 'will streamline'],
+          translationVi: 'Chúng tôi ra mắt bản mẫu đầu tiên vào tháng Ba, và từ đó đã tinh gọn toàn bộ luồng học.',
+          explanationVi: 'Cụm "since then" báo hiệu cầu nối tới hiện tại → bắt buộc dùng Present Perfect ("have streamlined").',
+        },
+        {
+          id: 'u2-lc2',
+          audioTextEn: 'Yes, we weighed the trade-offs yesterday and we have already hit our first milestone.',
+          promptBefore: 'Yes, we',
+          promptAfter: 'yesterday and we have already hit our first milestone.',
+          answer: 'weighed the trade-offs',
+          options: ['have weighed the trade-offs', 'weighed the trade-offs', 'weigh the trade-offs', 'were weighing decisions'],
+          translationVi: 'Đúng rồi, hôm qua chúng tôi đã cân nhắc các đánh đổi và nay đã chạm cột mốc đầu tiên.',
+          explanationVi: 'Có mốc thời gian đã khép lại "yesterday" → dùng Past Simple ("weighed the trade-offs").',
+        },
+        {
+          id: 'u2-lc3',
+          audioTextEn: 'Have you clarified the structure for the English track yet?',
+          promptBefore: 'Have you',
+          promptAfter: 'for the English track yet?',
+          answer: 'clarified the structure',
+          options: ['clarify the structure', 'clarifying the structure', 'did clarify the structure', 'clarified the structure'],
+          translationVi: 'Bạn đã làm rõ cấu trúc cho lộ trình Tiếng Anh chưa?',
+          explanationVi: 'Câu hỏi Present Perfect với "yet": Have + S + V3 ("clarified the structure").',
+        },
+      ],
+      errorSpotting: [
+        {
+          id: 'u2-err1',
+          instructionVi: 'Chạm vào cụm bị dùng sai thì khi đã có mốc thời gian cụ thể:',
+          segments: ['Our team', 'has launched', 'the beta version', 'last Friday.'],
+          errorIndex: 1,
+          correctionEn: 'launched',
+          fixedSentenceEn: 'Our team launched the beta version last Friday.',
+          explanationVi: '"Last Friday" là mốc quá khứ đã kết thúc hoàn toàn → phải dùng Past Simple ("launched"), không dùng "has launched".',
+        },
+        {
+          id: 'u2-err2',
+          instructionVi: 'Chạm vào cụm sai thì sau từ khóa "Since January":',
+          segments: ['Since January,', 'we', 'streamlined', 'three core modules.'],
+          errorIndex: 2,
+          correctionEn: 'have streamlined',
+          fixedSentenceEn: 'Since January, we have streamlined three core modules.',
+          explanationVi: '"Since January" nối từ tháng 1 kéo dài tới hiện tại → bắt buộc dùng Present Perfect ("have streamlined").',
+        },
+        {
+          id: 'u2-err3',
+          instructionVi: 'Chạm vào cụm bị dùng sai dạng động từ sau "Have you":',
+          segments: ['Have you', 'clarify', 'the timeline', 'with the client yet?'],
+          errorIndex: 1,
+          correctionEn: 'clarified',
+          fixedSentenceEn: 'Have you clarified the timeline with the client yet?',
+          explanationVi: 'Sau trợ động từ "Have" trong Hiện tại Hoàn thành luôn dùng phân từ hai V3 ("clarified").',
+        },
+      ],
+      speakingGuide: {
+        stepsVi: [
+          'Câu 1 (Past Simple): Nêu thời điểm bạn bắt đầu kỹ năng đó ("I started learning... last year / two years ago").',
+          'Câu 2–3 (Present Perfect): Kể những gì bạn đã cải thiện hoặc tinh gọn từ đó tới nay ("Since then, I have streamlined... and have improved...").',
+          'Câu 4 (Kết): Chốt bằng cột mốc tự hào nhất bạn đã chạm tới ("Last month I hit my first milestone when...").',
+        ],
+        modelAnswerEn:
+          'I started practicing spoken English seriously last October because I wanted to explain technical ideas clearly. Since then, I have streamlined my daily routine to twenty focused minutes every morning. I have improved my pronunciation by shadowing short dialogues instead of just reading silently. Last week, I hit my first milestone when I led a five-minute update in English without checking my script.',
+        modelAnswerVi:
+          'Tôi bắt đầu luyện nói Tiếng Anh nghiêm túc từ tháng 10 năm ngoái vì muốn giải thích các ý tưởng kỹ thuật rõ ràng. Từ đó đến nay, tôi đã tinh gọn thói quen hằng ngày xuống 20 phút tập trung mỗi sáng. Tôi đã cải thiện phát âm nhờ nhại theo các đoạn hội thoại ngắn thay vì chỉ đọc thầm. Tuần trước, tôi đã chạm cột mốc đầu tiên khi tự trình bày cập nhật 5 phút bằng Tiếng Anh mà không cần nhìn kịch bản.',
+      },
     },
     relatedReadings: [
       { id: 'en-r2-decisions', titleVi: 'Nghệ thuật ra quyết định trong điều kiện bất định', code: 'ESSAY 02' },
+      { id: 'en-sci-memory', titleVi: 'Vì sao ta nhớ những điều mới lạ lâu hơn thói quen lặp lại?', code: 'SCI-12 · B1' },
     ],
   },
   'en-b2-u3': {
     coreConceptVi:
       'Tiếng Anh phân tách độ chắc chắn của giả định bằng thì động từ: Type 1 (có thật, khả thi) dùng Hiện tại + will; Type 2 (giả định trái thực tế hoặc đề xuất thận trọng) lùi về Quá khứ + would/could.',
+    scenarioBriefVi: {
+      settingVi:
+        'Buổi rà soát rủi ro phát hành giữa Linh và David trước cột mốc tháng 6: đánh giá kịch bản tốt nhất và phương án dự phòng khi có sự cố.',
+      listenGoalVi:
+        'Bật "Nghe mù" trước 1 lượt: nghe xem điều kiện nào để kịp mốc tháng 6, và phương án dự phòng cắt giảm mấy tính năng phụ.',
+    },
+    listeningCheck: {
+      questionVi: 'Nghe nhanh: Trong kịch bản xấu nhất bị trễ 3 ngày, Linh đề xuất cách nào để hạn chót vẫn khả thi?',
+      options: [
+        'Hoãn toàn bộ đợt phát hành sang quý sau.',
+        'Cắt bỏ hai tính năng phụ để giữ hạn chót vẫn khả thi.',
+        'Yêu cầu kỹ sư tăng ca cuối tuần để làm hết.',
+        'Bỏ qua bước kiểm thử tích hợp API.',
+      ],
+      correctIndex: 1,
+      explanationVi:
+        'Trong câu 3, Linh nói: "If we cut two secondary features, the deadline would remain feasible even with a three-day delay."',
+    },
+    collocationMatrix: [
+      {
+        wrongLiteralEn: 'make the risk smaller',
+        naturalEn: 'mitigate the risk',
+        contextVi: 'Giảm thiểu rủi ro một cách chủ động, có kế hoạch',
+        exampleEn: 'Automated tests help us mitigate the risk of breaking production.',
+        exampleVi: 'Kiểm thử tự động giúp chúng ta giảm thiểu rủi ro làm hỏng bản chính thức.',
+      },
+      {
+        wrongLiteralEn: 'a backup plan when bad things happen',
+        naturalEn: 'a contingency plan',
+        contextVi: 'Phương án dự phòng chuẩn bị sẵn cho tình huống xấu',
+        exampleEn: 'Always prepare a contingency plan before a high-stakes presentation.',
+        exampleVi: 'Luôn chuẩn bị phương án dự phòng trước buổi thuyết trình quan trọng.',
+      },
+      {
+        wrongLiteralEn: 'the deadline is possible to do',
+        naturalEn: 'the deadline remains feasible',
+        contextVi: 'Hạn chót vẫn khả thi về mặt thực tế',
+        exampleEn: 'With a focused scope, the Friday deadline remains feasible.',
+        exampleVi: 'Với phạm vi gọn gàng, hạn chót thứ Sáu vẫn hoàn toàn khả thi.',
+      },
+      {
+        wrongLiteralEn: 'guess too low about bugs',
+        naturalEn: 'underestimate integration bugs',
+        contextVi: 'Đánh giá thấp mức độ phức tạp của lỗi tích hợp',
+        exampleEn: 'Teams often underestimate how long integration bugs take to trace.',
+        exampleVi: 'Các nhóm thường đánh giá thấp thời gian cần để truy vết lỗi tích hợp.',
+      },
+    ],
+    pronunciationCoaching: [
+      {
+        phraseEn: 'remain feasible',
+        linkedReading: 'ri-MAIN FEE-zə-bəl',
+        ipa: '/rɪˈmeɪn ˈfiːzəbl/',
+        stressGuide: 'Nhấn âm 1 của FEA-sible (/ˈfiː/), không đọc thành /ˈfiːsɪbəl/ với âm /s/ vô thanh.',
+        tipVi: 'Chữ "s" trong "feasible" phát âm hữu thanh là /z/ (/ˈfiːzəbl/).',
+      },
+      {
+        phraseEn: 'mitigate the risk',
+        linkedReading: 'MI-ti-gate ðə risk',
+        ipa: '/ˈmɪtɪɡeɪt ðə rɪsk/',
+        stressGuide: 'Nhấn âm 1 MI; đuôi -ate trong động từ đọc rõ nguyên âm đôi /eɪt/.',
+        tipVi: 'Phân biệt động từ -ate (/eɪt/: mitigate, estimate) với tính từ -ate (/ət/: accurate).',
+      },
+      {
+        phraseEn: 'contingency plan',
+        linkedReading: 'kən-TIN-jən-si plan',
+        ipa: '/kənˈtɪndʒənsi plæn/',
+        stressGuide: 'Nhấn âm 2 TIN; âm đầu "con-" lướt nhẹ thành /kən/ chứ không đọc /kɒn/ nặng.',
+        tipVi: 'Nhịp 4 âm tiết nhẹ–MẠNH–nhẹ–nhẹ: kən-TIN-jən-si.',
+      },
+    ],
+    lectureChapters: [
+      {
+        code: 'CHƯƠNG 01',
+        titleVi: 'Thước đo Thực tế: Conditional Type 1 vs Type 2',
+        summaryVi:
+          'Sự khác nhau giữa "will" và "would" không phải là thời gian quá khứ, mà là "độ tin cậy vào khả năng xảy ra" trong tâm trí người nói.',
+        keyPoints: [
+          {
+            labelVi: 'Type 1 (Thực tế, khả năng cao)',
+            detailVi: 'If / Assuming + Present Simple → will / can + V. Dùng cho kế hoạch chính thức.',
+            exampleEn: 'Assuming that the core API stays stable, we will hit our June milestone.',
+            exampleVi: 'Giả sử API lõi giữ ổn định, ta sẽ kịp cột mốc tháng Sáu.',
+          },
+          {
+            labelVi: 'Type 2 (Giả định thận trọng / kịch bản dự phòng)',
+            detailVi: 'If + Past Simple → would / could + V. Dùng khi bàn kịch bản xấu nhất hoặc đề xuất mềm mỏng.',
+            exampleEn: 'If we cut two secondary features, the deadline would remain feasible.',
+            exampleVi: 'Nếu ta cắt hai tính năng phụ, hạn chót sẽ vẫn khả thi.',
+          },
+        ],
+        signalContrast: {
+          leftTitle: 'Điều kiện loại 1 · Kế hoạch thật',
+          leftItems: ['If + Hiện tại Đơn', 'will / can + V', 'Assuming that + Hiện tại', 'Tự tin cao (>60%)'],
+          rightTitle: 'Điều kiện loại 2 · Dự phòng / Trái thực tế',
+          rightItems: ['If + Quá khứ Đơn', 'would / could + V', 'If I were you...', 'Kịch bản giả sử / nói giảm nhẹ'],
+        },
+      },
+      {
+        code: 'CHƯƠNG 02',
+        titleVi: 'Nghệ thuật Hedging (Nói giảm nhẹ có kiểm soát)',
+        summaryVi:
+          'Thay vì nói cực đoan "Teams always underestimate bugs", người bản xứ dùng "tend to" và "would" để câu nói khách quan và thuyết phục hơn.',
+        keyPoints: [
+          {
+            labelVi: 'Dùng "tend to" thay cho "always"',
+            detailVi: 'Giữ tính khoa học, tránh bị bắt bẻ ngoại lệ khi thảo luận rủi ro.',
+            exampleEn: 'Teams tend to underestimate integration bugs.',
+            exampleVi: 'Các nhóm thường có xu hướng đánh giá thấp lỗi tích hợp.',
+          },
+        ],
+      },
+      {
+        code: 'CHƯƠNG 03 · 10 VẠN CÂU HỎI VÌ SAO',
+        titleVi: 'Vì sao con người luôn lạc quan quá mức khi ước lượng thời gian (Planning Fallacy)?',
+        summaryVi:
+          'Hiểu hiệu ứng tâm lý đứng sau cụm "underestimate" giúp bạn áp dụng ngay câu điều kiện vào quản trị công việc và đời sống.',
+        keyPoints: [],
+        scienceSpotlight: {
+          questionVi: 'Vì sao dù đã trễ hạn nhiều lần, não chúng ta vẫn tiếp tục ước lượng thời gian quá ngắn cho dự án mới?',
+          titleEn: 'Why do humans consistently underestimate how long tasks will take?',
+          passageEn:
+            'Psychologists call this the planning fallacy. When we imagine a future project, our brain simulates the best-case scenario and ignores unexpected friction. If teams reviewed past timelines first, their estimates would become far more realistic.',
+          passageVi:
+            'Các nhà tâm lý học gọi đây là ngụy biện lập kế hoạch. Khi tưởng tượng một dự án tương lai, não ta mô phỏng kịch bản đẹp nhất và bỏ qua các trục trặc bất ngờ. Nếu các nhóm xem lại mốc thời gian quá khứ trước, ước lượng của họ sẽ thực tế hơn nhiều.',
+          takeawayVi:
+            'Chú ý câu điều kiện Type 2 cuối đoạn: "If teams reviewed... their estimates would become..." — một đề xuất giả định sắc bén chuẩn B2!',
+        },
+      },
+    ],
     vietnameseMistakes: [
       {
         wrongEn: 'If we will cut two charts, the deadline is feasible.',
@@ -477,15 +815,220 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
     speakingChallenge: {
       promptVi: 'Nói 60 giây giả sử bạn có thêm 1 giờ rảnh mỗi ngày: bạn sẽ dùng nó thế nào để cải thiện Tiếng Anh?',
       durationSec: 60,
-      targetPhrases: ['If I had', 'would', 'feasible', 'mitigate'],
+      targetPhrases: ['If I had', 'would', 'feasible', 'mitigate', 'contingency plan'],
+    },
+    practiceLab: {
+      listeningCloze: [
+        {
+          id: 'u3-lc1',
+          audioTextEn: 'Assuming that the core API stays stable, we will hit our June milestone on time.',
+          promptBefore: 'Assuming that the core API',
+          promptAfter: ', we will hit our June milestone on time.',
+          answer: 'stays stable',
+          options: ['will stay stable', 'stayed stable', 'stays stable', 'is staying stable'],
+          translationVi: 'Giả sử API lõi giữ ổn định, chúng ta sẽ chạm cột mốc tháng Sáu đúng hạn.',
+          explanationVi: 'Mệnh đề điều kiện Type 1 sau "Assuming that" dùng Hiện tại Đơn ("stays stable"), không dùng "will".',
+        },
+        {
+          id: 'u3-lc2',
+          audioTextEn: 'Still, teams tend to underestimate integration bugs. What is our worst-case scenario?',
+          promptBefore: 'Still, teams',
+          promptAfter: 'integration bugs. What is our worst-case scenario?',
+          answer: 'tend to underestimate',
+          options: ['tend to underestimate', 'always underestimating', 'are underestimating', 'tended to estimate'],
+          translationVi: 'Tuy vậy, các nhóm thường đánh giá thấp lỗi tích hợp. Kịch bản xấu nhất của ta là gì?',
+          explanationVi: 'Cụm hedging "tend to + V" diễn đạt xu hướng chung một cách khách quan.',
+        },
+        {
+          id: 'u3-lc3',
+          audioTextEn: 'That contingency plan would mitigate the risk without burning out the engineers.',
+          promptBefore: 'That contingency plan would',
+          promptAfter: 'without burning out the engineers.',
+          answer: 'mitigate the risk',
+          options: ['smaller the risk', 'mitigate the risk', 'mitigating the risk', 'make risk down'],
+          translationVi: 'Phương án dự phòng đó sẽ giảm thiểu rủi ro mà không làm kiệt sức đội kỹ sư.',
+          explanationVi: 'Sau "would" dùng động từ nguyên mẫu + collocation chuẩn "mitigate the risk".',
+        },
+      ],
+      errorSpotting: [
+        {
+          id: 'u3-err1',
+          instructionVi: 'Chạm vào cụm bị dùng thừa "will" trong mệnh đề điều kiện If:',
+          segments: ['If we', 'will simplify', 'the onboarding screen,', 'more users will finish.'],
+          errorIndex: 1,
+          correctionEn: 'simplify',
+          fixedSentenceEn: 'If we simplify the onboarding screen, more users will finish.',
+          explanationVi: 'Trong mệnh đề "If" loại 1 tuyệt đối không dùng "will" — chỉ dùng Hiện tại Đơn ("simplify").',
+        },
+        {
+          id: 'u3-err2',
+          instructionVi: 'Chạm vào cụm bị sai dạng động từ trong giả định Type 2:',
+          segments: ['If I', 'am', 'in your shoes,', 'I would build a contingency plan first.'],
+          errorIndex: 1,
+          correctionEn: 'were',
+          fixedSentenceEn: 'If I were in your shoes, I would build a contingency plan first.',
+          explanationVi: 'Câu điều kiện loại 2 giả định trái thực tế dùng "were" cho mọi ngôi ("If I were...").',
+        },
+        {
+          id: 'u3-err3',
+          instructionVi: 'Chạm vào cụm dùng sai cặp thì giữa mệnh đề If và mệnh đề chính:',
+          segments: ['If we cut', 'two extra charts,', 'the deadline', 'will remained feasible.'],
+          errorIndex: 3,
+          correctionEn: 'would remain feasible',
+          fixedSentenceEn: 'If we cut two extra charts, the deadline would remain feasible.',
+          explanationVi: 'Sau "would" (hoặc "will") phải là động từ nguyên mẫu "remain", không chia quá khứ "remained".',
+        },
+      ],
+      speakingGuide: {
+        stepsVi: [
+          'Câu 1 (Type 2 mở đầu): Giả định có thêm 1 giờ rảnh ("If I had one extra hour every day, I would divide it into...").',
+          'Câu 2 (Chi tiết thực tế): Nêu rõ lịch khả thi ("That schedule would remain feasible even on busy workdays because...").',
+          'Câu 3 (Dự phòng): Thêm kế hoạch dự phòng để giảm rủi ro bỏ cuộc ("I would also keep a 10-minute contingency plan to mitigate the risk of skipping a day").',
+        ],
+        modelAnswerEn:
+          'If I had one extra hour every day, I would spend thirty minutes listening to science podcasts and thirty minutes practicing speaking aloud. That routine would remain feasible even during hectic weeks because it requires no heavy setup. I would also keep a simple contingency plan: if I ever got stuck in traffic, I would switch to ten minutes of audio shadowing to mitigate the risk of breaking my streak.',
+        modelAnswerVi:
+          'Nếu tôi có thêm một giờ rảnh mỗi ngày, tôi sẽ dành 30 phút nghe podcast khoa học và 30 phút luyện nói thành tiếng. Thói quen đó sẽ vẫn khả thi ngay cả trong những tuần bận rộn vì không cần chuẩn bị cầu kỳ. Tôi cũng sẽ giữ một phương án dự phòng đơn giản: nếu lỡ bị kẹt xe, tôi sẽ chuyển sang 10 phút nghe nhại để giảm thiểu rủi ro đứt chuỗi học.',
+      },
     },
     relatedReadings: [
+      { id: 'en-r2-decisions', titleVi: 'Nghệ thuật ra quyết định trong điều kiện bất định', code: 'ESSAY 02' },
       { id: 'en-r3-feedback', titleVi: 'Phản biện thẳng thắn mà vẫn giữ thiện chí', code: 'ESSAY 03' },
     ],
   },
   'en-b2-u4': {
     coreConceptVi:
       'Người đạt trình độ B2+ không bác bỏ thẳng thừng ("You are wrong") mà dùng công thức 2 bước: Công nhận giá trị đối phương ("see real merit", "valid point") rồi mới đặt điều kiện lưu ý ("with one caveat", "nevertheless").',
+    scenarioBriefVi: {
+      settingVi:
+        'Cuộc tranh luận thiết kế giữa Anna và Minh: giữ giao diện tối giản cho người mới hay bổ sung bài tập âm thanh và ngữ pháp chuyên sâu cho người học nâng cao.',
+      listenGoalVi:
+        'Bật "Nghe mù" trước 1 lượt: nghe xem Anna đồng ý bổ sung tính năng mới với ĐÚNG MỘT điều kiện lưu ý (caveat) nào.',
+    },
+    listeningCheck: {
+      questionVi: 'Nghe nhanh: Điều kiện lưu ý (caveat) duy nhất mà Anna đặt ra khi thêm bài tập âm thanh và ngữ pháp sâu là gì?',
+      options: [
+        'Chỉ mở tính năng đó cho người học trình độ C2.',
+        'Thu phí riêng cho các bài tập âm thanh.',
+        'Mọi tính năng mới đều phải giữ nguyên bố cục tĩnh lặng, không gây rối mắt.',
+        'Loại bỏ phần luyện đọc để nhường chỗ cho bài tập ngữ pháp.',
+      ],
+      correctIndex: 2,
+      explanationVi:
+        'Trong câu 3, Anna nói: "I see real merit in adding them, with one caveat: every new feature must preserve our quiet layout."',
+    },
+    collocationMatrix: [
+      {
+        wrongLiteralEn: 'your point is right',
+        naturalEn: 'You raise a valid point.',
+        contextVi: 'Công nhận lập luận có cơ sở của đối phương trước khi phản biện',
+        exampleEn: 'You raise a valid point about mobile speed; let us benchmark it today.',
+        exampleVi: 'Bạn nêu điểm rất xác đáng về tốc độ trên điện thoại; hôm nay ta hãy đo thử.',
+      },
+      {
+        wrongLiteralEn: 'I see good things in this idea',
+        naturalEn: 'I see real merit in this proposal.',
+        contextVi: 'Thừa nhận giá trị thực chất của một đề xuất một cách trang nhã',
+        exampleEn: 'I see real merit in shorter sprints, provided we protect testing time.',
+        exampleVi: 'Tôi thấy các đợt chạy nước rút ngắn rất có giá trị, miễn là ta bảo vệ thời gian kiểm thử.',
+      },
+      {
+        wrongLiteralEn: 'but there is one small warning',
+        naturalEn: 'with one caveat',
+        contextVi: 'Đặt một điều kiện lưu ý/giới hạn rõ ràng cho sự đồng thuận',
+        exampleEn: 'We can approve the launch, with one caveat regarding offline support.',
+        exampleVi: 'Ta có thể duyệt ra mắt, với một lưu ý về hỗ trợ ngoại tuyến.',
+      },
+      {
+        wrongLiteralEn: 'the best thing without doubt',
+        naturalEn: 'arguably the strongest advantage',
+        contextVi: 'Nói giảm nhẹ (hedging) khi đưa ra nhận định mạnh mà không nghe áp đặt',
+        exampleEn: 'Clarity is arguably the strongest advantage of an editorial layout.',
+        exampleVi: 'Sự sáng rõ có thể coi là lợi thế mạnh nhất của bố cục biên tập.',
+      },
+    ],
+    pronunciationCoaching: [
+      {
+        phraseEn: 'with one caveat',
+        linkedReading: 'wɪð wʌn KA-vi-æt',
+        ipa: '/wɪð wʌn ˈkæviæt/',
+        stressGuide: '3 âm tiết, nhấn mạnh âm 1 KA (/ˈkæ/), không đọc gọn thành 2 âm tiết "ca-veat".',
+        tipVi: 'Từ gốc Latin cực sang trong môi trường quốc tế: ˈkæ-vi-æt.',
+      },
+      {
+        phraseEn: 'nevertheless',
+        linkedReading: 'ne-vər-ðə-LESS',
+        ipa: '/ˌnevərðəˈles/',
+        stressGuide: 'Trọng âm chính rơi vào âm cuối LESS; giữ nhịp 4 âm tiết đều rồi nhấn mạnh cuối.',
+        tipVi: 'Luôn nghỉ nhẹ nửa nhịp sau "Nevertheless," để tạo sức nặng cho vế phản biện phía sau.',
+      },
+      {
+        phraseEn: 'arguably the strongest',
+        linkedReading: 'AR-gyu-ə-bli ðə STRON-gəst',
+        ipa: '/ˈɑːrɡjuəbli ðə ˈstrɒŋɡəst/',
+        stressGuide: 'Nhấn âm 1 AR; lướt nhanh cụm giữa "-gyu-ə-bli".',
+        tipVi: 'Dùng giọng hơi trầm xuống ở "arguably" để tạo sắc thái điềm tĩnh, khách quan.',
+      },
+    ],
+    lectureChapters: [
+      {
+        code: 'CHƯƠNG 01',
+        titleVi: 'Công thức Phản biện 2 Bước (Agree → Pivot) chuẩn B2+',
+        summaryVi:
+          'Sự khác biệt lớn nhất giữa B1 và B2+ khi tranh luận là khả năng giữ thiện chí: thừa nhận phần đúng của đối phương trước, rồi mới bẻ lái sang góc nhìn của mình.',
+        keyPoints: [
+          {
+            labelVi: 'Bước 1 · Ghi nhận (Validate)',
+            detailVi: 'Dùng "You raise a valid point" hoặc "I see real merit in..." để hạ rào chắn phòng thủ của người nghe.',
+            exampleEn: 'You raise a valid point about advanced grammar drills.',
+            exampleVi: 'Bạn nêu một điểm rất xác đáng về bài tập ngữ pháp nâng cao.',
+          },
+          {
+            labelVi: 'Bước 2 · Đặt điều kiện hoặc Nhượng bộ (Pivot)',
+            detailVi: 'Nối bằng "Nevertheless," hoặc "with one caveat:" để đưa ra lập luận bảo vệ trọng tâm của bạn.',
+            exampleEn: 'Nevertheless, every new feature must preserve our quiet layout.',
+            exampleVi: 'Dẫu vậy, mọi tính năng mới phải giữ nguyên bố cục tĩnh lặng của chúng ta.',
+          },
+        ],
+        signalContrast: {
+          leftTitle: 'Phản biện thô (dễ gây căng thẳng)',
+          leftItems: ['You are wrong.', 'No, that will never work.', 'I totally disagree.', 'But it is too messy.'],
+          rightTitle: 'Phản biện sắc bén (B2+ Diplomatic)',
+          rightItems: ['You raise a valid point.', 'I see real merit in..., with one caveat:', 'Nevertheless, ...', 'In contrast, ...'],
+        },
+      },
+      {
+        code: 'CHƯƠNG 02',
+        titleVi: 'Chống lỗi Comma Splice với "Nevertheless / However"',
+        summaryVi:
+          'Rất nhiều người học viết "It is fast, however, it is risky" — đây là lỗi dấu câu kinh điển trong tiếng Anh học thuật và email công việc.',
+        keyPoints: [
+          {
+            labelVi: 'Dấu chấm (.) hoặc Chấm phẩy (;) trước Nevertheless',
+            detailVi: '"Nevertheless" là trạng từ liên kết, không phải liên từ như "but" — phải tách 2 mệnh đề bằng dấu chấm hoặc chấm phẩy.',
+            exampleEn: 'The design is minimal; nevertheless, it packs deep linguistic tools.',
+            exampleVi: 'Thiết kế tối giản; dẫu vậy, nó vẫn chứa đầy đủ công cụ ngôn ngữ chuyên sâu.',
+          },
+        ],
+      },
+      {
+        code: 'CHƯƠNG 03 · 10 VẠN CÂU HỎI VÌ SAO',
+        titleVi: 'Vì sao tranh luận trực diện dễ kích hoạt phản ứng phòng vệ của não (Backfire Effect)?',
+        summaryVi:
+          'Khoa học thần kinh giải thích lý do công thức "You raise a valid point → Nevertheless" hiệu quả gấp bội khi thuyết phục.',
+        keyPoints: [],
+        scienceSpotlight: {
+          questionVi: 'Vì sao khi ai đó nói "Bạn sai rồi", não ta lập tức khép lại thay vì lắng nghe lý lẽ?',
+          titleEn: 'Why does direct criticism trigger a defensive brain response?',
+          passageEn:
+            'Brain imaging shows that blunt disagreement activates the amygdala, the same region involved in physical threats. In contrast, when a speaker first acknowledges a valid point, emotional resistance drops sharply; nevertheless, the core critique still lands clearly.',
+          passageVi:
+            'Chụp cộng hưởng từ não cho thấy sự bác bỏ thẳng thừng kích hoạt hạch hạnh nhân — cùng vùng xử lý mối đe dọa thể chất. Ngược lại, khi người nói công nhận một điểm xác đáng trước, sức kháng cự cảm xúc giảm mạnh; dẫu vậy, luận điểm phản biện cốt lõi vẫn đi trúng đích.',
+          takeawayVi:
+            'Để ý cặp từ nối B2 "In contrast" và "; nevertheless," nối mạch lập luận khoa học cực kỳ tự nhiên!',
+        },
+      },
+    ],
     vietnameseMistakes: [
       {
         wrongEn: 'Your idea is wrong because it is too expensive.',
@@ -521,369 +1064,87 @@ export const ENGLISH_LECTURE_NOTES: Record<string, EnglishLectureDepth> = {
     speakingChallenge: {
       promptVi: 'Thực hành phản biện 60 giây trước đề xuất: "Nên bỏ hoàn toàn bài kiểm tra định kỳ vì gây áp lực".',
       durationSec: 60,
-      targetPhrases: ['see real merit', 'valid point', 'with one caveat', 'Nevertheless'],
+      targetPhrases: ['see real merit', 'valid point', 'with one caveat', 'Nevertheless', 'arguably'],
+    },
+    practiceLab: {
+      listeningCloze: [
+        {
+          id: 'u4-lc1',
+          audioTextEn: 'Clarity is arguably the strongest advantage of our design. In contrast, most apps overload new learners.',
+          promptBefore: 'Clarity is',
+          promptAfter: 'of our design. In contrast, most apps overload new learners.',
+          answer: 'arguably the strongest advantage',
+          options: ['surely the best thing', 'arguably the strongest advantage', 'most strong advantage', 'arguably stronger benefit'],
+          translationVi: 'Sự sáng rõ có thể coi là lợi thế mạnh nhất của thiết kế này. Ngược lại, đa số app làm người mới bị quá tải.',
+          explanationVi: 'Cụm hedging "arguably the strongest advantage" thể hiện nhận định sắc sảo nhưng khách quan.',
+        },
+        {
+          id: 'u4-lc2',
+          audioTextEn: 'You raise a valid point. Nevertheless, advanced learners still expect deeper audio and grammar drills.',
+          promptBefore: 'You',
+          promptAfter: '. Nevertheless, advanced learners still expect deeper audio and grammar drills.',
+          answer: 'raise a valid point',
+          options: ['make a right talk', 'give a true idea', 'raise a valid point', 'speak a valid point'],
+          translationVi: 'Bạn nêu một điểm rất xác đáng. Dẫu vậy, người học nâng cao vẫn mong đợi bài luyện nghe và ngữ pháp sâu hơn.',
+          explanationVi: 'Collocation chuẩn: "raise a valid point" (nêu ra một luận điểm xác đáng).',
+        },
+        {
+          id: 'u4-lc3',
+          audioTextEn: 'I see real merit in adding them, with one caveat: every new feature must preserve our quiet layout.',
+          promptBefore: 'I see real merit in adding them,',
+          promptAfter: ': every new feature must preserve our quiet layout.',
+          answer: 'with one caveat',
+          options: ['with one warning', 'for one condition', 'by one limit', 'with one caveat'],
+          translationVi: 'Tôi thấy việc thêm chúng rất có giá trị, với một lưu ý: mọi tính năng mới phải giữ bố cục tĩnh lặng.',
+          explanationVi: '"With one caveat" là cụm chuẩn B2/C1 để đặt một điều kiện lưu ý đi kèm.',
+        },
+      ],
+      errorSpotting: [
+        {
+          id: 'u4-err1',
+          instructionVi: 'Chạm vào chỗ mắc lỗi dấu câu (comma splice) trước từ nối "nevertheless":',
+          segments: ['The proposal is bold', ', nevertheless,', 'we still need', 'clear budget limits.'],
+          errorIndex: 1,
+          correctionEn: '; nevertheless,',
+          fixedSentenceEn: 'The proposal is bold; nevertheless, we still need clear budget limits.',
+          explanationVi: 'Trước "nevertheless" phải dùng dấu chấm (.) hoặc dấu chấm phẩy (;), không được chỉ dùng dấu phẩy.',
+        },
+        {
+          id: 'u4-err2',
+          instructionVi: 'Chạm vào cụm bị dịch từng chữ thiếu tự nhiên khi công nhận ý kiến đối phương:',
+          segments: ['You', 'speak a valid point', 'about user fatigue,', 'especially on mobile.'],
+          errorIndex: 1,
+          correctionEn: 'raise a valid point',
+          fixedSentenceEn: 'You raise a valid point about user fatigue, especially on mobile.',
+          explanationVi: 'Người bản xứ dùng "raise a valid point" hoặc "make a valid point", không dùng "speak a point".',
+        },
+        {
+          id: 'u4-err3',
+          instructionVi: 'Chạm vào giới từ bị dùng sai sau cụm "see real merit":',
+          segments: ['I see real merit', 'to', 'adding short quizzes,', 'with one caveat.'],
+          errorIndex: 1,
+          correctionEn: 'in',
+          fixedSentenceEn: 'I see real merit in adding short quizzes, with one caveat.',
+          explanationVi: 'Cấu trúc chuẩn là "see merit IN + V-ing / Noun" (thấy giá trị trong việc gì).',
+        },
+      ],
+      speakingGuide: {
+        stepsVi: [
+          'Câu 1 (Ghi nhận): Thừa nhận mặt tích cực của việc giảm áp lực ("You raise a valid point about exam stress...").',
+          'Câu 2 (Phản biện nhượng bộ): Bẻ lái bằng "Nevertheless," — nêu vai trò của tự kiểm tra chủ động trong ghi nhớ ("Nevertheless, short low-stakes checks are arguably the fastest way to spot blind spots").',
+          'Câu 3 (Đề xuất cân bằng): Chốt bằng "I see real merit in..., with one caveat:" để đưa giải pháp hài hòa.',
+        ],
+        modelAnswerEn:
+          'You raise a valid point about how heavy exams can create unnecessary anxiety. Nevertheless, removing periodic checks completely would arguably hurt long-term retention, because testing ourselves is how we discover what we truly remember. I see real merit in redesigning tests to feel lighter, with one caveat: learners should still get regular, low-pressure feedback every few units.',
+        modelAnswerVi:
+          'Bạn nêu một điểm rất xác đáng về việc các kỳ thi nặng nề dễ tạo ra lo âu không cần thiết. Dẫu vậy, bỏ hoàn toàn bài kiểm tra định kỳ có thể sẽ làm hại trí nhớ dài hạn, vì tự kiểm tra chính là cách ta phát hiện mình thực sự nhớ được gì. Tôi thấy việc thiết kế lại bài kiểm tra cho nhẹ nhàng hơn rất có giá trị, với một lưu ý: người học vẫn cần nhận phản hồi định kỳ ít áp lực sau mỗi vài bài học.',
+      },
     },
     relatedReadings: [
       { id: 'en-r3-feedback', titleVi: 'Phản biện thẳng thắn mà vẫn giữ thiện chí', code: 'ESSAY 03' },
+      { id: 'en-r2-decisions', titleVi: 'Nghệ thuật ra quyết định trong điều kiện bất định', code: 'ESSAY 02' },
     ],
   },
-  'en-a2-u5': {
-    coreConceptVi:
-      'Mọi quy luật khoa học và sự thật tự nhiên ("Ánh sáng xanh tán xạ mạnh hơn", "Nước bốc hơi khi nóng") đều dùng Hiện tại Đơn (Present Simple) vì chúng đúng ở mọi thời điểm — chỉ dùng V-ing khi mô tả thứ đang diễn ra ngay trước mắt.',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Earth’s atmosphere scatter blue light.',
-        rightEn: 'Earth’s atmosphere scatters blue light.',
-        whyVi: 'Chủ ngữ số ít ("atmosphere", "water", "sunlight") ở Hiện tại Đơn BẮT BUỘC thêm -s/-es.',
-      },
-      {
-        wrongEn: 'Water is boiling at 100 degrees Celsius.',
-        rightEn: 'Water boils at 100 degrees Celsius.',
-        whyVi: 'Đây là quy luật vật lý bất biến, không phải cảnh cái ấm đang sôi ngay lúc nói.',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Giải thích quy luật tự nhiên',
-        patternEn: '[Subject] [Verb-s/es] because [scientific reason].',
-        exampleEn: 'Blue light scatters easily because it travels in short wavelengths.',
-        exampleVi: 'Ánh sáng xanh dễ tán xạ vì nó truyền đi theo các bước sóng ngắn.',
-      },
-      {
-        labelVi: 'Khung 2 · Mô tả hiện tượng đang quan sát',
-        patternEn: 'Look closely—[subject] is [V-ing] right now.',
-        exampleEn: 'Look closely—the warm steam is condensing on the cool glass.',
-        exampleVi: 'Nhìn kỹ kìa — hơi nước ấm đang ngưng tụ trên mặt kính mát.',
-      },
-      {
-        labelVi: 'Khung 3 · Hỏi "Tại sao?" tự nhiên',
-        patternEn: 'Why does [A] happen when [B] occurs?',
-        exampleEn: 'Why does the sky turn orange when the sun sets?',
-        exampleVi: 'Tại sao bầu trời chuyển màu cam khi mặt trời lặn?',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Giải thích trong 45 giây bằng Hiện tại Đơn vì sao bầu trời ban trưa màu xanh còn hoàng hôn màu đỏ cam.',
-      durationSec: 45,
-      targetPhrases: ['atmosphere', 'scatters', 'wavelengths', 'reaches'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-sky', titleVi: 'Vì sao bầu trời màu xanh — còn hoàng hôn lại đỏ rực?', code: 'SCI-1 · A2+' },
-      { id: 'en-sci-rainbow', titleVi: 'Vì sao cầu vồng cong hình vòm và có bảy màu?', code: 'SCI-6 · A2' },
-    ],
-  },
-  'en-b1-u6': {
-    coreConceptVi:
-      'Khi kể lại trải nghiệm hoặc chuỗi thí nghiệm, Past Continuous vẽ phông nền đang diễn ra, còn Past Simple là sự kiện cắt ngang; kết hợp "trigger a reaction" và "in turn" để nối chuỗi nhân–quả như hiệu ứng domino.',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'I walked home when lightning flashed.',
-        rightEn: 'I was walking home when lightning flashed.',
-        whyVi: 'Hành động đi bộ đang kéo dài làm nền khi tia chớp lóe lên → dùng Past Continuous.',
-      },
-      {
-        wrongEn: 'Lack of sleep makes a stress reaction.',
-        rightEn: 'Lack of sleep triggers a stress reaction.',
-        whyVi: 'Collocation chuẩn sinh học: "trigger a reaction" (kích hoạt một phản ứng), không dùng "make".',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Kể sự cố cắt ngang',
-        patternEn: 'While I was [V-ing], [sudden event] happened.',
-        exampleEn: 'While I was reading late at night, I suddenly felt overwhelming fatigue.',
-        exampleVi: 'Trong lúc đang đọc sách khuya, tôi bỗng thấy mệt rã rời.',
-      },
-      {
-        labelVi: 'Khung 2 · Nối chuỗi domino nhân–quả',
-        patternEn: '[A] blocks [B], which in turn [causes C].',
-        exampleEn: 'Caffeine blocks sleep receptors, which in turn hides your tiredness.',
-        exampleVi: 'Caffeine chặn thụ thể ngủ, điều đó lần lượt che giấu cơn mệt.',
-      },
-      {
-        labelVi: 'Khung 3 · Kích hoạt phản ứng cơ thể',
-        patternEn: '[Trigger] can trigger a [reaction] that [effect].',
-        exampleEn: 'Skipping deep sleep triggers a stress reaction that hurts focus.',
-        exampleVi: 'Bỏ giấc ngủ sâu kích hoạt phản ứng căng thẳng làm hại sự tập trung.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Kể lại trong 60 giây một lần bạn bị mất ngủ hoặc mệt mỏi và giải thích cơ chế nhân–quả phía sau.',
-      durationSec: 60,
-      targetPhrases: ['was working', 'fatigue', 'receptors', 'in turn'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-sleep', titleVi: 'Não bộ thực sự làm gì trong lúc bạn đang ngủ say?', code: 'SCI-11 · A2+' },
-      { id: 'en-sci-lightning', titleVi: 'Vì sao ta thấy tia chớp trước khi nghe tiếng sấm?', code: 'SCI-7 · A2' },
-    ],
-  },
-  'en-b1-u7': {
-    coreConceptVi:
-      'Để bài giải thích kiến thức hấp dẫn, hãy bắt đầu bằng việc đính chính hiểu lầm ("Contrary to popular belief") rồi dùng các từ điều chỉnh cường độ so sánh chính xác ("far faster", "much bigger role", "slightly cooler").',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Sound travels very faster in steel than in air.',
-        rightEn: 'Sound travels far faster in steel than in air.',
-        whyVi: 'TUYỆT ĐỐI không dùng "very" trước so sánh hơn; dùng "much / far / significantly".',
-      },
-      {
-        wrongEn: 'Opposite to common think, summer is not closer to the Sun.',
-        rightEn: 'Contrary to popular belief, Earth is not closer to the Sun in summer.',
-        whyVi: 'Cụm thành ngữ chuẩn học thuật & đời sống là "Contrary to popular belief".',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Đính chính hiểu lầm phổ biến',
-        patternEn: 'Contrary to popular belief, [A] does not [myth]; instead, [truth].',
-        exampleEn: 'Contrary to popular belief, yawning does not happen because we lack oxygen.',
-        exampleVi: 'Trái với quan niệm phổ biến, ngáp không phải vì thiếu oxy.',
-      },
-      {
-        labelVi: 'Khung 2 · So sánh mức độ chính xác',
-        patternEn: '[A] plays a much bigger role in [X] than [B].',
-        exampleEn: 'Earth’s axial tilt plays a much bigger role in seasons than distance.',
-        exampleVi: 'Độ nghiêng trục Trái Đất đóng vai trò lớn hơn nhiều so với khoảng cách.',
-      },
-      {
-        labelVi: 'Khung 3 · Đối chiếu trực tiếp',
-        patternEn: 'In contrast to [A], [B] helps us [verb] far more deeply.',
-        exampleEn: 'In contrast to routine facts, novelty helps the brain encode memories deeply.',
-        exampleVi: 'Trái với thông tin quen thuộc, sự mới lạ giúp não mã hóa ký ức sâu hơn.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Nói 60 giây đính chính một hiểu lầm khoa học thú vị mà bạn vừa đọc (4 mùa, ngáp, hoặc âm thanh).',
-      durationSec: 60,
-      targetPhrases: ['Contrary to popular belief', 'plays a much bigger role', 'in contrast', 'far'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-season', titleVi: 'Vì sao Trái Đất có bốn mùa?', code: 'SCI-16 · B1' },
-      { id: 'en-sci-sound', titleVi: 'Âm thanh truyền đi thế nào — vì sao vũ trụ im lặng?', code: 'SCI-8 · A2' },
-    ],
-  },
-  'en-b1-u8': {
-    coreConceptVi:
-      'Khung Giải Thích 3 Câu (1. Hook/Đối chiếu → 2. Cơ chế nhân–quả → 3. Kết quả thực tế) giúp người ở trình độ B1 nói trôi chảy 60 giây về bất kỳ hiện tượng nào mà không bị rối câu dài.',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Most materials must sink, water floats.',
-        rightEn: 'Most materials tend to sink; water, in contrast, floats.',
-        whyVi: 'Dùng "tend to" để nói xu hướng chung có ngoại lệ và dùng "in contrast" nối hai vế đối lập.',
-      },
-      {
-        wrongEn: 'Let me clear why ice floats.',
-        rightEn: 'Let me clarify why ice floats.',
-        whyVi: '"Clear" là tính từ; động từ nghĩa là "làm rõ / giải thích sáng tỏ" là "clarify".',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Bước 1 — Nêu xu hướng chung & ngoại lệ',
-        patternEn: 'Most [items] tend to [A]. [Exception], in contrast, [B].',
-        exampleEn: 'Most substances tend to shrink when frozen. Water, in contrast, expands.',
-        exampleVi: 'Đa số chất co lại khi đóng băng. Nước, ngược lại, lại giãn nở.',
-      },
-      {
-        labelVi: 'Khung 2 · Bước 2 — Giải thích cơ chế ngắn gọn',
-        patternEn: 'Because [mechanism], [subject] becomes [result].',
-        exampleEn: 'Because hydrogen bonds form an open lattice, ice becomes lighter than water.',
-        exampleVi: 'Vì liên kết hydro tạo mạng tinh thể mở, băng trở nên nhẹ hơn nước.',
-      },
-      {
-        labelVi: 'Khung 3 · Bước 3 — Chốt ý nghĩa đời sống',
-        patternEn: 'That is why [practical impact], protecting [outcome].',
-        exampleEn: 'That is why ice floats on lakes, protecting fish through freezing winters.',
-        exampleVi: 'Đó là lý do băng nổi trên hồ, bảo vệ cá qua mùa đông băng giá.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Áp dụng đúng Khung 3 Câu giải thích trong 60 giây: "Vì sao xà phòng rửa sạch dầu mỡ còn nước thường thì không?"',
-      durationSec: 60,
-      targetPhrases: ['tend to', 'in contrast', 'clarify', 'That is why'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-ice', titleVi: 'Vì sao nước đá lại nổi trên nước?', code: 'SCI-19 · B1' },
-      { id: 'en-sci-soap', titleVi: 'Xà phòng đánh bay dầu mỡ & virus bằng cách nào?', code: 'SCI-18 · B1' },
-    ],
-  },
-  'en-b2-u9': {
-    coreConceptVi:
-      'Trong văn phong khoa học B2, câu Bị động (Process Passive: is/are + V3) giữ chủ đề chính nằm ở đầu câu ("Melatonin is delayed", "Memories are encoded") giúp mạch đọc khách quan và liền lạc.',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Melatonin delayed by blue light.',
-        rightEn: 'Melatonin is delayed by blue light.',
-        whyVi: 'Người Việt hay bỏ quên động từ "to be" (is/are) trước phân từ V3.',
-      },
-      {
-        wrongEn: 'Sound waves are compress as the car approaches.',
-        rightEn: 'Sound waves are compressed as the car approaches.',
-        whyVi: 'Sau "are" trong câu bị động luôn là quá khứ phân từ V3/ed ("compressed"), không phải nguyên mẫu.',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Mô tả quy trình sinh học bị động',
-        patternEn: 'When [trigger], [process] is/are [V3] by [factor].',
-        exampleEn: 'When blue light hits your eyes at midnight, melatonin release is delayed.',
-        exampleVi: 'Khi ánh sáng xanh chiếu vào mắt nửa đêm, quá trình tiết melatonin bị trì hoãn.',
-      },
-      {
-        labelVi: 'Khung 2 · Ghi nhớ & củng cố thông tin',
-        patternEn: '[Information] is encoded far more [adv] when [condition].',
-        exampleEn: 'New vocabulary is encoded far more durably when you test yourself.',
-        exampleVi: 'Từ vựng mới được mã hóa bền vững hơn nhiều khi bạn tự kiểm tra.',
-      },
-      {
-        labelVi: 'Khung 3 · So sánh hai trạng thái bị động',
-        patternEn: '[A] is absorbed, whereas [B] is reflected back.',
-        exampleEn: 'Red and blue wavelengths are absorbed, whereas green light is reflected back.',
-        exampleVi: 'Bước sóng đỏ và xanh lam bị hấp thụ, trong khi ánh sáng xanh lục được phản xạ lại.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Dùng ít nhất 2 câu Bị động giải thích trong 60 giây điều gì xảy ra với giấc ngủ khi uống cà phê lúc 4 giờ chiều.',
-      durationSec: 60,
-      targetPhrases: ['are blocked', 'is reduced', 'receptors', 'is encoded'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-circadian', titleVi: 'Lướt điện thoại nửa đêm đánh lừa đồng hồ sinh học thế nào?', code: 'SCI-25 · B1+' },
-      { id: 'en-sci-caffeine-b2', titleVi: 'Chu kỳ bán rã của Caffeine', code: 'SCI-33 · B2' },
-    ],
-  },
-  'en-b2-u10': {
-    coreConceptVi:
-      'Mệnh đề Quan hệ Rút gọn bỏ "which/that + be" để biến thành cụm V-ing (chủ động: "stars orbiting") hoặc V3 (bị động: "gas trapped"), giúp câu văn B2 súc tích và giữ rõ động từ chính.',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Magma trapping underground explodes violently.',
-        rightEn: 'Magma trapped underground explodes violently.',
-        whyVi: 'Magma bị giam giữ (nghĩa bị động) → phải dùng V3 ("trapped"), không dùng V-ing.',
-      },
-      {
-        wrongEn: 'Stars that orbiting a black hole move fast.',
-        rightEn: 'Stars orbiting a black hole move fast.',
-        whyVi: 'Khi đã rút gọn sang V-ing thì bỏ luôn "that/which", không giữ lại.',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Rút gọn chủ động (Noun + V-ing)',
-        patternEn: '[Noun] [V-ing + phrase] [main verb]...',
-        exampleEn: 'Particles streaming from the Sun collide with upper-atmosphere atoms.',
-        exampleVi: 'Các hạt phóng ra từ Mặt Trời va chạm với nguyên tử tầng khí quyển trên.',
-      },
-      {
-        labelVi: 'Khung 2 · Rút gọn bị động (Noun + V3)',
-        patternEn: '[Noun] [V3 + phrase] [main verb]...',
-        exampleEn: 'Heat trapped by greenhouse gases warms Earth’s surface.',
-        exampleVi: 'Nhiệt bị giữ lại bởi khí nhà kính làm ấm bề mặt Trái Đất.',
-      },
-      {
-        labelVi: 'Khung 3 · Câu định nghĩa súc tích',
-        patternEn: '[Term], [V3/V-ing phrase], [explains/creates] [result].',
-        exampleEn: 'The Doppler effect, heard in passing sirens, helps astronomers measure galaxies.',
-        exampleVi: 'Hiệu ứng Doppler, nghe thấy ở tiếng còi xe vụt qua, giúp đo khoảng cách thiên hà.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Nói 60 giây mô tả một hiện tượng thiên nhiên (hố đen, cực quang, hoặc núi lửa) dùng ít nhất 2 cụm rút gọn.',
-      durationSec: 60,
-      targetPhrases: ['trapped', 'orbiting', 'streaming', 'structure'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-blackhole', titleVi: 'Làm sao quan sát hố đen khi ánh sáng không thoát ra nổi?', code: 'SCI-30 · B2' },
-      { id: 'en-sci-aurora', titleVi: 'Điều gì vẽ nên cực quang vùng cực?', code: 'SCI-29 · B2' },
-    ],
-  },
-  'en-b2-u11': {
-    coreConceptVi:
-      'Ba từ nối B2 cốt lõi giúp tách bạch 3 mối quan hệ tư duy: "whereas" (đối lập song song trong 1 câu), "consequently" (hệ quả tất yếu ở câu mới), và "nevertheless" (nhượng bộ trái kỳ vọng).',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'P-waves arrive fast, consequently, sensors detect them.',
-        rightEn: 'P-waves arrive fast; consequently, sensors detect them.',
-        whyVi: '"Consequently" và "Nevertheless" là trạng từ nối — phải đứng sau dấu chấm hoặc chấm phẩy.',
-      },
-      {
-        wrongEn: 'Whereas P-waves are fast. S-waves are slow.',
-        rightEn: 'P-waves are fast, whereas S-waves are slow.',
-        whyVi: '"Whereas" là liên từ nối 2 mệnh đề trong cùng 1 câu, không tách đứng lẻ 1 câu.',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · So sánh song song (whereas)',
-        patternEn: '[Subject A] [does X], whereas [Subject B] [does Y].',
-        exampleEn: 'Oxygen glows green in auroras, whereas nitrogen emits pink and violet.',
-        exampleVi: 'Oxy phát sáng xanh lá trong cực quang, trong khi nitơ tỏa sắc hồng và tím.',
-      },
-      {
-        labelVi: 'Khung 2 · Chốt hệ quả logic (Consequently)',
-        patternEn: '[Cause]. Consequently, [clear outcome].',
-        exampleEn: 'Hot asphalt bends sky light upward. Consequently, drivers see a shimmering mirage.',
-        exampleVi: 'Nhựa đường nóng bẻ cong ánh sáng trời lên. Hệ quả là tài xế thấy ảo ảnh nước.',
-      },
-      {
-        labelVi: 'Khung 3 · Nhượng bộ trái kỳ vọng (Nevertheless)',
-        patternEn: '[Obstacle]. Nevertheless, [action/fact].',
-        exampleEn: 'No light escapes a black hole. Nevertheless, X-rays from its disk reveal it.',
-        exampleVi: 'Ánh sáng không thoát khỏi hố đen. Dẫu vậy, tia X từ đĩa bồi tụ vẫn làm lộ diện nó.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'So sánh 60 giây giữa hai mặt của một vấn đề (VD: đèn sợi đốt vs đom đóm, hoặc sóng P vs sóng S) dùng đủ whereas và consequently.',
-      durationSec: 60,
-      targetPhrases: ['whereas', 'Consequently', 'Nevertheless', 'mitigate'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-earthquake', titleVi: 'Vì sao lớp đá rắn bỗng đứt gãy gây động đất?', code: 'SCI-27 · B2' },
-      { id: 'en-sci-biolum', titleVi: 'Đom đóm tạo ra ánh sáng lạnh bằng cách nào?', code: 'SCI-32 · B2' },
-    ],
-  },
-  'en-b2-u12': {
-    coreConceptVi:
-      'Đỉnh cao B2 là tổng hợp tri thức trong 90 giây: mở đầu bằng sự đánh đổi hoặc đối chiếu (trade-off / whereas), giải thích cơ chế bằng Bị động/Rút gọn, và chốt kết luận đáng tin cậy (credible / consequently).',
-    vietnameseMistakes: [
-      {
-        wrongEn: 'Re-reading is good, testing is good too.',
-        rightEn: 'Re-reading feels comfortable, whereas active testing builds durable recall.',
-        whyVi: 'Tránh liệt kê phẳng; luôn đặt 2 phương án lên bàn cân "trade-off" để thấy rõ giá trị.',
-      },
-      {
-        wrongEn: 'Credible researches show that...',
-        rightEn: 'Credible research shows that... / Credible studies show that...',
-        whyVi: '"Research" là danh từ KHÔNG đếm được (không thêm -es); muốn đếm dùng "studies".',
-      },
-    ],
-    sentenceFrames: [
-      {
-        labelVi: 'Khung 1 · Đặt bài toán đánh đổi (Trade-off)',
-        patternEn: 'The main trade-off between [A] and [B] is that [A]..., whereas [B]... ',
-        exampleEn: 'The trade-off is that re-reading feels easy, whereas self-testing builds recall.',
-        exampleVi: 'Sự đánh đổi là đọc lại thấy nhẹ nhàng, trong khi tự kiểm tra tạo trí nhớ bền.',
-      },
-      {
-        labelVi: 'Khung 2 · Dẫn chứng đáng tin cậy',
-        patternEn: 'Credible studies confirm that [noun + V3] [verb] far longer.',
-        exampleEn: 'Credible studies confirm that memories retrieved under effort last far longer.',
-        exampleVi: 'Các nghiên cứu đáng tin cậy xác nhận ký ức truy xuất có gắng sức tồn tại lâu hơn.',
-      },
-      {
-        labelVi: 'Khung 3 · Chốt thông điệp 90 giây',
-        patternEn: 'Consequently, pairing [habit A] with [habit B] is arguably the smartest approach.',
-        exampleEn: 'Consequently, pairing spaced quizzes with deep sleep is arguably the smartest approach.',
-        exampleVi: 'Hệ quả là kết hợp trắc nghiệm giãn cách với ngủ sâu là cách thông minh nhất.',
-      },
-    ],
-    speakingChallenge: {
-      promptVi: 'Trình bày 90 giây giải thích cho bạn bè: "Vì sao tự kiểm tra (Active Recall) hiệu quả hơn đọc lại sách giáo khoa 5 lần?"',
-      durationSec: 90,
-      targetPhrases: ['trade-off', 'whereas', 'credible', 'Nevertheless', 'Consequently'],
-    },
-    relatedReadings: [
-      { id: 'en-sci-memory-b2', titleVi: 'Vì sao tự kiểm tra hiệu quả hơn đọc lại sách 5 lần?', code: 'SCI-34 · B2' },
-    ],
-  },
+  ...ENGLISH_LECTURE_CLUSTER2,
+  ...ENGLISH_LECTURE_CLUSTER3,
 };
