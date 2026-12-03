@@ -863,6 +863,8 @@ export function EnglishReviewView() {
                             {item.isNgslSpoken && <Badge tone="accent">NGSL-S</Badge>}
                             {!item.isNgslSpoken && item.isNgsl && <Badge tone="accent">NGSL</Badge>}
                             {item.isNawl && <Badge tone="outline">NAWL</Badge>}
+                            {item.isBsl && <Badge tone="neutral">BSL</Badge>}
+                            {item.isTsl && <Badge tone="neutral">TSL</Badge>}
                             {item.source === 'curated' && <Badge tone="success">Sâu</Badge>}
                           </div>
                           {item.meaningVi && (

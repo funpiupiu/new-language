@@ -1,22 +1,25 @@
 {
-  "generatedAt": "2026-12-03T02:32:34.296Z",
-  "totalWords": 7773,
+  "generatedAt": "2026-12-03T07:45:41.078Z",
+  "totalWords": 8648,
   "levels": {
     "A1": 1063,
     "A2": 1241,
     "B1": 2139,
     "B2": 2417,
-    "C1": 913
+    "C1": 913,
+    "C2": 875
   },
-  "ngslCount": 3045,
-  "nawlCount": 560,
+  "ngslCount": 3049,
+  "nawlCount": 591,
   "ngslSpokenCount": 718,
+  "bslCount": 1026,
+  "tslCount": 890,
   "coverage": {
-    "ipaUs": 7451,
-    "ipaUk": 7099,
-    "cmuStress": 7451,
-    "meaningVi": 7448,
-    "examples": 2482
+    "ipaUs": 8164,
+    "ipaUk": 7847,
+    "cmuStress": 8165,
+    "meaningVi": 8270,
+    "examples": 2492
   },
   "sources": [
     "CEFR-J Vocabulary Profile v1.5 (TUFS)",

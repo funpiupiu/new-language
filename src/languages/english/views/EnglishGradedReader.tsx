@@ -5,7 +5,13 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
-import { loadScienceReadingsA2B1, loadScienceReadingsB1B2 } from '@langs/english/data/loader';
+import {
+  loadKnowledgeDomain,
+  loadKnowledgeIndex,
+  loadScienceReadingsA2B1,
+  loadScienceReadingsB1B2,
+  type KnowledgeIndex,
+} from '@langs/english/data/loader';
 import type { EnglishGradedText } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
@@ -32,23 +38,56 @@ export function EnglishGradedReader() {
   const [readerSearch, setReaderSearch] = useState('');
   const [blindListening, setBlindListening] = useState(false);
   const [extraScienceTexts, setExtraScienceTexts] = useState<EnglishGradedText[]>([]);
+  const [knowledgeIndex, setKnowledgeIndex] = useState<KnowledgeIndex | null>(null);
+  const [activeDomainSlug, setActiveDomainSlug] = useState<string | null>(null);
+  const [domainTexts, setDomainTexts] = useState<EnglishGradedText[]>([]);
   const [compAnswers, setCompAnswers] = useState<Record<string, number>>({});
   const [readElapsedSec, setReadElapsedSec] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([loadScienceReadingsA2B1(), loadScienceReadingsB1B2()]).then(([a2b1, b1b2]) => {
-      if (active) setExtraScienceTexts([...a2b1, ...b1b2]);
+    void Promise.all([
+      loadScienceReadingsA2B1(),
+      loadScienceReadingsB1B2(),
+      loadKnowledgeIndex(),
+    ]).then(([a2b1, b1b2, kIndex]) => {
+      if (!active) return;
+      setExtraScienceTexts([...a2b1, ...b1b2]);
+      if (kIndex) setKnowledgeIndex(kIndex);
     });
     return () => {
       active = false;
     };
   }, []);
 
+  useEffect(() => {
+    if (!activeDomainSlug) {
+      setDomainTexts([]);
+      return;
+    }
+    let active = true;
+    void loadKnowledgeDomain(activeDomainSlug).then((items) => {
+      if (active) {
+        setDomainTexts(items);
+        if (items[0]) {
+          setSearchParams({ text: items[0].id });
+          inspectVocab(null);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeDomainSlug]);
+
   const allTexts = useMemo(() => {
     const existingIds = new Set(ENGLISH_GRADED_TEXTS.map((t) => t.id));
-    return [...ENGLISH_GRADED_TEXTS, ...extraScienceTexts.filter((t) => !existingIds.has(t.id))];
-  }, [extraScienceTexts]);
+    const base = [...ENGLISH_GRADED_TEXTS, ...extraScienceTexts.filter((t) => !existingIds.has(t.id))];
+    if (activeDomainSlug && domainTexts.length > 0) {
+      return domainTexts;
+    }
+    return base;
+  }, [extraScienceTexts, activeDomainSlug, domainTexts]);
 
   const scienceCount = allTexts.filter((t) => t.topic === 'Khoa học Đời sống').length;
   const editorialCount = allTexts.length - scienceCount;
@@ -135,7 +174,7 @@ export function EnglishGradedReader() {
     >
       <div className="mx-auto max-w-[740px] px-5 py-7 md:px-10 md:py-10">
         {/* Topic Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-4">
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
           {(
             [
               { id: 'all', label: `Tất cả (${allTexts.length})` },
@@ -147,6 +186,7 @@ export function EnglishGradedReader() {
               key={f.id}
               type="button"
               onClick={() => {
+                setActiveDomainSlug(null);
                 setTopicFilter(f.id);
                 const nextList =
                   f.id === 'science'
@@ -170,6 +210,33 @@ export function EnglishGradedReader() {
             </button>
           ))}
         </div>
+
+        {/* Multi-Domain Knowledge Library Selector (95 Simple Wiki Articles) */}
+        {knowledgeIndex && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-4">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)] mr-1">
+              Tri thức Đa ngành ({knowledgeIndex.totalArticles}):
+            </span>
+            {knowledgeIndex.domains.map((dom) => (
+              <button
+                key={dom.slug}
+                type="button"
+                onClick={() => {
+                  setTopicFilter('all');
+                  setActiveDomainSlug(activeDomainSlug === dom.slug ? null : dom.slug);
+                }}
+                className={cn(
+                  'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer',
+                  activeDomainSlug === dom.slug
+                    ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                )}
+              >
+                {dom.labelVi} ({dom.count})
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Level + Status + Search Strip */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">

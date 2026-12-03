@@ -15,6 +15,7 @@ import {
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { ENGLISH_CHECKPOINT_EXAMS, type ExamMcqQuestion } from '@langs/english/data/checkpointExam';
+import { loadSciqQuizBank, type SciqQuizBank, type SciqQuizItem } from '@langs/english/data/loader';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -31,6 +32,34 @@ const EXAM_PARTS = [
 
 export function EnglishCheckpointExamView() {
   const [selectedExamId, setSelectedExamId] = useState<string>(ENGLISH_CHECKPOINT_EXAMS[0].id);
+  const [sciqMode, setSciqMode] = useState(false);
+  const [sciqBank, setSciqBank] = useState<SciqQuizBank | null>(null);
+  const [sciqCategory, setSciqCategory] = useState<string>('all');
+  const [sciqQuestions, setSciqQuestions] = useState<SciqQuizItem[]>([]);
+  const [sciqAnswers, setSciqAnswers] = useState<Record<string, number>>({});
+  const [sciqSubmitted, setSciqSubmitted] = useState(false);
+
+  const pickSciqSet = (bank: SciqQuizBank, cat: string) => {
+    const pool = cat === 'all' ? bank.items : bank.items.filter((i) => i.cat === cat);
+    const copy = [...pool];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    setSciqQuestions(copy.slice(0, 10));
+    setSciqAnswers({});
+    setSciqSubmitted(false);
+  };
+
+  useEffect(() => {
+    if (!sciqMode || sciqBank) return;
+    void loadSciqQuizBank().then((bank) => {
+      if (bank) {
+        setSciqBank(bank);
+        pickSciqSet(bank, sciqCategory);
+      }
+    });
+  }, [sciqMode, sciqBank, sciqCategory]);
   const exam = useMemo(
     () => ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === selectedExamId) ?? ENGLISH_CHECKPOINT_EXAMS[0],
     [selectedExamId]
@@ -245,10 +274,13 @@ export function EnglishCheckpointExamView() {
             <button
               key={item.id}
               type="button"
-              onClick={() => handleSelectExam(item.id)}
+              onClick={() => {
+                setSciqMode(false);
+                handleSelectExam(item.id);
+              }}
               className={cn(
                 'px-3 py-1.5 rounded-[7px] border text-[12.5px] font-medium transition-colors cursor-pointer',
-                item.id === exam.id
+                !sciqMode && item.id === exam.id
                   ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               )}
@@ -256,7 +288,134 @@ export function EnglishCheckpointExamView() {
               Checkpoint #{idx + 1} · {item.coveredUnits[0]}–{item.coveredUnits[item.coveredUnits.length - 1]}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setSciqMode(true)}
+            className={cn(
+              'px-3 py-1.5 rounded-[7px] border text-[12.5px] font-medium transition-colors cursor-pointer',
+              sciqMode
+                ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+            )}
+          >
+            Ngân hàng Khoa học ({sciqBank ? sciqBank.total : '760+'} câu · Sinh đề 10 câu)
+          </button>
         </div>
+
+        {sciqMode && sciqBank && (
+          <section className="editorial-card-fade space-y-5">
+            <div className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-editorial text-[24px] font-medium text-[var(--text-primary)]">
+                    Ngân hàng Đề Thi Khoa Học Tự Động ({sciqBank.total} câu)
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)]">
+                    Mỗi lần bấm "Sinh đề mới" chọn ngẫu nhiên 10 câu từ kho AllenAI SciQ kèm giải thích khoa học.
+                  </p>
+                </div>
+                <Button variant="primary" size="sm" onClick={() => pickSciqSet(sciqBank, sciqCategory)}>
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Sinh đề mới 10 câu</span>
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {['all', ...Object.keys(sciqBank.categories)].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setSciqCategory(cat);
+                      pickSciqSet(sciqBank, cat);
+                    }}
+                    className={cn(
+                      'px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium cursor-pointer',
+                      sciqCategory === cat
+                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    )}
+                  >
+                    {cat === 'all' ? `Tất cả (${sciqBank.total})` : `${cat} (${sciqBank.categories[cat]})`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {sciqSubmitted && (
+              <div className="p-4 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)] flex items-center justify-between">
+                <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                  Kết quả: {sciqQuestions.filter((q) => sciqAnswers[q.id] === q.ans).length}/{sciqQuestions.length} câu đúng
+                </span>
+                <Button variant="secondary" size="sm" onClick={() => pickSciqSet(sciqBank, sciqCategory)}>
+                  Làm đề khác
+                </Button>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {sciqQuestions.map((q, idx) => {
+                const chosen = sciqAnswers[q.id];
+                return (
+                  <article
+                    key={q.id}
+                    className="p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono-meta text-[11px] font-semibold text-[var(--accent-primary)]">
+                        CÂU {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <Badge tone="outline">{q.cat}</Badge>
+                    </div>
+                    <h3 lang="en" className="text-[15px] font-medium text-[var(--text-primary)] leading-snug">
+                      {q.q}
+                    </h3>
+                    <div className="space-y-1.5">
+                      {q.opts.map((opt, oIdx) => {
+                        const isSelected = chosen === oIdx;
+                        const isCorrect = oIdx === q.ans;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            disabled={sciqSubmitted}
+                            onClick={() => setSciqAnswers((p) => ({ ...p, [q.id]: oIdx }))}
+                            lang="en"
+                            className={cn(
+                              'w-full text-left px-3 py-2 rounded-[7px] border text-[13.5px] transition-colors cursor-pointer',
+                              !sciqSubmitted && isSelected && 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-primary)] font-medium',
+                              !sciqSubmitted && !isSelected && 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)]',
+                              sciqSubmitted && isCorrect && 'bg-[var(--semantic-success-tint)] border-[var(--semantic-success)] text-[var(--semantic-success)] font-medium',
+                              sciqSubmitted && isSelected && !isCorrect && 'bg-[var(--semantic-danger-tint)] border-[var(--semantic-danger)] text-[var(--semantic-danger)]'
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {sciqSubmitted && (
+                      <p lang="en" className="text-[12.5px] text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)] leading-relaxed">
+                        <strong className="text-[var(--text-primary)]">Explanation:</strong> {q.exp}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            {!sciqSubmitted && sciqQuestions.length > 0 && (
+              <div className="flex justify-end">
+                <Button variant="primary" size="lg" onClick={() => setSciqSubmitted(true)}>
+                  Nộp đề 10 câu
+                </Button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!sciqMode && (
+        <>
 
         {/* Back Link + Exam Header */}
         <header className="pb-6 border-b border-[var(--border-subtle)] space-y-4">
@@ -690,6 +849,8 @@ export function EnglishCheckpointExamView() {
               )}
             </div>
           </section>
+        )}
+        </>
         )}
       </div>
     </AppShell>

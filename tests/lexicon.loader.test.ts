@@ -15,9 +15,13 @@ import rawA2 from '../public/data/en/lexicon-a2.json';
 import rawB1 from '../public/data/en/lexicon-b1.json';
 import rawB2 from '../public/data/en/lexicon-b2.json';
 import rawC1 from '../public/data/en/lexicon-c1.json';
+import rawC2 from '../public/data/en/lexicon-c2.json';
 import rawScienceReadings from '../public/data/en/readings-science-a2b1.json';
 import rawScienceB1B2 from '../public/data/en/readings-science-b1b2.json';
 import rawPhrasalVerbs from '../public/data/en/phrasal-verbs.json';
+import rawRoots500 from '../public/data/en/word-roots-500.json';
+import rawKnowledgeIndex from '../public/data/en/readings-knowledge-index.json';
+import rawSciqBank from '../public/data/en/sciq-quiz-bank.json';
 import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_VOCAB_MAP } from '@langs/english/data/vocab';
 import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
@@ -34,6 +38,7 @@ const SHARDS: Record<CefrShardLevel, LexiconShardRawEntry[]> = {
   B1: rawB1 as LexiconShardRawEntry[],
   B2: rawB2 as LexiconShardRawEntry[],
   C1: rawC1 as LexiconShardRawEntry[],
+  C2: rawC2 as LexiconShardRawEntry[],
 };
 
 describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
@@ -191,8 +196,8 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
     }
   });
 
-  it('validates 360 Phrasal Verbs, 14 Minimal Pairs, 6 Connected Speech rules, and 40 Root Families', () => {
-    expect(rawPhrasalVerbs.total).toBe(360);
+  it('validates 1,500+ Phrasal Verbs, 500 Borror Roots, 80+ Knowledge Articles, and 700+ SciQ Questions', () => {
+    expect(rawPhrasalVerbs.total).toBeGreaterThanOrEqual(1500);
     expect(rawPhrasalVerbs.particles.length).toBe(10);
     const pvIds = new Set<string>();
     for (const item of rawPhrasalVerbs.items) {
@@ -201,6 +206,18 @@ describe('English CEFR A2-C1 Lexicon Shards & Lazy Loader', () => {
       pvIds.add(item.id);
       expect(item.def.length).toBeGreaterThan(0);
       expect(item.ex.length).toBeGreaterThan(0);
+    }
+
+    expect(rawRoots500.total).toBe(500);
+    expect(rawRoots500.items.length).toBe(500);
+    expect(rawKnowledgeIndex.totalArticles).toBeGreaterThanOrEqual(80);
+    expect(rawKnowledgeIndex.domains.length).toBe(6);
+
+    expect(rawSciqBank.total).toBeGreaterThanOrEqual(700);
+    for (const q of rawSciqBank.items.slice(0, 50)) {
+      expect(q.ans).toBeGreaterThanOrEqual(0);
+      expect(q.ans).toBeLessThan(q.opts.length);
+      expect(q.exp.length).toBeGreaterThanOrEqual(30);
     }
 
     expect(ENGLISH_MINIMAL_PAIRS.length).toBe(14);

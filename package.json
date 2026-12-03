@@ -17,7 +17,10 @@
     "lexicon:build": "node scripts/build-english-lexicon.mjs",
     "readings:build": "node scripts/build-english-science-readings.mjs",
     "readings:b1b2": "node scripts/build-english-science-b1b2.mjs",
-    "phrasal:build": "node scripts/build-english-phrasal-verbs.mjs"
+    "phrasal:build": "node scripts/build-english-phrasal-verbs.mjs",
+    "roots:build": "node scripts/build-english-roots.mjs",
+    "knowledge:build": "node scripts/build-english-knowledge-library.mjs",
+    "sciq:build": "node scripts/build-english-sciq-bank.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.479.0",

@@ -1,9 +1,9 @@
 import type { EnglishGradedText, EnglishVocabEntry } from '@core/domain/types';
 import { ENGLISH_VOCAB_MAP } from './vocab';
 
-export type CefrShardLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+export type CefrShardLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
-export const CEFR_SHARD_LEVELS: CefrShardLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+export const CEFR_SHARD_LEVELS: CefrShardLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export interface LexiconShardRawEntry {
   id: string;
@@ -16,6 +16,8 @@ export interface LexiconShardRawEntry {
   ngsl?: number;
   nawl?: number;
   sp?: number;
+  bsl?: number;
+  tsl?: number;
   vi?: string;
   ex?: [string, string];
   fam?: string[];
@@ -97,6 +99,8 @@ export function hydrateLexiconEntry(raw: LexiconShardRawEntry): EnglishVocabEntr
       nawlRank: raw.nawl,
       isNgslSpoken: Boolean(raw.sp),
       ngslSpokenRank: raw.sp,
+      isBsl: Boolean(raw.bsl),
+      isTsl: Boolean(raw.tsl),
       source: 'curated',
     };
     // Index under both the lexicon ID and the curated ID for seamless lookup
@@ -132,6 +136,8 @@ export function hydrateLexiconEntry(raw: LexiconShardRawEntry): EnglishVocabEntr
     nawlRank: raw.nawl,
     isNgslSpoken: Boolean(raw.sp),
     ngslSpokenRank: raw.sp,
+    isBsl: Boolean(raw.bsl),
+    isTsl: Boolean(raw.tsl),
     source: 'lexicon',
   };
 
@@ -317,6 +323,91 @@ export async function loadScienceReadingsB1B2(): Promise<EnglishGradedText[]> {
   return scienceB1B2InFlight;
 }
 
+export interface BorrorRootItem {
+  id: string;
+  root: string;
+  origin: 'Latin' | 'Greek';
+  meaningEn: string;
+}
+
+export interface KnowledgeIndex {
+  generatedAt: string;
+  totalArticles: number;
+  domains: Array<{ slug: string; labelVi: string; count: number }>;
+}
+
+export interface SciqQuizItem {
+  id: string;
+  cat: string;
+  q: string;
+  opts: string[];
+  ans: number;
+  exp: string;
+}
+
+export interface SciqQuizBank {
+  generatedAt: string;
+  total: number;
+  categories: Record<string, number>;
+  items: SciqQuizItem[];
+}
+
+let wordRoots500Cache: BorrorRootItem[] | null = null;
+let knowledgeIndexCache: KnowledgeIndex | null = null;
+const knowledgeDomainCache = new Map<string, EnglishGradedText[]>();
+let sciqBankCache: SciqQuizBank | null = null;
+
+export async function loadWordRoots500(): Promise<BorrorRootItem[]> {
+  if (wordRoots500Cache) return wordRoots500Cache;
+  try {
+    const res = await fetch(dataUrl('word-roots-500.json'));
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items: BorrorRootItem[] };
+    wordRoots500Cache = data.items ?? [];
+    return wordRoots500Cache;
+  } catch {
+    return [];
+  }
+}
+
+export async function loadKnowledgeIndex(): Promise<KnowledgeIndex | null> {
+  if (knowledgeIndexCache) return knowledgeIndexCache;
+  try {
+    const res = await fetch(dataUrl('readings-knowledge-index.json'));
+    if (!res.ok) return null;
+    knowledgeIndexCache = (await res.json()) as KnowledgeIndex;
+    return knowledgeIndexCache;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadKnowledgeDomain(slug: string): Promise<EnglishGradedText[]> {
+  const cached = knowledgeDomainCache.get(slug);
+  if (cached) return cached;
+  try {
+    const res = await fetch(dataUrl(`readings-domain-${slug}.json`));
+    if (!res.ok) return [];
+    const items = (await res.json()) as EnglishGradedText[];
+    knowledgeDomainCache.set(slug, items);
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+export async function loadSciqQuizBank(): Promise<SciqQuizBank | null> {
+  if (sciqBankCache) return sciqBankCache;
+  try {
+    const res = await fetch(dataUrl('sciq-quiz-bank.json'));
+    if (!res.ok) return null;
+    sciqBankCache = (await res.json()) as SciqQuizBank;
+    return sciqBankCache;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Test helper to clear in-memory caches between test runs.
  */
@@ -332,4 +423,8 @@ export function resetLexiconLoaderCache(): void {
   scienceB1B2InFlight = null;
   phrasalCache = null;
   phrasalInFlight = null;
+  wordRoots500Cache = null;
+  knowledgeIndexCache = null;
+  knowledgeDomainCache.clear();
+  sciqBankCache = null;
 }

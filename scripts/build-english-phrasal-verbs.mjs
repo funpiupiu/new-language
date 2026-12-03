@@ -120,18 +120,18 @@ function main() {
     buckets.get(particle).push(entry);
   }
 
-  // Pick top entries per particle (balanced across all 10 spatial particles -> 360 total)
+  // Pick top entries per particle (balanced across all 10 spatial particles -> ~2,000+ total)
   const PER_PARTICLE_CAP = {
-    up: 50,
-    out: 50,
-    off: 40,
-    on: 40,
-    down: 35,
-    in: 35,
-    over: 30,
-    through: 25,
-    back: 30,
-    away: 25,
+    up: 350,
+    out: 350,
+    off: 260,
+    on: 260,
+    down: 220,
+    in: 220,
+    over: 180,
+    through: 140,
+    back: 180,
+    away: 140,
   };
 
   const selected = [];

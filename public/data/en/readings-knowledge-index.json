@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-03T07:47:07.625Z",
+  "totalArticles": 95,
+  "domains": [
+    {
+      "slug": "science",
+      "labelVi": "Khoa học & Vật lý",
+      "count": 18
+    },
+    {
+      "slug": "health",
+      "labelVi": "Cơ thể & Sức khỏe",
+      "count": 18
+    },
+    {
+      "slug": "tech",
+      "labelVi": "Công nghệ & AI",
+      "count": 16
+    },
+    {
+      "slug": "psychology",
+      "labelVi": "Tâm lý & Tư duy",
+      "count": 14
+    },
+    {
+      "slug": "economics",
+      "labelVi": "Kinh tế & Xã hội",
+      "count": 15
+    },
+    {
+      "slug": "history",
+      "labelVi": "Lịch sử & Văn hóa",
+      "count": 14
+    }
+  ]
+}

@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CORPORA_DIR = path.join(ROOT, 'corpora', 'english');
 const OUT_DIR = path.join(ROOT, 'public', 'data', 'en');
 
-const TARGET_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const TARGET_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const LEVEL_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
 
 function readText(relPath) {
@@ -250,6 +250,8 @@ function main() {
   const ngsl = loadFrequencyList('01_cefr_wordlists/NGSL-1.01.csv');
   const nawl = loadFrequencyList('01_cefr_wordlists/NAWL-1.0.csv');
   const ngslSpoken = loadFrequencyList('01_cefr_wordlists/NGSL-Spoken_1.2_en.csv');
+  const bsl = loadFrequencyList('01_cefr_wordlists/BSL-1.01.txt');
+  const tsl = loadFrequencyList('01_cefr_wordlists/TSL-1.1_en.csv');
   const viDict = loadViwiktionary();
   const tatoebaByWord = loadTatoebaExamples();
 
@@ -288,7 +290,7 @@ function main() {
   ingestCsv('01_cefr_wordlists/cefrj-vocabulary-profile-1.5.csv');
   ingestCsv('01_cefr_wordlists/octanove-vocabulary-profile-c1c2-1.0.csv');
 
-  const shards = { A1: [], A2: [], B1: [], B2: [], C1: [] };
+  const shards = { A1: [], A2: [], B1: [], B2: [], C1: [], C2: [] };
   const usedIds = new Set();
   let matchedUs = 0;
   let matchedUk = 0;
@@ -298,6 +300,8 @@ function main() {
   let ngslCount = 0;
   let nawlCount = 0;
   let ngslSpokenCount = 0;
+  let bslCount = 0;
+  let tslCount = 0;
 
   for (const [key, item] of rawEntries.entries()) {
     if (!TARGET_LEVELS.includes(item.cefr)) continue;
@@ -322,9 +326,13 @@ function main() {
     const ngslRank = ngsl.lemmaRank.get(key);
     const nawlRank = nawl.lemmaRank.get(key);
     const spokenRank = ngslSpoken.lemmaRank.get(key);
+    const bslRank = bsl.lemmaRank.get(key);
+    const tslRank = tsl.lemmaRank.get(key);
     if (ngslRank) ngslCount++;
     if (nawlRank) nawlCount++;
     if (spokenRank) ngslSpokenCount++;
+    if (bslRank) bslCount++;
+    if (tslRank) tslCount++;
 
     const viEntry = viDict[key];
     const exPair = tatoebaByWord.get(key);
@@ -346,6 +354,8 @@ function main() {
     if (ngslRank) entry.ngsl = ngslRank;
     if (nawlRank) entry.nawl = nawlRank;
     if (spokenRank) entry.sp = spokenRank;
+    if (bslRank) entry.bsl = bslRank;
+    if (tslRank) entry.tsl = tslRank;
     if (viEntry?.vi) entry.vi = viEntry.vi;
     if (exPair) entry.ex = exPair;
     if (fam && fam.length > 1) entry.fam = fam;
@@ -385,6 +395,8 @@ function main() {
     ngslCount,
     nawlCount,
     ngslSpokenCount,
+    bslCount,
+    tslCount,
     coverage: {
       ipaUs: matchedUs,
       ipaUk: matchedUk,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Headphones, RotateCcw, Search, Volume2, Waves } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
@@ -7,6 +7,7 @@ import {
   ENGLISH_MINIMAL_PAIRS,
   ENGLISH_ROOT_FAMILIES,
 } from '@langs/english/data/foundations';
+import { loadWordRoots500, type BorrorRootItem } from '@langs/english/data/loader';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
@@ -18,7 +19,15 @@ export function EnglishFoundationsView() {
   const [tab, setTab] = useState<'phonetics' | 'connected' | 'roots'>('phonetics');
   const [phoneticsMode, setPhoneticsMode] = useState<'study' | 'drill'>('study');
   const [rootOriginFilter, setRootOriginFilter] = useState<'all' | 'Latin' | 'Greek'>('all');
+  const [rootSourceMode, setRootSourceMode] = useState<'curated' | 'borror500'>('curated');
+  const [borrorRoots, setBorrorRoots] = useState<BorrorRootItem[]>([]);
   const [rootQuery, setRootQuery] = useState('');
+
+  useEffect(() => {
+    if (tab === 'roots' && rootSourceMode === 'borror500' && borrorRoots.length === 0) {
+      void loadWordRoots500().then((items) => setBorrorRoots(items));
+    }
+  }, [tab, rootSourceMode, borrorRoots.length]);
   const [drillIdx, setDrillIdx] = useState(0);
   const [targetSide, setTargetSide] = useState<'left' | 'right'>(() => (Math.random() < 0.5 ? 'left' : 'right'));
   const [pickedSide, setPickedSide] = useState<'left' | 'right' | null>(null);
@@ -27,6 +36,15 @@ export function EnglishFoundationsView() {
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const prefs = useAppStore((s) => s.data.prefsByLang.en);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
+
+  const filteredBorrorRoots = useMemo(() => {
+    const q = rootQuery.trim().toLowerCase();
+    return borrorRoots.filter((r) => {
+      if (rootOriginFilter !== 'all' && r.origin !== rootOriginFilter) return false;
+      if (!q) return true;
+      return r.root.toLowerCase().includes(q) || r.meaningEn.toLowerCase().includes(q);
+    });
+  }, [borrorRoots, rootOriginFilter, rootQuery]);
 
   const activePair = ENGLISH_MINIMAL_PAIRS[drillIdx % ENGLISH_MINIMAL_PAIRS.length];
   const targetWord = activePair[targetSide];
@@ -385,9 +403,36 @@ export function EnglishFoundationsView() {
           </div>
         )}
 
-        {/* Tab 3: 40 Latin–Greek Root Families */}
+        {/* Tab 3: 40 Curated Root Families + 500 Borror Roots */}
         {tab === 'roots' && (
           <div className="editorial-card-fade space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setRootSourceMode('curated')}
+                className={cn(
+                  'px-3 py-1.5 rounded-[7px] border text-[12.5px] font-medium transition-colors cursor-pointer',
+                  rootSourceMode === 'curated'
+                    ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                )}
+              >
+                {ENGLISH_ROOT_FAMILIES.length} Gốc biên soạn sâu
+              </button>
+              <button
+                type="button"
+                onClick={() => setRootSourceMode('borror500')}
+                className={cn(
+                  'px-3 py-1.5 rounded-[7px] border text-[12.5px] font-medium transition-colors cursor-pointer',
+                  rootSourceMode === 'borror500'
+                    ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                )}
+              >
+                Kho 500 Gốc Borror (Mở rộng)
+              </button>
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-2 p-3.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -425,6 +470,26 @@ export function EnglishFoundationsView() {
               </div>
             </div>
 
+            {rootSourceMode === 'borror500' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredBorrorRoots.slice(0, 120).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between gap-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-meta text-[15px] font-semibold text-[var(--accent-primary)]">
+                        {item.root}
+                      </span>
+                      <Badge tone="outline">{item.origin}</Badge>
+                    </div>
+                    <p className="text-[12.5px] text-[var(--text-secondary)] leading-snug">
+                      {item.meaningEn}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredRoots.map((family) => (
               <article
@@ -504,6 +569,7 @@ export function EnglishFoundationsView() {
               </article>
             ))}
             </div>
+            )}
           </div>
         )}
       </div>

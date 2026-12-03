@@ -251,6 +251,8 @@ export interface EnglishVocabEntry {
   nawlRank?: number;
   isNgslSpoken?: boolean;
   ngslSpokenRank?: number;
+  isBsl?: boolean;
+  isTsl?: boolean;
   source?: 'curated' | 'lexicon';
 }
 
