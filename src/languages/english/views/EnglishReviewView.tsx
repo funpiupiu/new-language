@@ -50,6 +50,7 @@ const RATINGS: Array<{ rating: SrsRating; label: string; toneClass: string }> = 
 ];
 
 export function EnglishReviewView() {
+  const accent = useAppStore((s) => s.data.prefsByLang.en.englishAccent ?? 'en-US');
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const gradeSrsCard = useAppStore((s) => s.gradeSrsCard);
   const saveVocabToSrs = useAppStore((s) => s.saveVocabToSrs);
@@ -711,7 +712,7 @@ export function EnglishReviewView() {
                       : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   )}
                 >
-                  Phrasal Verbs{phrasalDataset ? ` (${phrasalDataset.total})` : ' (360)'}
+                  Phrasal Verbs{phrasalDataset ? ` (${phrasalDataset.total.toLocaleString('vi-VN')})` : ' (1.658)'}
                 </button>
               </div>
 
@@ -881,7 +882,7 @@ export function EnglishReviewView() {
                           <div className="hidden md:block mr-1">
                             <StressPatternBar syllables={item.syllables} compact />
                           </div>
-                          <AudioTrigger text={item.word} locale="en-US" compact />
+                          <AudioTrigger text={item.word} locale={accent} compact />
                           <button
                             type="button"
                             onClick={() => saveVocabToSrs(item.id, 'en')}

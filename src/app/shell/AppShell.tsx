@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
+  BookA,
   BookOpen,
   Compass,
   Keyboard,
@@ -29,11 +30,20 @@ interface AppShellProps {
   breadcrumb?: string;
 }
 
-const NAV_ITEMS = [
+const NAV_ITEMS_BASE = [
   { to: '/', label: 'Bàn học', icon: LayoutGrid },
   { to: '/foundations', label: 'Nền tảng', icon: Compass },
   { to: '/lessons', label: 'Bài học', icon: Layers },
   { to: '/reader', label: 'Phòng đọc', icon: BookOpen },
+  { to: '/review', label: 'Ôn tập', icon: RotateCw },
+];
+
+const NAV_ITEMS_EN = [
+  { to: '/', label: 'Bàn học', icon: LayoutGrid },
+  { to: '/foundations', label: 'Nền tảng', icon: Compass },
+  { to: '/lessons', label: 'Bài học', icon: Layers },
+  { to: '/reader', label: 'Phòng đọc', icon: BookOpen },
+  { to: '/dictionary', label: 'Từ điển', icon: BookA },
   { to: '/review', label: 'Ôn tập', icon: RotateCw },
 ];
 
@@ -63,6 +73,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
     }
   }, [location.pathname, activeLang, inspectVocab]);
   const plugin = getLanguagePlugin(activeLang);
+  const navItems = activeLang === 'en' ? NAV_ITEMS_EN : NAV_ITEMS_BASE;
   const dueCount = srsCards.filter((card) => isCardDue(card)).length;
 
   const isComingSoon = plugin.meta.status === 'coming_soon';
@@ -110,9 +121,9 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
             <LanguageSwitcher />
           </div>
 
-          {/* 5 Primary Destinations (Hick's Law) */}
+          {/* Primary Destinations */}
           <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+            {navItems.map(({ to, label, icon: Icon }) => {
               const isReview = to === '/review';
               return (
                 <NavLink
@@ -198,7 +209,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
                 {isComingSoon
                   ? 'Lộ trình dự kiến'
                   : breadcrumb ??
-                    NAV_ITEMS.find((i) => i.to === location.pathname)?.label ??
+                    navItems.find((i) => i.to === location.pathname)?.label ??
                     'Bàn học'}
               </span>
             </div>
@@ -254,20 +265,23 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
         </div>
       </div>
 
-      {/* Mobile Bottom Tab Bar (5 items in Thumb Zone) */}
+      {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       {!zenMode && (
         <nav
           aria-label="Điều hướng di động"
-          className="md:hidden fixed inset-x-0 bottom-0 z-20 min-h-[58px] pb-[env(safe-area-inset-bottom)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid grid-cols-5"
+          className={cn(
+            'md:hidden fixed inset-x-0 bottom-0 z-20 min-h-[58px] pb-[env(safe-area-inset-bottom)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid',
+            navItems.length === 6 ? 'grid-cols-6' : 'grid-cols-5'
+          )}
         >
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors',
+                  'flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[10.5px] font-medium transition-colors',
                   isComingSoon
                     ? 'opacity-40 pointer-events-none text-[var(--text-tertiary)]'
                     : isActive
@@ -277,7 +291,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
               }
             >
               <Icon className="w-[18px] h-[18px]" strokeWidth={1.6} />
-              <span className="leading-none">{label}</span>
+              <span className="leading-none truncate max-w-full">{label}</span>
             </NavLink>
           ))}
         </nav>

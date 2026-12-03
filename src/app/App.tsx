@@ -7,6 +7,7 @@ import { LessonStudioPage } from '@app/pages/LessonStudioPage';
 import { FoundationsPreviewPage } from '@app/pages/FoundationsPreviewPage';
 import { ReviewPreviewPage } from '@app/pages/ReviewPreviewPage';
 import { EnglishCheckpointExamView } from '@langs/english/views/EnglishCheckpointExamView';
+import { EnglishDictionaryView } from '@langs/english/views/EnglishDictionaryView';
 
 export function AppRoutes() {
   const hydrate = useAppStore((s) => s.hydrate);
@@ -64,6 +65,7 @@ export function AppRoutes() {
       <Route path="/foundations" element={<FoundationsPreviewPage />} />
       <Route path="/lessons" element={<LessonStudioPage />} />
       <Route path="/reader" element={<GradedReaderPage />} />
+      <Route path="/dictionary" element={<EnglishDictionaryView />} />
       <Route path="/review" element={<ReviewPreviewPage />} />
       <Route path="/exam" element={<EnglishCheckpointExamView />} />
       <Route path="*" element={<Navigate to="/" replace />} />

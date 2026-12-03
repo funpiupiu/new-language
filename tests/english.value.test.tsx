@@ -228,4 +228,51 @@ describe('High-Value English Daily Features (Speech Coach, Quick Lookup, Rolepla
     expect(screen.getByText(/Chuỗi 3 ngày/i)).toBeInTheDocument();
     expect(screen.getByText(/Mục tiêu: 3\/5 \(60%\)/i)).toBeInTheDocument();
   });
+
+  it('provides a dedicated English Dictionary tab (/dictionary) with A-Z filter, search, SRS save, and Inspector', async () => {
+    useAppStore.setState((s) => ({
+      data: { ...s.data, srsByLang: { ...s.data.srsByLang, en: [] } },
+    }));
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    // Click the new "Từ điển" tab in navigation
+    const dictLinks = screen.getAllByRole('link', { name: /Từ điển/i });
+    expect(dictLinks.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(dictLinks[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /Từ điển Tiếng Anh/i })
+      ).toBeInTheDocument();
+    });
+
+    // Filter by letter L on the A-Z bar
+    const alphaBar = screen.getByRole('group', { name: /Lọc từ điển theo chữ cái đầu A đến Z/i });
+    fireEvent.click(within(alphaBar).getByRole('button', { name: 'L' }));
+
+    // Search for "lucid"
+    const searchInput = screen.getByLabelText(/Tìm trong Từ điển Tiếng Anh/i);
+    fireEvent.change(searchInput, { target: { value: 'lucid' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('lucid')).toBeInTheDocument();
+    });
+
+    // Save to SRS directly from dictionary row
+    fireEvent.click(screen.getByRole('button', { name: /Lưu lucid vào SRS/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Đã lưu lucid vào SRS/i })).toBeInTheDocument();
+    });
+
+    // Open Linguistic Inspector from dictionary row
+    fireEvent.click(screen.getByText('lucid'));
+    await waitFor(() => {
+      expect(useAppStore.getState().inspectedVocabId).not.toBeNull();
+    });
+  });
 });
