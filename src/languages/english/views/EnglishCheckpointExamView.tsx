@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,7 +31,16 @@ const EXAM_PARTS = [
 ] as const;
 
 export function EnglishCheckpointExamView() {
-  const [selectedExamId, setSelectedExamId] = useState<string>(ENGLISH_CHECKPOINT_EXAMS[0].id);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const examParam = searchParams.get('exam');
+  const exam = useMemo(
+    () =>
+      ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === examParam) ??
+      ENGLISH_CHECKPOINT_EXAMS[0],
+    [examParam]
+  );
+  const coveredRangeLabel = `${exam.coveredUnits[0]}–${exam.coveredUnits[exam.coveredUnits.length - 1]}`;
+  const accent = useAppStore((s) => s.data.prefsByLang.en.englishAccent ?? 'en-US');
   const [sciqMode, setSciqMode] = useState(false);
   const [sciqBank, setSciqBank] = useState<SciqQuizBank | null>(null);
   const [sciqCategory, setSciqCategory] = useState<string>('all');
@@ -60,10 +69,6 @@ export function EnglishCheckpointExamView() {
       }
     });
   }, [sciqMode, sciqBank, sciqCategory]);
-  const exam = useMemo(
-    () => ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === selectedExamId) ?? ENGLISH_CHECKPOINT_EXAMS[0],
-    [selectedExamId]
-  );
   const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
   const saveMultipleVocabToSrs = useAppStore((s) => s.saveMultipleVocabToSrs);
   const bestScore = useAppStore((s) => s.data.quizScoresByLang.en[exam.id] ?? null);
@@ -243,18 +248,22 @@ export function EnglishCheckpointExamView() {
   );
 
   const handleSelectExam = (nextId: string) => {
-    if (nextId === selectedExamId) return;
     const nextExam = ENGLISH_CHECKPOINT_EXAMS.find((e) => e.id === nextId) ?? ENGLISH_CHECKPOINT_EXAMS[0];
-    setSelectedExamId(nextExam.id);
+    if (nextExam.id === exam.id && searchParams.get('exam') === nextExam.id) return;
+    setSearchParams({ exam: nextExam.id }, { replace: true });
+  };
+
+  useEffect(() => {
+    setSciqMode(false);
     setAnswers({});
     setRubricChecked({});
     setUsedPhrases({});
     setShowModelSpeaking(false);
-    setTimerSec(nextExam.speaking.durationSec);
+    setTimerSec(exam.speaking.durationSec);
     setTimerRunning(false);
     setSubmitted(false);
     setPart(0);
-  };
+  }, [exam.id, exam.speaking.durationSec]);
 
   return (
     <AppShell
@@ -511,7 +520,7 @@ export function EnglishCheckpointExamView() {
                   </div>
                   <p className="text-[13.5px] text-[var(--text-secondary)] mt-1">
                     {scores.totalPct >= exam.passThresholdPercent
-                      ? 'Bạn đã hấp thụ vững chắc cụm kiến thức Unit 01–04 và sẵn sàng tiến sâu lên B2+.'
+                      ? `Bạn đã hấp thụ vững chắc cụm kiến thức ${coveredRangeLabel} và sẵn sàng tiến sâu chặng kế tiếp.`
                       : 'Xem phân tích lỗ hổng theo từng kỹ năng & Unit bên dưới để ôn trúng điểm yếu.'}
                   </p>
                 </div>
@@ -563,7 +572,7 @@ export function EnglishCheckpointExamView() {
             {/* Unit-by-Unit Diagnostic Trace */}
             <div className="pt-4 border-t border-[var(--border-subtle)]">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)] mb-3">
-                Truy vết theo từng Bài học (Unit 01–04)
+                Truy vết theo từng Bài học ({coveredRangeLabel})
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {scores.unitBreakdown.map((u) => {
@@ -608,7 +617,7 @@ export function EnglishCheckpointExamView() {
                   <Headphones className="w-4 h-4 text-[var(--accent-primary)]" strokeWidth={1.6} />
                   <span>Phần 1 · Nghe hiểu Tổng hợp (Ẩn lời thoại)</span>
                 </div>
-                <AudioTrigger text={exam.listening.fullTranscript} locale="en-US" label="Nghe đoạn hội thoại" />
+                <AudioTrigger text={exam.listening.fullTranscript} locale={accent} label="Nghe đoạn hội thoại" />
               </div>
               <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                 {exam.listening.contextVi}
@@ -655,7 +664,7 @@ export function EnglishCheckpointExamView() {
                   </h2>
                   <p className="text-[13.5px] text-[var(--text-tertiary)] mt-0.5">{exam.reading.titleVi}</p>
                 </div>
-                <AudioTrigger text={exam.reading.paragraphs.join(' ')} locale="en-US" label="Nghe bài đọc" />
+                <AudioTrigger text={exam.reading.paragraphs.join(' ')} locale={accent} label="Nghe bài đọc" />
               </div>
 
               <div className="space-y-4">
@@ -667,7 +676,7 @@ export function EnglishCheckpointExamView() {
               </div>
             </article>
 
-            {renderMcqBlock(exam.reading.questions, 5)}
+            {renderMcqBlock(exam.reading.questions, 1 + exam.listening.questions.length)}
 
             <div className="flex items-center justify-between pt-2">
               <Button variant="ghost" onClick={() => setPart(0)}>
@@ -685,7 +694,10 @@ export function EnglishCheckpointExamView() {
         {part === 2 && (
           <section className="editorial-card-fade space-y-5">
             <p className="text-[14px] text-[var(--text-secondary)]">{exam.useOfEnglish.introVi}</p>
-            {renderMcqBlock(exam.useOfEnglish.questions, 9)}
+            {renderMcqBlock(
+              exam.useOfEnglish.questions,
+              1 + exam.listening.questions.length + exam.reading.questions.length
+            )}
 
             <div className="flex items-center justify-between pt-2">
               <Button variant="ghost" onClick={() => setPart(1)}>
@@ -704,11 +716,12 @@ export function EnglishCheckpointExamView() {
           <section className="editorial-card-fade space-y-5">
             <article className="p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Badge tone="accent">Nhiệm vụ Nói 60 giây</Badge>
+                <Badge tone="accent">Nhiệm vụ Nói {exam.speaking.durationSec} giây</Badge>
                 <div className="flex items-center gap-2">
                   <span className="font-mono-meta inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] font-semibold text-[var(--text-primary)]">
                     <Clock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                    00:{String(timerSec).padStart(2, '0')}
+                    {String(Math.floor(timerSec / 60)).padStart(2, '0')}:
+                    {String(timerSec % 60).padStart(2, '0')}
                   </span>
                   <Button
                     variant={timerRunning ? 'primary' : 'secondary'}
@@ -777,7 +790,7 @@ export function EnglishCheckpointExamView() {
                     {showModelSpeaking ? 'Ẩn bài nói mẫu' : 'Mở Bài nói mẫu chuẩn (Model Answer)'}
                   </Button>
                   {showModelSpeaking && (
-                    <AudioTrigger text={exam.speaking.modelAnswerEn} locale="en-US" label="Nghe bài nói mẫu" />
+                    <AudioTrigger text={exam.speaking.modelAnswerEn} locale={accent} label="Nghe bài nói mẫu" />
                   )}
                 </div>
 

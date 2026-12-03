@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Headphones,
+  Lightbulb,
   Mic,
+  Puzzle,
   RotateCcw,
   SearchCheck,
   Sparkles,
@@ -11,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { EnglishAccent } from '@core/domain/types';
 import type { EnglishLectureDepth } from '@langs/english/data/lessonLectures';
+import type { SentenceBuilderItem } from '@langs/english/data/sentenceBuilders';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -405,6 +409,229 @@ export function UnitSpeakingLab({
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+export interface UnitSentenceBuilderLabProps {
+  items: SentenceBuilderItem[];
+  accent: EnglishAccent;
+  pickedByItem: Record<string, number[]>;
+  checkedByItem: Record<string, 'correct' | 'wrong' | undefined>;
+  onAddChunk: (itemId: string, shuffledIndex: number) => void;
+  onRemoveChunk: (itemId: string, positionIndex: number) => void;
+  onCheckItem: (item: SentenceBuilderItem) => void;
+  onRevealItem: (item: SentenceBuilderItem) => void;
+  onResetItem: (itemId: string) => void;
+}
+
+export function UnitSentenceBuilderLab({
+  items,
+  accent,
+  pickedByItem,
+  checkedByItem,
+  onAddChunk,
+  onRemoveChunk,
+  onCheckItem,
+  onRevealItem,
+  onResetItem,
+}: UnitSentenceBuilderLabProps) {
+  const [hintsOpen, setHintsOpen] = useState<Record<string, boolean>>({});
+
+  if (items.length === 0) return null;
+
+  const solvedCount = items.filter((it) => checkedByItem[it.id] === 'correct').length;
+
+  return (
+    <section
+      aria-label="Thực hành Xây câu từ Khung mẫu"
+      className="p-4 sm:p-6 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Puzzle className="w-4 h-4 text-[var(--accent-primary)] shrink-0" strokeWidth={1.7} />
+          <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+            Thực hành Ghép Câu Chuẩn Bản Xứ ({solvedCount}/{items.length})
+          </h3>
+        </div>
+        <Badge tone={solvedCount === items.length ? 'success' : 'accent'}>
+          Active Production
+        </Badge>
+      </div>
+      <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+        Chạm lần lượt các mảnh cụm từ bên dưới để lắp thành câu Tiếng Anh tự nhiên khớp nghĩa Tiếng Việt. Chạm vào mảnh đã đặt để gỡ ra.
+      </p>
+
+      <div className="space-y-4">
+        {items.map((item, idx) => {
+          const picked = pickedByItem[item.id] ?? [];
+          const status = checkedByItem[item.id];
+          const isCorrect = status === 'correct';
+          const isWrong = status === 'wrong';
+          const isComplete = picked.length === item.shuffledChunks.length;
+          const assembledSentence = item.chunks.join(' ');
+          const matchedPositions = picked.reduce(
+            (acc, sIdx, pos) => acc + (item.shuffledChunks[sIdx] === item.chunks[pos] ? 1 : 0),
+            0
+          );
+
+          return (
+            <div
+              key={item.id}
+              className="p-3.5 sm:p-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-meta text-[11px] font-semibold text-[var(--accent-primary)]">
+                  GHÉP CÂU 0{idx + 1}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setHintsOpen((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+                    className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                  >
+                    <Lightbulb className="w-3 h-3 text-[var(--accent-primary)]" />
+                    <span>{hintsOpen[item.id] ? 'Ẩn gợi ý' : 'Gợi ý'}</span>
+                  </button>
+                  {picked.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onResetItem(item.id)}
+                      className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Xếp lại</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[13.5px] font-medium text-[var(--text-primary)] leading-snug">
+                &ldquo;{item.promptVi}&rdquo;
+              </p>
+
+              {hintsOpen[item.id] && (
+                <div className="p-2.5 rounded-[6px] bg-[var(--accent-tint)]/45 border border-[var(--accent-border)] text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                  <strong className="text-[var(--accent-primary)]">Gợi ý cấu trúc:</strong> {item.hintVi}
+                </div>
+              )}
+
+              {/* Assembled Answer Zone */}
+              <div
+                aria-label={`Khung lắp câu ${idx + 1}`}
+                className={cn(
+                  'min-h-[54px] p-2.5 rounded-[8px] border-2 border-dashed flex flex-wrap items-center gap-1.5 transition-colors',
+                  isCorrect
+                    ? 'border-[var(--semantic-success)] bg-[var(--semantic-success-tint)]/60'
+                    : isWrong
+                      ? 'border-[var(--semantic-warning)] bg-[var(--semantic-warning-tint)]/45'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
+                )}
+              >
+                {picked.length === 0 ? (
+                  <span className="text-[12.5px] text-[var(--text-tertiary)] px-1">
+                    Chạm các cụm từ bên dưới theo đúng trật tự câu Tiếng Anh...
+                  </span>
+                ) : (
+                  picked.map((shuffledIdx, pos) => (
+                    <button
+                      key={`placed-${item.id}-${pos}-${shuffledIdx}`}
+                      type="button"
+                      disabled={isCorrect}
+                      onClick={() => onRemoveChunk(item.id, pos)}
+                      lang="en"
+                      className={cn(
+                        'min-h-[34px] px-2.5 py-1 rounded-[6px] border text-[13px] font-medium transition-colors',
+                        isCorrect
+                          ? 'bg-[var(--bg-surface)] border-[var(--semantic-success)] text-[var(--semantic-success)]'
+                          : 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-primary)] hover:opacity-80 cursor-pointer'
+                      )}
+                    >
+                      {item.shuffledChunks[shuffledIdx]}
+                    </button>
+                  ))
+                )}
+              </div>
+
+              {/* Remaining Chunk Bank */}
+              {!isCorrect && (
+                <div className="flex flex-wrap gap-1.5">
+                  {item.shuffledChunks.map((chunk, sIdx) => {
+                    const isUsed = picked.includes(sIdx);
+                    return (
+                      <button
+                        key={`bank-${item.id}-${sIdx}`}
+                        type="button"
+                        disabled={isUsed}
+                        onClick={() => onAddChunk(item.id, sIdx)}
+                        lang="en"
+                        className={cn(
+                          'min-h-[38px] px-3 py-1.5 rounded-[7px] border text-[13px] font-medium transition-colors',
+                          isUsed
+                            ? 'bg-[var(--bg-subtle)] border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)] opacity-45 cursor-not-allowed'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer'
+                        )}
+                      >
+                        {chunk}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Action Row */}
+              {!isCorrect && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="text-[12px] text-[var(--text-tertiary)]">
+                    Đã ghép {picked.length}/{item.shuffledChunks.length} cụm
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isWrong && (
+                      <Button variant="ghost" size="sm" onClick={() => onRevealItem(item)}>
+                        Xem đáp án chuẩn
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!isComplete}
+                      onClick={() => onCheckItem(item)}
+                    >
+                      Kiểm tra câu
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {isWrong && (
+                <p className="text-[12.5px] text-[var(--semantic-warning)] leading-relaxed">
+                  Chưa đúng trật tự hoàn toàn (đúng {matchedPositions}/{item.chunks.length} vị trí). Chạm vào cụm chưa hợp lý trong khung trên để gỡ ra rồi xếp lại!
+                </p>
+              )}
+
+              {isCorrect && (
+                <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-[12px] font-semibold text-[var(--semantic-success)] flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Chuẩn xác! Nghe lại và đọc nhẩm theo nhịp câu:</span>
+                      </div>
+                      <div lang="en" className="font-editorial text-[15px] text-[var(--text-primary)] leading-relaxed">
+                        {assembledSentence}
+                      </div>
+                    </div>
+                    <AudioTrigger text={assembledSentence} locale={accent} compact />
+                  </div>
+                  <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                    {item.explanationVi}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

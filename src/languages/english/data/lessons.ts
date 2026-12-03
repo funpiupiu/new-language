@@ -941,6 +941,46 @@ const ENGLISH_LESSONS_CLUSTER_1: EnglishLessonUnit[] = [
   },
 ];
 
+export interface EnglishClusterMeta {
+  index: 1 | 2 | 3;
+  code: string;
+  rangeLabel: string;
+  shortRangeLabel: string;
+  themeVi: string;
+  examId: string;
+  unitOrders: readonly number[];
+}
+
+export const ENGLISH_CLUSTERS: readonly EnglishClusterMeta[] = [
+  {
+    index: 1,
+    code: 'Chặng 1',
+    rangeLabel: 'Unit 01–04',
+    shortRangeLabel: 'UNIT 01–04',
+    themeVi: 'Đời sống & Công việc (A2–B1)',
+    examId: 'en-checkpoint-1',
+    unitOrders: [1, 2, 3, 4],
+  },
+  {
+    index: 2,
+    code: 'Chặng 2',
+    rangeLabel: 'Unit 05–08 · Cổng B1',
+    shortRangeLabel: 'UNIT 05–08',
+    themeVi: 'Khoa học Đời thường (B1)',
+    examId: 'en-checkpoint-2',
+    unitOrders: [5, 6, 7, 8],
+  },
+  {
+    index: 3,
+    code: 'Chặng 3',
+    rangeLabel: 'Unit 09–12 · Cổng B2',
+    shortRangeLabel: 'UNIT 09–12',
+    themeVi: 'Luận giải & Hệ thống (B1+–B2)',
+    examId: 'en-checkpoint-3',
+    unitOrders: [9, 10, 11, 12],
+  },
+] as const;
+
 export const ENGLISH_LESSONS: EnglishLessonUnit[] = [
   ...ENGLISH_LESSONS_CLUSTER_1,
   ...ENGLISH_LESSONS_CLUSTER_2,

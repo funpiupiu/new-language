@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, RotateCw, Sparkles
 import { AppShell } from '@app/shell/AppShell';
 import { useAppStore } from '@core/stores/useAppStore';
 import { isCardDue } from '@core/srs/engine';
-import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
+import { ENGLISH_CLUSTERS, ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
 import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
 import {
@@ -49,6 +49,7 @@ export function EnglishStudyDesk() {
   const accent = prefs.englishAccent ?? 'en-US';
   const srsCards = useAppStore((s) => s.data.srsByLang.en);
   const completedLessons = useAppStore((s) => s.data.completedLessonsByLang.en);
+  const quizScores = useAppStore((s) => s.data.quizScoresByLang.en);
   const rawActivityByDate = useAppStore((s) => s.data.activityByDate);
   const rawReadReadings = useAppStore((s) => s.data.readReadingsByLang?.en);
   const activityByDate = rawActivityByDate ?? EMPTY_RECORD;
@@ -75,7 +76,8 @@ export function EnglishStudyDesk() {
     ENGLISH_LESSONS[0];
 
   const availableLessonsCount = ENGLISH_LESSONS.filter((l) => l.status === 'available').length;
-  const completedPercent = Math.round((completedLessons.length / ENGLISH_LESSONS.length) * 100);
+  const completedUnitCount = ENGLISH_LESSONS.filter((l) => completedLessons.includes(l.id)).length;
+  const completedPercent = Math.round((completedUnitCount / ENGLISH_LESSONS.length) * 100);
 
   return (
     <AppShell breadcrumb="Bàn học">
@@ -186,7 +188,7 @@ export function EnglishStudyDesk() {
                 <div className="flex items-center justify-between text-[11.5px] text-[var(--text-tertiary)] mb-1.5">
                   <span>Tiến độ CEFR A2–B2</span>
                   <span className="font-mono-meta font-medium text-[var(--text-secondary)]">
-                    {completedLessons.length}/{ENGLISH_LESSONS.length} bài ({completedPercent}%)
+                    {completedUnitCount}/{ENGLISH_LESSONS.length} bài ({completedPercent}%)
                   </span>
                 </div>
                 <div className="h-[3px] w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
@@ -391,6 +393,90 @@ export function EnglishStudyDesk() {
                 </div>
               </Link>
             ))}
+          </div>
+        </section>
+
+        {/* 3-Cluster Structured Mastery Roadmap (Units 01-12 + 3 Checkpoints) */}
+        <section aria-label="Lộ trình 3 Chặng Tiếng Anh">
+          <div className="flex items-baseline justify-between gap-2 mb-4">
+            <h2 className="font-editorial text-[22px] font-medium text-[var(--text-primary)]">
+              Lộ trình 3 Chặng (Unit 01–12)
+            </h2>
+            <span className="text-[12.5px] text-[var(--text-tertiary)]">
+              {completedUnitCount}/{ENGLISH_LESSONS.length} bài hoàn thành
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {ENGLISH_CLUSTERS.map((cluster) => {
+              const units = ENGLISH_LESSONS.filter((l) => cluster.unitOrders.includes(l.order));
+              const done = units.filter((l) => completedLessons.includes(l.id)).length;
+              const pct = Math.round((done / units.length) * 100);
+              const resumeUnit = units.find((l) => !completedLessons.includes(l.id)) ?? units[0];
+              const examScore = quizScores[cluster.examId];
+
+              return (
+                <article
+                  key={cluster.examId}
+                  className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between gap-3.5"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-meta text-[10.5px] font-semibold tracking-[0.07em] text-[var(--accent-primary)]">
+                        {cluster.code.toUpperCase()} · {cluster.shortRangeLabel}
+                      </span>
+                      <span className="font-mono-meta text-[11px] font-medium text-[var(--text-secondary)]">
+                        {done}/{units.length} bài
+                      </span>
+                    </div>
+                    <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)] leading-snug">
+                      {cluster.themeVi}
+                    </h3>
+                    <div className="h-[3px] w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--accent-primary)] transition-all duration-300"
+                        style={{ width: `${Math.max(done > 0 ? 12 : 0, pct)}%` }}
+                      />
+                    </div>
+                    <ul className="space-y-1 pt-1">
+                      {units.map((u) => {
+                        const isDone = completedLessons.includes(u.id);
+                        return (
+                          <li key={u.id}>
+                            <Link
+                              to={`/lessons?unit=${u.id}`}
+                              className="flex items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors py-0.5"
+                            >
+                              <span className="truncate">
+                                U{String(u.order).padStart(2, '0')} · {u.titleVi}
+                              </span>
+                              {isDone && (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)] shrink-0" />
+                              )}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                    <Link
+                      to={`/lessons?unit=${resumeUnit.id}`}
+                      className="text-[12px] font-semibold text-[var(--accent-primary)] hover:underline"
+                    >
+                      {done === units.length ? 'Ôn lại chặng →' : `Học U${String(resumeUnit.order).padStart(2, '0')} →`}
+                    </Link>
+                    <Link
+                      to={`/exam?exam=${cluster.examId}`}
+                      className="text-[11.5px] font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    >
+                      {examScore !== undefined ? `Thi #${cluster.index}: ${examScore}%` : `Thi Cổng #${cluster.index}`}
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 

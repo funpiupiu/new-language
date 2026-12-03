@@ -25,13 +25,14 @@ import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import { useAppStore } from '@core/stores/useAppStore';
 import { speechService } from '@core/speech/speechService';
-import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
+import { ENGLISH_CLUSTERS, ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_LECTURE_NOTES } from '@langs/english/data/lessonLectures';
+import { ENGLISH_SENTENCE_BUILDERS, type SentenceBuilderItem } from '@langs/english/data/sentenceBuilders';
 import { getResolvedVocabById, resolveVocabByIdAsync } from '@langs/english/data/loader';
 import type { EnglishVocabEntry } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { TimelineAspectSvg } from '@langs/english/components/TimelineAspectSvg';
-import { UnitDrillLab, UnitSpeakingLab } from '@langs/english/components/UnitPracticeLab';
+import { UnitDrillLab, UnitSentenceBuilderLab, UnitSpeakingLab } from '@langs/english/components/UnitPracticeLab';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -54,7 +55,7 @@ export function EnglishLessonStudio() {
   const saveVocabToSrs = useAppStore((s) => s.saveVocabToSrs);
   const saveMultipleVocabToSrs = useAppStore((s) => s.saveMultipleVocabToSrs);
   const completedLessons = useAppStore((s) => s.data.completedLessonsByLang.en);
-  const checkpointBestScore = useAppStore((s) => s.data.quizScoresByLang.en['en-checkpoint-1'] ?? null);
+  const quizScores = useAppStore((s) => s.data.quizScoresByLang.en);
   const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
 
@@ -65,9 +66,24 @@ export function EnglishLessonStudio() {
   }, [unitParam]);
   const accent = prefs.englishAccent ?? 'en-US';
   const lecture = ENGLISH_LECTURE_NOTES[activeLesson.id];
-  const clusterIndex = Math.ceil(activeLesson.order / 4);
-  const clusterRange =
-    clusterIndex === 1 ? 'Unit 01–04' : clusterIndex === 2 ? 'Unit 05–08 · Cổng B1' : 'Unit 09–12 · Cổng B2';
+  const sentenceBuilders = useMemo(
+    () => ENGLISH_SENTENCE_BUILDERS[activeLesson.id] ?? [],
+    [activeLesson.id]
+  );
+  const activeCluster =
+    ENGLISH_CLUSTERS.find((c) => (c.unitOrders as readonly number[]).includes(activeLesson.order)) ??
+    ENGLISH_CLUSTERS[0];
+  const clusterLessons = useMemo(
+    () => ENGLISH_LESSONS.filter((l) => (activeCluster.unitOrders as readonly number[]).includes(l.order)),
+    [activeCluster]
+  );
+  const checkpointBestScore = quizScores[activeCluster.examId] ?? null;
+  const activeLessonIndex = ENGLISH_LESSONS.findIndex((l) => l.id === activeLesson.id);
+  const nextLesson =
+    activeLessonIndex >= 0 && activeLessonIndex < ENGLISH_LESSONS.length - 1
+      ? ENGLISH_LESSONS[activeLessonIndex + 1]
+      : null;
+  const isClusterMilestone = activeLesson.order % 4 === 0;
 
   const [step, setStep] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -78,9 +94,52 @@ export function EnglishLessonStudio() {
   const [listeningCheckAnswer, setListeningCheckAnswer] = useState<number | null>(null);
   const [clozePicked, setClozePicked] = useState<Record<string, string>>({});
   const [errorPicked, setErrorPicked] = useState<Record<string, number>>({});
+  const [builderPicked, setBuilderPicked] = useState<Record<string, number[]>>({});
+  const [builderChecked, setBuilderChecked] = useState<Record<string, 'correct' | 'wrong' | undefined>>({});
   const [checkedPhrases, setCheckedPhrases] = useState<Record<string, boolean>>({});
   const [showModelAnswer, setShowModelAnswer] = useState(false);
   const shadowAbortRef = useRef<AbortController | null>(null);
+
+  const handleBuilderAdd = (itemId: string, shuffledIdx: number) => {
+    setBuilderPicked((prev) => {
+      const current = prev[itemId] ?? [];
+      if (current.includes(shuffledIdx)) return prev;
+      return { ...prev, [itemId]: [...current, shuffledIdx] };
+    });
+    setBuilderChecked((prev) => (prev[itemId] ? { ...prev, [itemId]: undefined } : prev));
+  };
+
+  const handleBuilderRemove = (itemId: string, posIdx: number) => {
+    setBuilderPicked((prev) => {
+      const current = prev[itemId] ?? [];
+      return { ...prev, [itemId]: current.filter((_, idx) => idx !== posIdx) };
+    });
+    setBuilderChecked((prev) => (prev[itemId] ? { ...prev, [itemId]: undefined } : prev));
+  };
+
+  const handleBuilderCheck = (item: SentenceBuilderItem) => {
+    const picked = builderPicked[item.id] ?? [];
+    const built = picked.map((sIdx) => item.shuffledChunks[sIdx]);
+    const exactMatch =
+      built.length === item.chunks.length && built.every((chunk, idx) => chunk === item.chunks[idx]);
+    setBuilderChecked((prev) => ({ ...prev, [item.id]: exactMatch ? 'correct' : 'wrong' }));
+  };
+
+  const handleBuilderReveal = (item: SentenceBuilderItem) => {
+    const used = new Set<number>();
+    const orderedIndices = item.chunks.map((targetChunk) => {
+      const idx = item.shuffledChunks.findIndex((c, sIdx) => c === targetChunk && !used.has(sIdx));
+      if (idx >= 0) used.add(idx);
+      return idx;
+    });
+    setBuilderPicked((prev) => ({ ...prev, [item.id]: orderedIndices.filter((i) => i >= 0) }));
+    setBuilderChecked((prev) => ({ ...prev, [item.id]: 'correct' }));
+  };
+
+  const handleBuilderReset = (itemId: string) => {
+    setBuilderPicked((prev) => ({ ...prev, [itemId]: [] }));
+    setBuilderChecked((prev) => ({ ...prev, [itemId]: undefined }));
+  };
 
   const speakers = useMemo(
     () => Array.from(new Set(activeLesson.dialogue.map((d) => d.speaker))),
@@ -112,8 +171,13 @@ export function EnglishLessonStudio() {
     setListeningCheckAnswer(null);
     setClozePicked({});
     setErrorPicked({});
+    setBuilderPicked({});
+    setBuilderChecked({});
     setCheckedPhrases({});
     setShowModelAnswer(false);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
   }, [activeLesson.id]);
 
   useEffect(() => () => stopShadowing(), []);
@@ -199,14 +263,74 @@ export function EnglishLessonStudio() {
       topbarControls={<StudyToolbarControls showFontScale={false} />}
     >
       <div className="mx-auto max-w-[840px] px-3 py-4 sm:px-6 md:px-10 md:py-9 space-y-5 md:space-y-7">
-        {/* Curriculum Unit Strip (Horizontal Snap-Scroll on Mobile, 4-Col Grid on Desktop) */}
+        {/* 3-Cluster Mastery Switcher */}
+        <div
+          role="navigation"
+          aria-label="Chọn chặng lộ trình Tiếng Anh"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+        >
+          {ENGLISH_CLUSTERS.map((cluster) => {
+            const isActiveCluster = cluster.index === activeCluster.index;
+            const unitsInCluster = ENGLISH_LESSONS.filter((l) =>
+              (cluster.unitOrders as readonly number[]).includes(l.order)
+            );
+            const doneCount = unitsInCluster.filter((l) => completedLessons.includes(l.id)).length;
+            const targetUnit =
+              unitsInCluster.find((l) => !completedLessons.includes(l.id)) ?? unitsInCluster[0];
+
+            return (
+              <button
+                key={cluster.examId}
+                type="button"
+                onClick={() => {
+                  if (!isActiveCluster && targetUnit) {
+                    setSearchParams({ unit: targetUnit.id });
+                  }
+                }}
+                className={cn(
+                  'px-3.5 py-2.5 rounded-[8px] border text-left transition-colors cursor-pointer',
+                  isActiveCluster
+                    ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={cn(
+                      'font-mono-meta text-[10.5px] font-semibold uppercase tracking-[0.06em]',
+                      isActiveCluster ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                    )}
+                  >
+                    {cluster.code} · {cluster.rangeLabel.split('·')[0].trim()}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono-meta text-[10.5px] font-semibold',
+                      doneCount === unitsInCluster.length
+                        ? 'text-[var(--semantic-success)]'
+                        : 'text-[var(--text-tertiary)]'
+                    )}
+                  >
+                    {doneCount}/{unitsInCluster.length} bài
+                  </span>
+                </div>
+                <div className="mt-0.5 text-[12.5px] font-medium text-[var(--text-primary)] truncate">
+                  {cluster.themeVi}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Cluster 4-Unit Strip (Horizontal Snap-Scroll on Mobile, 4-Col Grid on Desktop) */}
         <nav
           aria-label="Chọn bài học Tiếng Anh"
           className="flex md:grid md:grid-cols-4 gap-2 md:gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3 sm:mx-0 sm:px-0"
         >
-          {ENGLISH_LESSONS.map((lesson) => {
+          {clusterLessons.map((lesson) => {
             const isActive = lesson.id === activeLesson.id;
             const isCompleted = completedLessons.includes(lesson.id);
+            const unitBestScore = quizScores[lesson.id];
             const isUpcoming = lesson.status === 'upcoming';
 
             return (
@@ -228,31 +352,38 @@ export function EnglishLessonStudio() {
                   <span className="font-mono-meta text-[10.5px] font-semibold text-[var(--accent-primary)]">
                     UNIT {String(lesson.order).padStart(2, '0')}
                   </span>
-                  {isUpcoming ? (
-                    <Lock className="w-3 h-3 text-[var(--text-tertiary)]" />
-                  ) : isCompleted ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)]" />
-                  ) : null}
+                  <div className="flex items-center gap-1">
+                    {unitBestScore !== undefined && (
+                      <span className="font-mono-meta text-[10px] font-semibold text-[var(--semantic-success)]">
+                        {unitBestScore}%
+                      </span>
+                    )}
+                    {isUpcoming ? (
+                      <Lock className="w-3 h-3 text-[var(--text-tertiary)]" />
+                    ) : isCompleted ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)]" />
+                    ) : null}
+                  </div>
                 </div>
                 <div className="mt-1 text-[13px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-2">
                   {lesson.titleVi}
                 </div>
                 <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)] truncate">
-                  {isUpcoming ? 'Lộ trình B1+ – B2' : `~${lesson.estimatedMinutes} phút`}
+                  {isUpcoming ? 'Lộ trình B1+ – B2' : `${lesson.levelCode} · ~${lesson.estimatedMinutes} phút`}
                 </div>
               </button>
             );
           })}
         </nav>
 
-        {/* Cumulative Checkpoint Exam Banner (After 4-Unit Cluster) */}
+        {/* Cumulative Checkpoint Exam Banner (Dynamically Bound to Active 4-Unit Cluster) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3.5 rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-tint)]/55">
           <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
             <Award className="w-4 h-4 mt-0.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.7} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                  Bài Thi Tổng Hợp #{clusterIndex} ({clusterRange})
+                  Bài Thi Tổng Hợp #{activeCluster.index} ({activeCluster.rangeLabel})
                 </span>
                 {checkpointBestScore !== null && (
                   <Badge tone={checkpointBestScore >= 80 ? 'success' : 'neutral'}>
@@ -261,13 +392,17 @@ export function EnglishLessonStudio() {
                 )}
               </div>
               <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5 leading-snug">
-                Ôn tổng hợp 4 phần (Nghe · Đọc · Phản xạ Cụm từ · Nói 60s) và nhận Báo cáo Chẩn đoán lỗ hổng.
+                Ôn tổng hợp 4 phần (Nghe · Đọc · Phản xạ Cụm từ · Nói) cho {activeCluster.code} và nhận Báo cáo Chẩn đoán lỗ hổng.
               </p>
             </div>
           </div>
-          <Link to="/exam" className="shrink-0 w-full sm:w-auto">
+          <Link to={`/exam?exam=${activeCluster.examId}`} className="shrink-0 w-full sm:w-auto">
             <Button variant="primary" size="sm" className="w-full sm:w-auto justify-center">
-              <span>{checkpointBestScore !== null ? 'Thi lại Tổng hợp' : 'Vào Bài Thi #1'}</span>
+              <span>
+                {checkpointBestScore !== null
+                  ? `Thi lại Tổng hợp #${activeCluster.index}`
+                  : `Vào Bài Thi #${activeCluster.index}`}
+              </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
@@ -1129,6 +1264,21 @@ export function EnglishLessonStudio() {
               </article>
             )}
 
+            {/* Interactive Sentence Builder (Active Production Bridge from Sentence Frames) */}
+            {sentenceBuilders.length > 0 && (
+              <UnitSentenceBuilderLab
+                items={sentenceBuilders}
+                accent={accent}
+                pickedByItem={builderPicked}
+                checkedByItem={builderChecked}
+                onAddChunk={handleBuilderAdd}
+                onRemoveChunk={handleBuilderRemove}
+                onCheckItem={handleBuilderCheck}
+                onRevealItem={handleBuilderReveal}
+                onResetItem={handleBuilderReset}
+              />
+            )}
+
             {/* Related Readings Deep-Links */}
             {lecture && lecture.relatedReadings.length > 0 && (
               <div className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2.5">
@@ -1173,6 +1323,48 @@ export function EnglishLessonStudio() {
         {/* STEP 4 — Multi-Modal Practice Lab (Phần 1 Listening Cloze + Phần 2 Error Spotting + Phần 3 Active Recall Quiz + Phần 4 Guided Speaking) */}
         {step === 3 && (
           <section className="editorial-card-fade space-y-5">
+            {/* Step 4 Mastery Progress Strip */}
+            {lecture?.practiceLab && (
+              <div
+                aria-label="Tiến độ phòng thực hành"
+                className="p-3.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-[12px]"
+              >
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Tiến độ Thực hành {activeLesson.code.split('·').pop()?.trim()}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5 font-mono-meta text-[11px]">
+                  <Badge tone="neutral">
+                    Nghe{' '}
+                    {
+                      lecture.practiceLab.listeningCloze.filter(
+                        (item) => clozePicked[item.id] === item.answer
+                      ).length
+                    }
+                    /{lecture.practiceLab.listeningCloze.length}
+                  </Badge>
+                  <Badge tone="neutral">
+                    Soi lỗi{' '}
+                    {
+                      lecture.practiceLab.errorSpotting.filter(
+                        (item) => errorPicked[item.id] === item.errorIndex
+                      ).length
+                    }
+                    /{lecture.practiceLab.errorSpotting.length}
+                  </Badge>
+                  <Badge tone={submitted && scorePercent >= 80 ? 'success' : 'neutral'}>
+                    Trắc nghiệm {submitted ? `${correctCount}/${activeLesson.quiz.length}` : `${Object.keys(answers).length}/${activeLesson.quiz.length}`}
+                  </Badge>
+                  <Badge tone="neutral">
+                    Nói{' '}
+                    {
+                      lecture.speakingChallenge.targetPhrases.filter((p) => checkedPhrases[p]).length
+                    }
+                    /{lecture.speakingChallenge.targetPhrases.length}
+                  </Badge>
+                </div>
+              </div>
+            )}
+
             {/* Phần 1 (Listening Cloze) + Phần 2 (Error Spotting) */}
             {lecture && (
               <UnitDrillLab
@@ -1334,7 +1526,71 @@ export function EnglishLessonStudio() {
               />
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+            {/* Roadmap Progression Footer: Next Unit or Cluster Checkpoint Milestone */}
+            <div className="p-4 sm:p-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-mono-meta text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--accent-primary)]">
+                  {isClusterMilestone
+                    ? `Cột mốc hoàn tất ${activeCluster.code} (${activeCluster.rangeLabel})`
+                    : 'Bước tiếp theo trên lộ trình'}
+                </div>
+                <div className="text-[14.5px] font-semibold text-[var(--text-primary)] leading-snug">
+                  {isClusterMilestone
+                    ? `Chinh phục Bài Thi Tổng Hợp #${activeCluster.index}`
+                    : nextLesson
+                      ? `Unit ${String(nextLesson.order).padStart(2, '0')} · ${nextLesson.titleVi}`
+                      : 'Hoàn tất trọn vẹn 12 bài học A2–B2'}
+                </div>
+                <p className="text-[12.5px] text-[var(--text-secondary)]">
+                  {isClusterMilestone
+                    ? 'Kiểm chứng tổng hợp 4 kỹ năng Nghe · Đọc · Cụm từ · Nói trước khi bước sang chặng kế tiếp.'
+                    : nextLesson
+                      ? nextLesson.subtitleVi
+                      : 'Thử sức Bài Thi Tổng Hợp #3 hoặc ôn kho SRS để giữ vững phản xạ B2.'}
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                {isClusterMilestone ? (
+                  <>
+                    <Link to={`/exam?exam=${activeCluster.examId}`} className="w-full sm:w-auto">
+                      <Button variant="primary" size="sm" className="w-full sm:w-auto justify-center">
+                        <span>Vào Bài Thi #{activeCluster.index}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Button>
+                    </Link>
+                    {nextLesson && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSearchParams({ unit: nextLesson.id })}
+                        className="w-full sm:w-auto justify-center"
+                      >
+                        <span>Sang Unit {String(nextLesson.order).padStart(2, '0')}</span>
+                      </Button>
+                    )}
+                  </>
+                ) : nextLesson ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setSearchParams({ unit: nextLesson.id })}
+                    className="w-full sm:w-auto justify-center"
+                  >
+                    <span>Học tiếp Unit {String(nextLesson.order).padStart(2, '0')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                ) : (
+                  <Link to="/exam?exam=en-checkpoint-3" className="w-full sm:w-auto">
+                    <Button variant="primary" size="sm" className="w-full sm:w-auto justify-center">
+                      <span>Vào Bài Thi Cổng B2</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
               <Button variant="ghost" onClick={() => goToStep(2)} className="w-full sm:w-auto justify-center">
                 ← Quay lại Trục thời gian
               </Button>
