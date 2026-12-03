@@ -377,7 +377,16 @@ export function UnitSpeakingLab({
         </div>
       </div>
 
-      <VoiceRecorder label="Thu âm bài nói ứng dụng của bạn" />
+      <VoiceRecorder
+        label="Thu âm bài nói ứng dụng của bạn"
+        locale={accent}
+        targetPhrases={lecture.speakingChallenge.targetPhrases}
+        onPhraseMatched={(phrase) => {
+          if (!checkedPhrases[phrase]) {
+            onTogglePhrase(phrase);
+          }
+        }}
+      />
 
       {lab?.speakingGuide && (
         <div className="pt-1">

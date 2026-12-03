@@ -7,6 +7,7 @@ import {
   Layers,
   LayoutGrid,
   RotateCw,
+  Search,
   AlertCircle,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { ShortcutsModal } from './ShortcutsModal';
 import { ComingSoonPreview } from './ComingSoonPreview';
 import { InspectorSlot } from './InspectorSlot';
+import { EnglishQuickLookupModal } from '@langs/english/components/EnglishQuickLookupModal';
 import { speechService } from '@core/speech/speechService';
 import { cn } from '@shared/cn';
 
@@ -44,6 +46,8 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
   const setZenMode = useAppStore((s) => s.setZenMode);
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
+  const quickLookupOpen = useAppStore((s) => s.quickLookupOpen);
+  const setQuickLookupOpen = useAppStore((s) => s.setQuickLookupOpen);
   const speechFallbackNotice = useAppStore((s) => s.speechFallbackNotice);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
   const storageWarning = useAppStore((s) => s.storageWarning);
@@ -63,6 +67,18 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
   const isComingSoon = plugin.meta.status === 'coming_soon';
   const showSidebar = !zenMode;
+
+  useEffect(() => {
+    if (activeLang !== 'en' || isComingSoon) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickLookupOpen(!useAppStore.getState().quickLookupOpen);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeLang, isComingSoon, setQuickLookupOpen]);
 
   return (
     <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -189,6 +205,21 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
           </div>
 
           <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end overflow-x-auto no-scrollbar">
+            {activeLang === 'en' && !isComingSoon && (
+              <button
+                type="button"
+                onClick={() => setQuickLookupOpen(true)}
+                aria-label="Tra nhanh Từ điển Tiếng Anh"
+                title="Tra nhanh 8.648 từ CEFR & Phrasal Verbs (Ctrl+K)"
+                className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <Search className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                <span>Tra từ</span>
+                <span className="hidden lg:inline font-mono-meta text-[10px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
+                  Ctrl K
+                </span>
+              </button>
+            )}
             {!isComingSoon && topbarControls}
           </div>
         </header>
@@ -264,6 +295,12 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
       )}
 
       <ShortcutsModal />
+      {activeLang === 'en' && (
+        <EnglishQuickLookupModal
+          open={quickLookupOpen}
+          onClose={() => setQuickLookupOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -798,7 +798,14 @@ export function EnglishGradedReader() {
                 })}
               </div>
 
-              <VoiceRecorder label="Thu âm bài tóm tắt 60 giây của bạn" />
+              <VoiceRecorder
+                label="Thu âm bài tóm tắt 60 giây của bạn"
+                locale={accent}
+                targetPhrases={retellPhrases}
+                onPhraseMatched={(phrase) =>
+                  setRetellChecked((prev) => (prev[phrase] ? prev : { ...prev, [phrase]: true }))
+                }
+              />
             </section>
 
             {/* Prev / Next Article Navigation */}

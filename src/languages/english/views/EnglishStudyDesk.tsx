@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, RotateCw, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Flame, Headphones, MessageSquare, Mic, RotateCw, Search, Sparkles } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { useAppStore } from '@core/stores/useAppStore';
 import { isCardDue } from '@core/srs/engine';
@@ -42,6 +42,23 @@ function buildLast84DaysLedger(activityByDate: Record<string, number>) {
   return days;
 }
 
+function computeConsecutiveStreak(activityByDate: Record<string, number>): number {
+  const toIso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const cursor = new Date();
+  // If user hasn't studied yet today, count streak ending yesterday so they see what's at stake
+  if (!activityByDate[toIso(cursor)]) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  let streak = 0;
+  while ((activityByDate[toIso(cursor)] ?? 0) > 0) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+const DAILY_ACTION_GOAL = 5;
 const EMPTY_RECORD: Record<string, number> = {};
 
 export function EnglishStudyDesk() {
@@ -55,6 +72,7 @@ export function EnglishStudyDesk() {
   const activityByDate = rawActivityByDate ?? EMPTY_RECORD;
   const readReadings = rawReadReadings ?? EMPTY_RECORD;
   const inspectVocab = useAppStore((s) => s.inspectVocab);
+  const setQuickLookupOpen = useAppStore((s) => s.setQuickLookupOpen);
 
   const dueCards = srsCards.filter((card) => isCardDue(card));
   const masteredCount = srsCards.filter((card) => card.state === 'mastered').length;
@@ -70,6 +88,8 @@ export function EnglishStudyDesk() {
 
   const ledgerDays = useMemo(() => buildLast84DaysLedger(activityByDate), [activityByDate]);
   const todayActions = ledgerDays[ledgerDays.length - 1]?.count ?? 0;
+  const streakDays = useMemo(() => computeConsecutiveStreak(activityByDate), [activityByDate]);
+  const dailyGoalPct = Math.min(100, Math.round((todayActions / DAILY_ACTION_GOAL) * 100));
 
   const activeLesson =
     ENGLISH_LESSONS.find((l) => l.status === 'available' && !completedLessons.includes(l.id)) ??
@@ -267,7 +287,40 @@ export function EnglishStudyDesk() {
                 Phiên Học Dẫn Dắt Hôm Nay (~15 phút · Nghe → Đọc → Nói → Khóa SRS)
               </h2>
             </div>
-            <Badge tone="accent">Hôm nay: {todayActions} hoạt động</Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone={streakDays > 0 ? 'success' : 'outline'}>
+                <Flame className="w-3 h-3" />
+                <span>Chuỗi {streakDays} ngày</span>
+              </Badge>
+              <Badge tone={todayActions >= DAILY_ACTION_GOAL ? 'success' : 'accent'}>
+                Mục tiêu: {todayActions}/{DAILY_ACTION_GOAL} ({dailyGoalPct}%)
+              </Badge>
+            </div>
+          </div>
+
+          <div className="h-[4px] w-full rounded-full bg-[var(--bg-surface)] overflow-hidden">
+            <div
+              className="h-full bg-[var(--accent-primary)] transition-all duration-300"
+              style={{ width: `${Math.max(4, dailyGoalPct)}%` }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/foundations?tab=roleplay"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[7px] border border-[var(--accent-border)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Nhập vai 8 Tình huống Đời sống</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setQuickLookupOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Tra nhanh 8.648 từ & Phrasal Verbs (Ctrl+K)</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">

@@ -1,33 +1,136 @@
-import { useEffect, useRef, useState } from 'react';
-import { Mic, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Mic, RotateCcw, Sparkles, Square, Trash2 } from 'lucide-react';
 import { cn } from '@shared/cn';
 
-interface VoiceRecorderProps {
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  length: number;
+  [index: number]: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: SpeechRecognitionResultLike;
+  };
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+function normalizeForMatch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export interface VoiceRecorderProps {
   label?: string;
   compact?: boolean;
   className?: string;
+  locale?: string;
+  targetPhrases?: string[];
+  onPhraseMatched?: (phrase: string) => void;
 }
 
 /**
- * 100% local in-browser Voice Mirror using MediaRecorder API.
- * Recordings stay strictly in RAM (Object URL) and are never uploaded.
+ * 100% local in-browser Voice Mirror + Live Speech-to-Text Coach.
+ * Audio recordings stay strictly in RAM (Object URL) and are never uploaded.
+ * When SpeechRecognition is supported, transcribes live English speech, calculates WPM,
+ * and auto-detects target phrases to give immediate speaking feedback.
  */
 export function VoiceRecorder({
   label = 'Thu âm giọng bạn để tự đối chiếu',
   compact = false,
   className,
+  locale = 'en-US',
+  targetPhrases,
+  onPhraseMatched,
 }: VoiceRecorderProps) {
   const [status, setStatus] = useState<'idle' | 'recording' | 'recorded'>('idle');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [finalTranscript, setFinalTranscript] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const notifiedPhrasesRef = useRef<Set<string>>(new Set());
+  const onPhraseMatchedRef = useRef(onPhraseMatched);
+  onPhraseMatchedRef.current = onPhraseMatched;
+
+  const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
+  const fullTranscript = `${finalTranscript} ${interimTranscript}`.trim();
+
+  const matchedPhrases = useMemo(() => {
+    if (!targetPhrases || targetPhrases.length === 0 || !fullTranscript) return [];
+    const normTranscript = normalizeForMatch(fullTranscript);
+    return targetPhrases.filter((phrase) => {
+      const normPhrase = normalizeForMatch(phrase);
+      if (!normPhrase) return false;
+      if (normTranscript.includes(normPhrase)) return true;
+      const tokens = normPhrase.split(' ').filter((w) => w.length > 2);
+      return tokens.length >= 2 && tokens.every((w) => normTranscript.includes(w));
+    });
+  }, [targetPhrases, fullTranscript]);
+
+  useEffect(() => {
+    if (!onPhraseMatchedRef.current || matchedPhrases.length === 0) return;
+    for (const phrase of matchedPhrases) {
+      if (!notifiedPhrasesRef.current.has(phrase)) {
+        notifiedPhrasesRef.current.add(phrase);
+        onPhraseMatchedRef.current(phrase);
+      }
+    }
+  }, [matchedPhrases]);
+
+  const stopRecognition = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore already-stopped recognition instance
+      }
+      recognitionRef.current = null;
+    }
+  };
 
   const cleanupStream = () => {
+    stopRecognition();
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
@@ -45,6 +148,44 @@ export function VoiceRecorder({
     };
   }, [audioUrl]);
 
+  const startRecognition = () => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
+    try {
+      const rec = new Ctor();
+      rec.lang = locale;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (event) => {
+        let addedFinal = '';
+        let liveInterim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const text = res[0]?.transcript ?? '';
+          if (res.isFinal) {
+            addedFinal += `${text} `;
+          } else {
+            liveInterim += `${text} `;
+          }
+        }
+        if (addedFinal.trim()) {
+          setFinalTranscript((prev) => `${prev} ${addedFinal}`.trim());
+        }
+        setInterimTranscript(liveInterim.trim());
+      };
+      rec.onerror = () => {
+        // Keep audio recording running smoothly even if speech recognition hits an error
+      };
+      rec.onend = () => {
+        setInterimTranscript('');
+      };
+      rec.start();
+      recognitionRef.current = rec;
+    } catch {
+      recognitionRef.current = null;
+    }
+  };
+
   const startRecording = async () => {
     setErrorMsg(null);
     if (
@@ -60,6 +201,9 @@ export function VoiceRecorder({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       chunksRef.current = [];
+      setFinalTranscript('');
+      setInterimTranscript('');
+      notifiedPhrasesRef.current.clear();
 
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
@@ -86,6 +230,7 @@ export function VoiceRecorder({
       };
 
       recorder.start();
+      startRecognition();
       setElapsedSec(0);
       setStatus('recording');
       timerRef.current = window.setInterval(() => {
@@ -99,6 +244,7 @@ export function VoiceRecorder({
   };
 
   const stopRecording = () => {
+    stopRecognition();
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       recorderRef.current.stop();
     } else {
@@ -111,12 +257,18 @@ export function VoiceRecorder({
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl(null);
     setElapsedSec(0);
+    setFinalTranscript('');
+    setInterimTranscript('');
+    notifiedPhrasesRef.current.clear();
     setStatus('idle');
     setErrorMsg(null);
   };
 
   const formatTime = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  const wordCount = fullTranscript ? fullTranscript.split(/\s+/).filter(Boolean).length : 0;
+  const speakingWpm = wordCount >= 4 && elapsedSec >= 3 ? Math.round((wordCount / elapsedSec) * 60) : null;
 
   return (
     <div
@@ -144,7 +296,9 @@ export function VoiceRecorder({
             </div>
             {!compact && status === 'idle' && (
               <div className="text-[11px] text-[var(--text-tertiary)]">
-                Lưu tạm cục bộ trên trình duyệt — không gửi dữ liệu ra ngoài.
+                {speechSupported
+                  ? 'Lưu cục bộ + tự động chép lời & chấm cụm từ mục tiêu trực tiếp khi bạn nói.'
+                  : 'Lưu tạm cục bộ trên trình duyệt — không gửi dữ liệu ra ngoài.'}
               </div>
             )}
           </div>
@@ -155,7 +309,7 @@ export function VoiceRecorder({
             <button
               type="button"
               onClick={() => void startRecording()}
-              className="tactile-press inline-flex items-center gap-1.5 h-8 px-3 rounded-[6px] border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[12px] font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors cursor-pointer"
+              className="tactile-press inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[6px] border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[12px] font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5" />
               <span>Bắt đầu thu</span>
@@ -166,7 +320,7 @@ export function VoiceRecorder({
             <button
               type="button"
               onClick={stopRecording}
-              className="tactile-press inline-flex items-center gap-1.5 h-8 px-3 rounded-[6px] border border-[var(--semantic-danger)] bg-[var(--semantic-danger)] text-[12px] font-semibold text-white cursor-pointer"
+              className="tactile-press inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[6px] border border-[var(--semantic-danger)] bg-[var(--semantic-danger)] text-[12px] font-semibold text-white cursor-pointer"
             >
               <Square className="w-3 h-3 fill-current" />
               <span>Dừng thu</span>
@@ -178,7 +332,7 @@ export function VoiceRecorder({
               <button
                 type="button"
                 onClick={() => void startRecording()}
-                className="tactile-press inline-flex items-center gap-1 h-7 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="tactile-press inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Thu lại</span>
@@ -187,7 +341,7 @@ export function VoiceRecorder({
                 type="button"
                 onClick={clearRecording}
                 aria-label="Xóa bản thu"
-                className="tactile-press inline-flex items-center justify-center h-7 w-7 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-tertiary)] hover:text-[var(--semantic-danger)] hover:border-[var(--semantic-danger)] cursor-pointer"
+                className="tactile-press inline-flex items-center justify-center h-8 w-8 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-tertiary)] hover:text-[var(--semantic-danger)] hover:border-[var(--semantic-danger)] cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -195,6 +349,49 @@ export function VoiceRecorder({
           )}
         </div>
       </div>
+
+      {/* Live / Final Speech-to-Text Transcript & Target Phrase Coverage */}
+      {fullTranscript && (
+        <div className="mt-2.5 p-3 rounded-[7px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)]">
+              <Sparkles className="w-3 h-3" />
+              <span>Bản chép lời trực tiếp ({locale === 'en-GB' ? 'UK' : 'US'})</span>
+            </span>
+            <div className="flex items-center gap-2 font-mono-meta text-[var(--text-tertiary)]">
+              <span>{wordCount} từ</span>
+              {speakingWpm && <span>· ~{speakingWpm} từ/phút</span>}
+              {targetPhrases && targetPhrases.length > 0 && (
+                <span className="text-[var(--semantic-success)] font-semibold">
+                  · Trúng {matchedPhrases.length}/{targetPhrases.length} cụm
+                </span>
+              )}
+            </div>
+          </div>
+
+          <p lang="en" className="text-[13.5px] text-[var(--text-primary)] leading-relaxed">
+            {finalTranscript}
+            {interimTranscript && (
+              <span className="text-[var(--text-tertiary)] italic"> {interimTranscript}</span>
+            )}
+          </p>
+
+          {matchedPhrases.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {matchedPhrases.map((p) => (
+                <span
+                  key={p}
+                  lang="en"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[var(--semantic-success-tint)] text-[var(--semantic-success)] text-[11px] font-medium"
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{p}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {status === 'recorded' && audioUrl && (
         <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]">

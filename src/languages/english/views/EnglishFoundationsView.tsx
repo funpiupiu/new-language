@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Headphones, RotateCcw, Search, Volume2, Waves } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowRight, Headphones, MessageSquare, RotateCcw, Search, Volume2, Waves } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
 import {
@@ -7,6 +8,8 @@ import {
   ENGLISH_MINIMAL_PAIRS,
   ENGLISH_ROOT_FAMILIES,
 } from '@langs/english/data/foundations';
+import { EVERYDAY_SCENARIOS } from '@langs/english/data/everydayScenarios';
+import { EverydayRoleplayLab } from '@langs/english/components/EverydayRoleplayLab';
 import { loadWordRoots500, type BorrorRootItem } from '@langs/english/data/loader';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { Badge } from '@ds/primitives/Badge';
@@ -16,7 +19,28 @@ import { useAppStore } from '@core/stores/useAppStore';
 import { cn } from '@shared/cn';
 
 export function EnglishFoundationsView() {
-  const [tab, setTab] = useState<'phonetics' | 'connected' | 'roots'>('phonetics');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const [tab, setTab] = useState<'phonetics' | 'connected' | 'roots' | 'roleplay'>(() =>
+    tabParam === 'connected' || tabParam === 'roots' || tabParam === 'roleplay'
+      ? tabParam
+      : 'phonetics'
+  );
+
+  useEffect(() => {
+    if (tabParam === 'phonetics' || tabParam === 'connected' || tabParam === 'roots' || tabParam === 'roleplay') {
+      setTab(tabParam);
+    }
+  }, [tabParam]);
+
+  const selectTab = (next: 'phonetics' | 'connected' | 'roots' | 'roleplay') => {
+    setTab(next);
+    if (next === 'phonetics') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ tab: next });
+    }
+  };
   const [phoneticsMode, setPhoneticsMode] = useState<'study' | 'drill'>('study');
   const [rootOriginFilter, setRootOriginFilter] = useState<'all' | 'Latin' | 'Greek'>('all');
   const [rootSourceMode, setRootSourceMode] = useState<'curated' | 'borror500'>('curated');
@@ -35,6 +59,7 @@ export function EnglishFoundationsView() {
 
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const prefs = useAppStore((s) => s.data.prefsByLang.en);
+  const accent = prefs.englishAccent ?? 'en-US';
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
 
   const filteredBorrorRoots = useMemo(() => {
@@ -112,7 +137,7 @@ export function EnglishFoundationsView() {
           <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] w-fit max-w-full">
             <button
               type="button"
-              onClick={() => setTab('phonetics')}
+              onClick={() => selectTab('phonetics')}
               className={cn(
                 'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'phonetics'
@@ -124,7 +149,7 @@ export function EnglishFoundationsView() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('connected')}
+              onClick={() => selectTab('connected')}
               className={cn(
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'connected'
@@ -137,7 +162,7 @@ export function EnglishFoundationsView() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('roots')}
+              onClick={() => selectTab('roots')}
               className={cn(
                 'px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 tab === 'roots'
@@ -146,6 +171,19 @@ export function EnglishFoundationsView() {
               )}
             >
               {ENGLISH_ROOT_FAMILIES.length} Gốc từ Latin–Hy Lạp
+            </button>
+            <button
+              type="button"
+              onClick={() => selectTab('roleplay')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0',
+                tab === 'roleplay'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+              <span>{EVERYDAY_SCENARIOS.length} Tình huống Đời sống</span>
             </button>
           </div>
         </header>
@@ -233,7 +271,7 @@ export function EnglishFoundationsView() {
                                 {side.meaningVi}
                               </div>
                             </div>
-                            <AudioTrigger text={side.word} locale="en-US" compact />
+                            <AudioTrigger text={side.word} locale={accent} compact />
                           </div>
                         ))}
                       </div>
@@ -350,7 +388,7 @@ export function EnglishFoundationsView() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {ENGLISH_CONNECTED_SPEECH.map((rule) => (
                 <article
                   key={rule.id}
@@ -393,7 +431,7 @@ export function EnglishFoundationsView() {
                             {ex.meaningVi}
                           </div>
                         </div>
-                        <AudioTrigger text={ex.writtenEn.replace(/ · /g, ', ')} locale="en-US" compact />
+                        <AudioTrigger text={ex.writtenEn.replace(/ · /g, ', ')} locale={accent} compact />
                       </div>
                     ))}
                   </div>
@@ -490,7 +528,7 @@ export function EnglishFoundationsView() {
                 ))}
               </div>
             ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredRoots.map((family) => (
               <article
                 key={family.id}
@@ -561,7 +599,7 @@ export function EnglishFoundationsView() {
                             </div>
                           </div>
                         )}
-                        <AudioTrigger text={item.word} locale="en-US" compact />
+                        <AudioTrigger text={item.word} locale={accent} compact />
                       </div>
                     );
                   })}
@@ -572,6 +610,9 @@ export function EnglishFoundationsView() {
             )}
           </div>
         )}
+
+        {/* Tab 4: Everyday-Life Interactive Roleplay Studio */}
+        {tab === 'roleplay' && <EverydayRoleplayLab accent={accent} />}
       </div>
     </AppShell>
   );

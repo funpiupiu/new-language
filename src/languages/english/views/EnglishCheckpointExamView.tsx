@@ -777,7 +777,14 @@ export function EnglishCheckpointExamView() {
                 </div>
               </div>
 
-              <VoiceRecorder label="Thu âm bài nói của bạn để tự nghe lại và chấm Rubric" />
+              <VoiceRecorder
+                label="Thu âm bài nói của bạn để tự nghe lại và chấm Rubric"
+                locale={accent}
+                targetPhrases={exam.speaking.targetPhrases}
+                onPhraseMatched={(phrase) =>
+                  setUsedPhrases((prev) => (prev[phrase] ? prev : { ...prev, [phrase]: true }))
+                }
+              />
 
               {/* Model Answer Reveal */}
               <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">

@@ -35,6 +35,7 @@ interface AppStoreState {
   inspectedContext: InspectedContext | null;
   zenMode: boolean;
   shortcutsOpen: boolean;
+  quickLookupOpen: boolean;
   storageWarning: string | null;
   speechFallbackNotice: string | null;
   toast: ToastNotice | null;
@@ -52,6 +53,7 @@ interface AppStoreState {
   setZenMode: (value: boolean) => void;
   toggleZenMode: () => void;
   setShortcutsOpen: (open: boolean) => void;
+  setQuickLookupOpen: (open: boolean) => void;
 
   inspectVocab: (vocabId: string | null, context?: InspectedContext | null) => void;
   saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
@@ -111,6 +113,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   inspectedContext: null,
   zenMode: false,
   shortcutsOpen: false,
+  quickLookupOpen: false,
   storageWarning: null,
   speechFallbackNotice: null,
   toast: null,
@@ -192,6 +195,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   toggleZenMode: () => set((s) => ({ zenMode: !s.zenMode })),
 
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+  setQuickLookupOpen: (open) => set({ quickLookupOpen: open }),
 
   inspectVocab: (vocabId, context = null) =>
     set({ inspectedVocabId: vocabId, inspectedContext: vocabId ? context : null }),

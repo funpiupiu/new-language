@@ -408,6 +408,89 @@ export async function loadSciqQuizBank(): Promise<SciqQuizBank | null> {
   }
 }
 
+let allSearchCache: EnglishVocabEntry[] | null = null;
+let allSearchInFlight: Promise<EnglishVocabEntry[]> | null = null;
+
+/**
+ * Loads curated entries + all 6 CEFR shards + Phrasal Verbs once and caches
+ * a deduplicated array for instant cross-level dictionary lookup (Ctrl+K).
+ */
+export async function loadAllEnglishLexiconForSearch(): Promise<EnglishVocabEntry[]> {
+  if (allSearchCache) return allSearchCache;
+  if (allSearchInFlight) return allSearchInFlight;
+
+  allSearchInFlight = (async () => {
+    const byKey = new Map<string, EnglishVocabEntry>();
+    for (const entry of Object.values(ENGLISH_VOCAB_MAP)) {
+      byKey.set(entry.word.toLowerCase(), entry);
+    }
+
+    const [shards, phrasal] = await Promise.all([
+      Promise.all(CEFR_SHARD_LEVELS.map((lvl) => loadLexiconShard(lvl).catch(() => []))),
+      loadPhrasalVerbs().catch(() => null),
+    ]);
+
+    for (const list of shards) {
+      for (const entry of list) {
+        const key = entry.word.toLowerCase();
+        if (!byKey.has(key) || byKey.get(key)?.source !== 'curated') {
+          byKey.set(key, entry);
+        }
+      }
+    }
+
+    if (phrasal) {
+      for (const item of phrasal.items) {
+        const key = item.word.toLowerCase();
+        if (!byKey.has(key)) {
+          byKey.set(key, item);
+        }
+      }
+    }
+
+    allSearchCache = Array.from(byKey.values());
+    return allSearchCache;
+  })().finally(() => {
+    allSearchInFlight = null;
+  });
+
+  return allSearchInFlight;
+}
+
+/**
+ * Ranks English lexicon matches: exact word > prefix word > substring word > Vietnamese meaning.
+ */
+export function searchEnglishLexicon(
+  entries: EnglishVocabEntry[],
+  query: string,
+  limit = 24
+): EnglishVocabEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    return entries.filter((e) => e.source === 'curated' || e.isNgsl).slice(0, limit);
+  }
+
+  const exact: EnglishVocabEntry[] = [];
+  const prefix: EnglishVocabEntry[] = [];
+  const wordSub: EnglishVocabEntry[] = [];
+  const meaningSub: EnglishVocabEntry[] = [];
+
+  for (const entry of entries) {
+    const w = entry.word.toLowerCase();
+    if (w === q) {
+      exact.push(entry);
+    } else if (w.startsWith(q)) {
+      prefix.push(entry);
+    } else if (w.includes(q)) {
+      wordSub.push(entry);
+    } else if (entry.meaningVi.toLowerCase().includes(q)) {
+      meaningSub.push(entry);
+    }
+  }
+
+  return [...exact, ...prefix, ...wordSub, ...meaningSub].slice(0, limit);
+}
+
 /**
  * Test helper to clear in-memory caches between test runs.
  */
@@ -427,4 +510,6 @@ export function resetLexiconLoaderCache(): void {
   knowledgeIndexCache = null;
   knowledgeDomainCache.clear();
   sciqBankCache = null;
+  allSearchCache = null;
+  allSearchInFlight = null;
 }
