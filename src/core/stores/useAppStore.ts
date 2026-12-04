@@ -15,6 +15,18 @@ import {
   createDefaultAppData,
   ensureLangPrefs,
 } from '@core/repositories/localStorageRepo';
+import {
+  detectAuthBackendMode,
+  getActiveSession,
+  loadProgressForSession,
+  loginAccountService,
+  logoutAccountService,
+  registerAccountService,
+  saveProgressForSession,
+  updateLocalDisplayName,
+  type AuthBackendMode,
+  type AuthUser,
+} from '@core/auth/authService';
 import { createInitialSrsCard, isCardDue, reviewSrsCard } from '@core/srs/engine';
 
 export interface ToastNotice {
@@ -37,6 +49,9 @@ interface AppStoreState {
   shortcutsOpen: boolean;
   quickLookupOpen: boolean;
   aiSettingsOpen: boolean;
+  authModalOpen: boolean;
+  currentUser: AuthUser | null;
+  authBackendMode: AuthBackendMode;
   storageWarning: string | null;
   speechFallbackNotice: string | null;
   toast: ToastNotice | null;
@@ -56,6 +71,20 @@ interface AppStoreState {
   setShortcutsOpen: (open: boolean) => void;
   setQuickLookupOpen: (open: boolean) => void;
   setAiSettingsOpen: (open: boolean) => void;
+  setAuthModalOpen: (open: boolean) => void;
+  registerAccount: (args: {
+    username: string;
+    displayName: string;
+    password: string;
+    carryGuestProgress?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  loginAccount: (args: {
+    username: string;
+    password: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  logoutAccount: () => Promise<void>;
+  updateAccountDisplayName: (displayName: string) => void;
+  syncAccountProgress: () => Promise<boolean>;
 
   inspectVocab: (vocabId: string | null, context?: InspectedContext | null) => void;
   saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
@@ -84,7 +113,7 @@ function persistData(
   set: (partial: Partial<AppStoreState>) => void
 ): void {
   mutationSeq += 1;
-  void appRepository.save(data).then((res) => {
+  void saveProgressForSession(getActiveSession(), data).then((res) => {
     if (!res.ok && res.warning) {
       set({ storageWarning: res.warning });
     }
@@ -117,6 +146,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   shortcutsOpen: false,
   quickLookupOpen: false,
   aiSettingsOpen: false,
+  authModalOpen: false,
+  currentUser: getActiveSession()?.user ?? null,
+  authBackendMode: 'local-browser',
   storageWarning: null,
   speechFallbackNotice: null,
   toast: null,
@@ -124,13 +156,20 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   hydrate: async () => {
     if (get().initialized) return;
     const seqAtStart = mutationSeq;
-    const loaded = await appRepository.load();
+    const mode = await detectAuthBackendMode();
+    const session = getActiveSession();
+    const loaded = await loadProgressForSession(session);
     // Prevent stale async hydration from overwriting newer user interactions
     if (get().initialized || mutationSeq !== seqAtStart) return;
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-lang', loaded.activeLang);
     }
-    set({ data: loaded, initialized: true });
+    set({
+      data: loaded,
+      initialized: true,
+      currentUser: session?.user ?? null,
+      authBackendMode: mode,
+    });
   },
 
   setActiveLang: (lang) => {
@@ -200,6 +239,79 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setQuickLookupOpen: (open) => set({ quickLookupOpen: open }),
   setAiSettingsOpen: (open) => set({ aiSettingsOpen: open }),
+  setAuthModalOpen: (open) => set({ authModalOpen: open }),
+
+  registerAccount: async ({ username, displayName, password, carryGuestProgress = true }) => {
+    const res = await registerAccountService({ username, displayName, password });
+    if (!res.ok) return { ok: false, error: res.error };
+
+    const nextData = carryGuestProgress
+      ? { ...get().data, updatedAt: new Date().toISOString() }
+      : createDefaultAppData();
+
+    await saveProgressForSession(res.session, nextData);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', nextData.activeLang);
+    }
+    set({
+      currentUser: res.session.user,
+      authBackendMode: res.session.mode,
+      data: nextData,
+      inspectedVocabId: null,
+    });
+    get().showToast(`Chào mừng ${res.session.user.displayName}! Tiến trình riêng của bạn đã sẵn sàng.`, 'success');
+    return { ok: true };
+  },
+
+  loginAccount: async ({ username, password }) => {
+    const res = await loginAccountService({ username, password });
+    if (!res.ok) return { ok: false, error: res.error };
+
+    const loaded = await loadProgressForSession(res.session);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', loaded.activeLang);
+    }
+    set({
+      currentUser: res.session.user,
+      authBackendMode: res.session.mode,
+      data: loaded,
+      inspectedVocabId: null,
+    });
+    get().showToast(`Đã đăng nhập tài khoản ${res.session.user.displayName}.`, 'success');
+    return { ok: true };
+  },
+
+  logoutAccount: async () => {
+    await logoutAccountService();
+    const guestData = await loadProgressForSession(null);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', guestData.activeLang);
+    }
+    set({
+      currentUser: null,
+      data: guestData,
+      inspectedVocabId: null,
+    });
+    get().showToast('Đã đăng xuất. Đang ở chế độ Khách cục bộ.');
+  },
+
+  updateAccountDisplayName: (displayName) => {
+    const updated = updateLocalDisplayName(displayName);
+    if (updated) {
+      set({ currentUser: updated });
+      get().showToast('Đã cập nhật tên hiển thị.', 'success');
+    }
+  },
+
+  syncAccountProgress: async () => {
+    const session = getActiveSession();
+    if (!session) return false;
+    const res = await saveProgressForSession(session, get().data);
+    if (res.ok) {
+      get().showToast('Đã lưu và đồng bộ tiến trình tài khoản.', 'success');
+    }
+    return res.ok;
+  },
 
   inspectVocab: (vocabId, context = null) =>
     set({ inspectedVocabId: vocabId, inspectedContext: vocabId ? context : null }),

@@ -10,6 +10,7 @@ import {
   RotateCw,
   Search,
   Sparkles,
+  User,
   AlertCircle,
   X,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { ShortcutsModal } from './ShortcutsModal';
 import { AiSettingsModal } from './AiSettingsModal';
+import { AuthAccountModal } from './AuthAccountModal';
 import { ComingSoonPreview } from './ComingSoonPreview';
 import { InspectorSlot } from './InspectorSlot';
 import { EnglishQuickLookupModal } from '@langs/english/components/EnglishQuickLookupModal';
@@ -63,6 +65,9 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
   const setQuickLookupOpen = useAppStore((s) => s.setQuickLookupOpen);
   const aiSettingsOpen = useAppStore((s) => s.aiSettingsOpen);
   const setAiSettingsOpen = useAppStore((s) => s.setAiSettingsOpen);
+  const authModalOpen = useAppStore((s) => s.authModalOpen);
+  const setAuthModalOpen = useAppStore((s) => s.setAuthModalOpen);
+  const currentUser = useAppStore((s) => s.currentUser);
   const [aiMode, setAiMode] = useState<AiConnectionMode>('none');
   const speechFallbackNotice = useAppStore((s) => s.speechFallbackNotice);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
@@ -180,6 +185,24 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
           {/* Subtle Footer Controls */}
           <div className="p-3 border-t border-[var(--border-subtle)] space-y-0.5">
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              aria-label={currentUser ? `Tài khoản ${currentUser.displayName}` : 'Đăng nhập tài khoản'}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-[13px] font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer mb-1.5"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent-tint)] text-[var(--accent-primary)] text-[10px] font-bold shrink-0 uppercase">
+                  {currentUser ? currentUser.displayName.slice(0, 2) : <User className="w-3 h-3" />}
+                </span>
+                <span className="truncate">
+                  {currentUser ? currentUser.displayName : 'Đăng nhập / Lưu tiến trình'}
+                </span>
+              </span>
+              {currentUser && (
+                <span className="w-2 h-2 rounded-full bg-[var(--semantic-success)] shrink-0" />
+              )}
+            </button>
             <ThemeToggle />
             <button
               type="button"
@@ -263,6 +286,19 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
               </>
             )}
             {!isComingSoon && topbarControls}
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              aria-label={currentUser ? `Quản lý tài khoản ${currentUser.displayName}` : 'Đăng nhập tài khoản'}
+              title={currentUser ? `Đang đăng nhập: ${currentUser.displayName}` : 'Đăng nhập để lưu tiến trình riêng'}
+              className="tactile-press inline-flex items-center gap-1.5 h-8 px-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <User className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+              <span className="hidden sm:inline max-w-[96px] truncate">
+                {currentUser ? currentUser.displayName : 'Đăng nhập'}
+              </span>
+              {currentUser && <span className="w-2 h-2 rounded-full bg-[var(--semantic-success)]" />}
+            </button>
           </div>
         </header>
 
@@ -340,6 +376,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
       )}
 
       <ShortcutsModal />
+      <AuthAccountModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       {activeLang === 'en' && (
         <>
           <EnglishQuickLookupModal

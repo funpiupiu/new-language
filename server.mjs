@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,189 @@ if (fs.existsSync(ENV_FILE)) {
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
 const MAX_AI_BODY_BYTES = 64 * 1024;
+const MAX_PROGRESS_BODY_BYTES = 2 * 1024 * 1024; // 2 MB max user progress JSON
+
+// Local LAN Multi-User Storage (gitignored in server-data/)
+const SERVER_DATA_DIR = path.resolve(__dirname, 'server-data');
+const USERS_FILE = path.join(SERVER_DATA_DIR, 'users.json');
+const PROGRESS_DIR = path.join(SERVER_DATA_DIR, 'progress');
+const SESSIONS = new Map(); // token -> { userId, username, displayName, createdAt }
+
+function ensureServerDataDirs() {
+  if (!fs.existsSync(SERVER_DATA_DIR)) fs.mkdirSync(SERVER_DATA_DIR, { recursive: true });
+  if (!fs.existsSync(PROGRESS_DIR)) fs.mkdirSync(PROGRESS_DIR, { recursive: true });
+}
+
+function loadUsersDb() {
+  ensureServerDataDirs();
+  if (!fs.existsSync(USERS_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUsersDb(users) {
+  ensureServerDataDirs();
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+}
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash: derived };
+}
+
+function verifyPassword(password, salt, expectedHash) {
+  const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(expectedHash, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+function getBearerSession(req) {
+  const auth = String(req.headers.authorization || '');
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  return SESSIONS.get(token) || null;
+}
+
+function progressPathForUser(userId) {
+  const safeId = String(userId).replace(/[^a-zA-Z0-9_-]/g, '');
+  return path.join(PROGRESS_DIR, `${safeId}.json`);
+}
+
+function readJsonBodyWithLimit(req, limitBytes = MAX_AI_BODY_BYTES) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limitBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+async function handleAuthRegister(req, res) {
+  let body;
+  try {
+    body = await readJsonBodyWithLimit(req, 16 * 1024);
+  } catch (err) {
+    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad Request' });
+    return;
+  }
+
+  const username = String(body.username || '').trim().toLowerCase();
+  const displayName = String(body.displayName || '').trim() || username;
+  const password = String(body.password || '');
+
+  if (!/^[a-z0-9._@-]{3,40}$/.test(username)) {
+    sendJson(res, 400, { ok: false, error: 'Tên đăng nhập gồm 3–40 ký tự (chữ thường, số, ., _, -, @).' });
+    return;
+  }
+  if (password.length < 6) {
+    sendJson(res, 400, { ok: false, error: 'Mật khẩu cần tối thiểu 6 ký tự.' });
+    return;
+  }
+
+  const users = loadUsersDb();
+  if (users.some((u) => u.username === username)) {
+    sendJson(res, 409, { ok: false, error: 'Tên đăng nhập này đã tồn tại.' });
+    return;
+  }
+
+  const { salt, hash } = hashPassword(password);
+  const user = {
+    id: `usr_${crypto.randomBytes(8).toString('hex')}`,
+    username,
+    displayName: displayName.slice(0, 48),
+    salt,
+    passwordHash: hash,
+    createdAt: new Date().toISOString(),
+  };
+  users.push(user);
+  saveUsersDb(users);
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const publicUser = { id: user.id, username: user.username, displayName: user.displayName, createdAt: user.createdAt };
+  SESSIONS.set(token, publicUser);
+  sendJson(res, 201, { ok: true, token, user: publicUser });
+}
+
+async function handleAuthLogin(req, res) {
+  let body;
+  try {
+    body = await readJsonBodyWithLimit(req, 16 * 1024);
+  } catch (err) {
+    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad Request' });
+    return;
+  }
+
+  const username = String(body.username || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  const users = loadUsersDb();
+  const found = users.find((u) => u.username === username);
+
+  if (!found || !verifyPassword(password, found.salt, found.passwordHash)) {
+    sendJson(res, 401, { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' });
+    return;
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const publicUser = { id: found.id, username: found.username, displayName: found.displayName, createdAt: found.createdAt };
+  SESSIONS.set(token, publicUser);
+  sendJson(res, 200, { ok: true, token, user: publicUser });
+}
+
+async function handleProgressGet(req, res) {
+  const session = getBearerSession(req);
+  if (!session) {
+    sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+    return;
+  }
+  const filePath = progressPathForUser(session.id);
+  if (!fs.existsSync(filePath)) {
+    sendJson(res, 200, { ok: true, data: null });
+    return;
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    sendJson(res, 200, { ok: true, data });
+  } catch {
+    sendJson(res, 200, { ok: true, data: null });
+  }
+}
+
+async function handleProgressPut(req, res) {
+  const session = getBearerSession(req);
+  if (!session) {
+    sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+    return;
+  }
+  try {
+    const body = await readJsonBodyWithLimit(req, MAX_PROGRESS_BODY_BYTES);
+    ensureServerDataDirs();
+    fs.writeFileSync(progressPathForUser(session.id), JSON.stringify(body.data ?? body), 'utf8');
+    sendJson(res, 200, { ok: true, savedAt: new Date().toISOString() });
+  } catch (err) {
+    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad Request' });
+  }
+}
 
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
@@ -217,6 +401,43 @@ const server = http.createServer((req, res) => {
   } catch {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bad Request');
+    return;
+  }
+
+  // Hybrid LAN Auth & Per-User Progress Sync Endpoints
+  if (pathname === '/api/auth/status' && req.method === 'GET') {
+    sendJson(res, 200, { available: true, mode: 'lan-server' });
+    return;
+  }
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    void handleAuthRegister(req, res);
+    return;
+  }
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    void handleAuthLogin(req, res);
+    return;
+  }
+  if (pathname === '/api/auth/me' && req.method === 'GET') {
+    const session = getBearerSession(req);
+    if (!session) {
+      sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+      return;
+    }
+    sendJson(res, 200, { ok: true, user: session });
+    return;
+  }
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    const auth = String(req.headers.authorization || '');
+    if (auth.startsWith('Bearer ')) SESSIONS.delete(auth.slice(7).trim());
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+  if (pathname === '/api/user/progress' && req.method === 'GET') {
+    void handleProgressGet(req, res);
+    return;
+  }
+  if (pathname === '/api/user/progress' && req.method === 'PUT') {
+    void handleProgressPut(req, res);
     return;
   }
 
