@@ -410,6 +410,13 @@ function createByLangSchema<T extends z.ZodTypeAny>(valueSchema: T) {
   });
 }
 
+export const AiAccountSettingsSchema = z.object({
+  geminiApiKey: z.string().optional(),
+  geminiModel: z.string().optional(),
+});
+
+export type AiAccountSettings = z.infer<typeof AiAccountSettingsSchema>;
+
 export const PersistedAppDataSchema = z.object({
   schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   updatedAt: z.string(),
@@ -421,6 +428,7 @@ export const PersistedAppDataSchema = z.object({
   interestedTracks: z.array(LanguageCodeEnum),
   activityByDate: z.record(z.string(), z.number()).optional(),
   readReadingsByLang: createByLangSchema(z.record(z.string(), z.number())).optional(),
+  aiSettings: AiAccountSettingsSchema.optional(),
 });
 
 export type PersistedAppData = z.infer<typeof PersistedAppDataSchema>;

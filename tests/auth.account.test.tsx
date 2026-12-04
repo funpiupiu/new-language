@@ -5,10 +5,17 @@ import { AppRoutes } from '@app/App';
 import { useAppStore } from '@core/stores/useAppStore';
 import { createDefaultAppData } from '@core/repositories/localStorageRepo';
 import { resetAuthBackendCache } from '@core/auth/authService';
+import {
+  DEFAULT_GEMINI_MODEL,
+  getStoredGeminiKey,
+  getStoredGeminiModel,
+  syncGeminiRuntimeFromAccount,
+} from '@core/ai/geminiService';
 
 function resetApp() {
   window.localStorage.clear();
   resetAuthBackendCache();
+  syncGeminiRuntimeFromAccount(null);
   const data = createDefaultAppData('2026-12-04');
   data.activeLang = 'en';
   document.documentElement.setAttribute('data-lang', 'en');
@@ -138,5 +145,53 @@ describe('Multi-User Login & Isolated Per-Account Progress', () => {
     await waitFor(() => {
       expect(useAppStore.getState().currentUser).toBeNull();
     });
+  });
+
+  it('isolates Gemini API Key and selected model strictly per logged-in account', async () => {
+    // Register Account A and save Account A's Gemini Key + Model
+    const regA = await useAppStore.getState().registerAccount({
+      username: 'user_a',
+      displayName: 'User A',
+      password: 'passwordA',
+      carryGuestProgress: false,
+    });
+    expect(regA.ok).toBe(true);
+    useAppStore.getState().updateAiSettings({
+      geminiApiKey: 'AIzaSyAccountAKey',
+      geminiModel: 'gemini-2.5-pro',
+    });
+    expect(getStoredGeminiKey()).toBe('AIzaSyAccountAKey');
+    expect(getStoredGeminiModel()).toBe('gemini-2.5-pro');
+
+    // Logout -> Guest must NOT inherit Account A's key or model
+    await useAppStore.getState().logoutAccount();
+    expect(getStoredGeminiKey()).toBe('');
+    expect(getStoredGeminiModel()).toBe(DEFAULT_GEMINI_MODEL);
+
+    // Register Account B and save Account B's separate Gemini Key + Model
+    const regB = await useAppStore.getState().registerAccount({
+      username: 'user_b',
+      displayName: 'User B',
+      password: 'passwordB',
+      carryGuestProgress: false,
+    });
+    expect(regB.ok).toBe(true);
+    expect(getStoredGeminiKey()).toBe('');
+    useAppStore.getState().updateAiSettings({
+      geminiApiKey: 'AIzaSyAccountBKey',
+      geminiModel: 'gemini-2.0-flash',
+    });
+    expect(getStoredGeminiKey()).toBe('AIzaSyAccountBKey');
+    expect(getStoredGeminiModel()).toBe('gemini-2.0-flash');
+
+    // Log back into Account A -> Account A's Gemini Key + Model are restored
+    await useAppStore.getState().logoutAccount();
+    const loginA = await useAppStore.getState().loginAccount({
+      username: 'user_a',
+      password: 'passwordA',
+    });
+    expect(loginA.ok).toBe(true);
+    expect(getStoredGeminiKey()).toBe('AIzaSyAccountAKey');
+    expect(getStoredGeminiModel()).toBe('gemini-2.5-pro');
   });
 });

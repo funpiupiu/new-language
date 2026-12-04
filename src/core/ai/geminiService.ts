@@ -57,35 +57,116 @@ export interface RoleplayAiTurnResult {
 
 let lanProxyChecked = false;
 let lanProxyAvailable = false;
+let activeAccountId: string | null = null;
+let accountAiSettings: { geminiApiKey: string; geminiModel: string } | null = null;
+
+function keyStorageForActiveScope(): string {
+  return activeAccountId ? `nl:v1:user:${activeAccountId}:gemini-api-key` : GEMINI_KEY_STORAGE;
+}
+
+function modelStorageForActiveScope(): string {
+  return activeAccountId ? `nl:v1:user:${activeAccountId}:gemini-model` : GEMINI_MODEL_STORAGE;
+}
+
+export function getActiveGeminiAccountId(): string | null {
+  return activeAccountId;
+}
+
+/**
+ * Bind Gemini API Key & Model runtime to the currently logged-in user account
+ * (or back to Guest mode when userId is null), preventing cross-account leakage.
+ */
+export function syncGeminiRuntimeFromAccount(
+  userId: string | null,
+  aiSettings?: { geminiApiKey?: string; geminiModel?: string }
+): void {
+  activeAccountId = userId;
+  if (userId) {
+    const cleanKey = (aiSettings?.geminiApiKey ?? '').trim();
+    const rawModel = (aiSettings?.geminiModel ?? '').trim().replace(/^models\//, '');
+    const cleanModel = /^[a-zA-Z0-9._-]{3,80}$/.test(rawModel) ? rawModel : DEFAULT_GEMINI_MODEL;
+    accountAiSettings = { geminiApiKey: cleanKey, geminiModel: cleanModel };
+    if (typeof window !== 'undefined') {
+      try {
+        if (cleanKey) {
+          window.localStorage.setItem(keyStorageForActiveScope(), cleanKey);
+        } else {
+          window.localStorage.removeItem(keyStorageForActiveScope());
+        }
+        window.localStorage.setItem(modelStorageForActiveScope(), cleanModel);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    return;
+  }
+
+  accountAiSettings = null;
+  if (aiSettings && typeof window !== 'undefined') {
+    try {
+      if (typeof aiSettings.geminiApiKey === 'string') {
+        const cleanKey = aiSettings.geminiApiKey.trim();
+        if (cleanKey) window.localStorage.setItem(GEMINI_KEY_STORAGE, cleanKey);
+        else window.localStorage.removeItem(GEMINI_KEY_STORAGE);
+      }
+      if (typeof aiSettings.geminiModel === 'string') {
+        const cleanModel = aiSettings.geminiModel.trim().replace(/^models\//, '');
+        if (/^[a-zA-Z0-9._-]{3,80}$/.test(cleanModel)) {
+          window.localStorage.setItem(GEMINI_MODEL_STORAGE, cleanModel);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
 
 export function getStoredGeminiKey(): string {
+  if (activeAccountId && accountAiSettings) {
+    return accountAiSettings.geminiApiKey;
+  }
   if (typeof window === 'undefined') return '';
   try {
-    return (window.localStorage.getItem(GEMINI_KEY_STORAGE) ?? '').trim();
+    return (window.localStorage.getItem(keyStorageForActiveScope()) ?? '').trim();
   } catch {
     return '';
   }
 }
 
 export function setStoredGeminiKey(key: string): void {
-  if (typeof window === 'undefined') return;
   const clean = key.trim();
+  if (activeAccountId) {
+    accountAiSettings = {
+      geminiApiKey: clean,
+      geminiModel: accountAiSettings?.geminiModel || DEFAULT_GEMINI_MODEL,
+    };
+  }
+  if (typeof window === 'undefined') return;
   if (!clean) {
-    clearStoredGeminiKey();
+    window.localStorage.removeItem(keyStorageForActiveScope());
     return;
   }
-  window.localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+  window.localStorage.setItem(keyStorageForActiveScope(), clean);
 }
 
 export function clearStoredGeminiKey(): void {
+  if (activeAccountId) {
+    accountAiSettings = {
+      geminiApiKey: '',
+      geminiModel: accountAiSettings?.geminiModel || DEFAULT_GEMINI_MODEL,
+    };
+  }
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(GEMINI_KEY_STORAGE);
+  window.localStorage.removeItem(keyStorageForActiveScope());
 }
 
 export function getStoredGeminiModel(): string {
+  if (activeAccountId && accountAiSettings) {
+    return accountAiSettings.geminiModel || DEFAULT_GEMINI_MODEL;
+  }
   if (typeof window === 'undefined') return DEFAULT_GEMINI_MODEL;
   try {
-    const val = (window.localStorage.getItem(GEMINI_MODEL_STORAGE) ?? '').trim();
+    const val = (window.localStorage.getItem(modelStorageForActiveScope()) ?? '').trim();
     return /^[a-zA-Z0-9._-]{3,80}$/.test(val) ? val : DEFAULT_GEMINI_MODEL;
   } catch {
     return DEFAULT_GEMINI_MODEL;
@@ -93,18 +174,30 @@ export function getStoredGeminiModel(): string {
 }
 
 export function setStoredGeminiModel(model: string): void {
-  if (typeof window === 'undefined') return;
   const clean = model.trim().replace(/^models\//, '');
+  if (activeAccountId) {
+    accountAiSettings = {
+      geminiApiKey: accountAiSettings?.geminiApiKey ?? '',
+      geminiModel: clean || DEFAULT_GEMINI_MODEL,
+    };
+  }
+  if (typeof window === 'undefined') return;
   if (!clean) {
-    window.localStorage.removeItem(GEMINI_MODEL_STORAGE);
+    window.localStorage.removeItem(modelStorageForActiveScope());
     return;
   }
-  window.localStorage.setItem(GEMINI_MODEL_STORAGE, clean);
+  window.localStorage.setItem(modelStorageForActiveScope(), clean);
 }
 
 export function clearStoredGeminiModel(): void {
+  if (activeAccountId) {
+    accountAiSettings = {
+      geminiApiKey: accountAiSettings?.geminiApiKey ?? '',
+      geminiModel: DEFAULT_GEMINI_MODEL,
+    };
+  }
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(GEMINI_MODEL_STORAGE);
+  window.localStorage.removeItem(modelStorageForActiveScope());
 }
 
 function sortGeminiModels(models: GeminiModelOption[]): GeminiModelOption[] {

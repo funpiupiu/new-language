@@ -12,21 +12,20 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  User,
   X,
 } from 'lucide-react';
 import {
-  clearStoredGeminiKey,
   FALLBACK_GEMINI_MODELS,
   fetchAvailableGeminiModels,
   getAiConnectionMode,
   getStoredGeminiKey,
   getStoredGeminiModel,
-  setStoredGeminiKey,
-  setStoredGeminiModel,
   testGeminiConnection,
   type AiConnectionMode,
   type GeminiModelOption,
 } from '@core/ai/geminiService';
+import { useAppStore } from '@core/stores/useAppStore';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
 
@@ -37,6 +36,9 @@ interface AiSettingsModalProps {
 }
 
 export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsModalProps) {
+  const currentUser = useAppStore((s) => s.currentUser);
+  const updateAiSettings = useAppStore((s) => s.updateAiSettings);
+  const setAuthModalOpen = useAppStore((s) => s.setAuthModalOpen);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [mode, setMode] = useState<AiConnectionMode>('none');
@@ -70,7 +72,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
       if (!exists) {
         const preferred = result.models[0].id;
         setSelectedModel(preferred);
-        setStoredGeminiModel(preferred);
+        updateAiSettings({ geminiModel: preferred });
       }
     }
     setLoadingModels(false);
@@ -92,7 +94,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
         setModelsSource('fallback');
       }
     })();
-  }, [open]);
+  }, [open, currentUser?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -111,12 +113,14 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = apiKeyInput.trim();
-    setStoredGeminiKey(trimmed);
+    updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
     const nextMode = await refreshMode();
     setFeedback({
       ok: true,
       text: trimmed
-        ? 'Đã lưu Gemini API Key cục bộ trên trình duyệt này.'
+        ? currentUser
+          ? `Đã lưu Gemini API Key riêng cho tài khoản @${currentUser.username}.`
+          : 'Đã lưu Gemini API Key cục bộ cho chế độ Khách.'
         : 'Đã xóa Key cá nhân.',
     });
     if (nextMode !== 'none') {
@@ -129,7 +133,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
   };
 
   const handleClear = async () => {
-    clearStoredGeminiKey();
+    updateAiSettings({ geminiApiKey: '' });
     setApiKeyInput('');
     const nextMode = await refreshMode();
     if (nextMode === 'lan-proxy') {
@@ -139,7 +143,12 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
       setModelsSource('fallback');
       setModelsError(null);
     }
-    setFeedback({ ok: true, text: 'Đã xóa Gemini API Key khỏi trình duyệt.' });
+    setFeedback({
+      ok: true,
+      text: currentUser
+        ? `Đã xóa Gemini API Key khỏi tài khoản @${currentUser.username}.`
+        : 'Đã xóa Gemini API Key khỏi trình duyệt.',
+    });
   };
 
   const handleTest = async () => {
@@ -147,7 +156,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     setFeedback(null);
     const trimmed = apiKeyInput.trim();
     if (trimmed) {
-      setStoredGeminiKey(trimmed);
+      updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
     }
     const res = await testGeminiConnection(trimmed || undefined, selectedModel);
     await refreshMode();
@@ -157,10 +166,12 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
 
   const handleModelChange = (nextModel: string) => {
     setSelectedModel(nextModel);
-    setStoredGeminiModel(nextModel);
+    updateAiSettings({ geminiModel: nextModel });
     setFeedback({
       ok: true,
-      text: `Đã chuyển sang model ${nextModel}.`,
+      text: currentUser
+        ? `Đã lưu model ${nextModel} cho tài khoản @${currentUser.username}.`
+        : `Đã chuyển sang model ${nextModel}.`,
     });
   };
 
@@ -197,6 +208,37 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
         </div>
 
         <div className="p-5 space-y-4 overflow-y-auto">
+          {/* Account Scope Banner */}
+          <div className="px-3.5 py-2.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div className="flex items-center gap-2 min-w-0">
+              <User className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+              {currentUser ? (
+                <span className="text-[var(--text-primary)] truncate">
+                  Lưu theo tài khoản: <strong>{currentUser.displayName}</strong>{' '}
+                  <span className="font-mono-meta text-[11px] text-[var(--text-tertiary)]">
+                    @{currentUser.username}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-[var(--text-secondary)]">
+                  Đang ở <strong>Chế độ Khách</strong> — đăng nhập để tách & đồng bộ Gemini Key theo tài khoản riêng.
+                </span>
+              )}
+            </div>
+            {!currentUser && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  setAuthModalOpen(true);
+                }}
+                className="text-[11.5px] font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer shrink-0"
+              >
+                Đăng nhập →
+              </button>
+            )}
+          </div>
+
           {/* Status Banner */}
           <div className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5 min-w-0 flex-1">

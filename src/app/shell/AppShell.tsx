@@ -69,6 +69,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
   const authModalOpen = useAppStore((s) => s.authModalOpen);
   const setAuthModalOpen = useAppStore((s) => s.setAuthModalOpen);
   const currentUser = useAppStore((s) => s.currentUser);
+  const aiSettingsKey = useAppStore((s) => s.data.aiSettings?.geminiApiKey ?? '');
   const [aiMode, setAiMode] = useState<AiConnectionMode>('none');
   const speechFallbackNotice = useAppStore((s) => s.speechFallbackNotice);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
@@ -99,7 +100,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
     return () => {
       active = false;
     };
-  }, [activeLang, isComingSoon]);
+  }, [activeLang, isComingSoon, currentUser?.id, aiSettingsKey]);
 
   useEffect(() => {
     if (activeLang !== 'en' || isComingSoon) return;

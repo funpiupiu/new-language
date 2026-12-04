@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  AiAccountSettings,
   AudioRate,
   EnglishAccent,
   HanziFontMode,
@@ -10,6 +11,14 @@ import type {
   SrsCard,
   SrsRating,
 } from '@core/domain/types';
+import {
+  DEFAULT_GEMINI_MODEL,
+  getStoredGeminiKey,
+  getStoredGeminiModel,
+  setStoredGeminiKey,
+  setStoredGeminiModel,
+  syncGeminiRuntimeFromAccount,
+} from '@core/ai/geminiService';
 import {
   appRepository,
   createDefaultAppData,
@@ -85,6 +94,7 @@ interface AppStoreState {
   logoutAccount: () => Promise<void>;
   updateAccountDisplayName: (displayName: string) => void;
   syncAccountProgress: () => Promise<boolean>;
+  updateAiSettings: (patch: Partial<AiAccountSettings>) => void;
 
   inspectVocab: (vocabId: string | null, context?: InspectedContext | null) => void;
   saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
@@ -164,6 +174,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-lang', loaded.activeLang);
     }
+    syncGeminiRuntimeFromAccount(session?.user.id ?? null, loaded.aiSettings);
     set({
       data: loaded,
       initialized: true,
@@ -242,13 +253,28 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   setAuthModalOpen: (open) => set({ authModalOpen: open }),
 
   registerAccount: async ({ username, displayName, password, carryGuestProgress = true }) => {
+    const guestKey = getStoredGeminiKey();
+    const guestModel = getStoredGeminiModel();
     const res = await registerAccountService({ username, displayName, password });
     if (!res.ok) return { ok: false, error: res.error };
 
-    const nextData = carryGuestProgress
-      ? { ...get().data, updatedAt: new Date().toISOString() }
+    const carriedAiSettings: AiAccountSettings | undefined =
+      carryGuestProgress && (guestKey || guestModel !== DEFAULT_GEMINI_MODEL)
+        ? {
+            geminiApiKey: guestKey || undefined,
+            geminiModel: guestModel,
+          }
+        : undefined;
+
+    const nextData: PersistedAppData = carryGuestProgress
+      ? {
+          ...get().data,
+          ...(carriedAiSettings ? { aiSettings: carriedAiSettings } : {}),
+          updatedAt: new Date().toISOString(),
+        }
       : createDefaultAppData();
 
+    syncGeminiRuntimeFromAccount(res.session.user.id, nextData.aiSettings);
     await saveProgressForSession(res.session, nextData);
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-lang', nextData.activeLang);
@@ -268,6 +294,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     if (!res.ok) return { ok: false, error: res.error };
 
     const loaded = await loadProgressForSession(res.session);
+    syncGeminiRuntimeFromAccount(res.session.user.id, loaded.aiSettings);
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-lang', loaded.activeLang);
     }
@@ -284,6 +311,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   logoutAccount: async () => {
     await logoutAccountService();
     const guestData = await loadProgressForSession(null);
+    syncGeminiRuntimeFromAccount(null, guestData.aiSettings);
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-lang', guestData.activeLang);
     }
@@ -301,6 +329,33 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       set({ currentUser: updated });
       get().showToast('Đã cập nhật tên hiển thị.', 'success');
     }
+  },
+
+  updateAiSettings: (patch) => {
+    const { data } = get();
+    const nextAiSettings: AiAccountSettings = {
+      geminiApiKey:
+        patch.geminiApiKey !== undefined
+          ? patch.geminiApiKey.trim() || undefined
+          : data.aiSettings?.geminiApiKey,
+      geminiModel:
+        patch.geminiModel !== undefined
+          ? patch.geminiModel.trim() || DEFAULT_GEMINI_MODEL
+          : data.aiSettings?.geminiModel ?? getStoredGeminiModel(),
+    };
+    if (patch.geminiApiKey !== undefined) {
+      setStoredGeminiKey(patch.geminiApiKey);
+    }
+    if (patch.geminiModel !== undefined) {
+      setStoredGeminiModel(patch.geminiModel);
+    }
+    const next: PersistedAppData = {
+      ...data,
+      aiSettings: nextAiSettings,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ data: next });
+    persistData(next, set);
   },
 
   syncAccountProgress: async () => {
