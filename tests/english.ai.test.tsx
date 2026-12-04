@@ -199,6 +199,21 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
                 supportedGenerationMethods: ['generateContent'],
               },
               {
+                name: 'models/gemini-2.5-flash-image',
+                displayName: 'Gemini 2.5 Flash Image',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/gemini-2.5-flash-preview-tts',
+                displayName: 'Gemini 2.5 Flash TTS',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/gemini-robotics-er-1.5-preview',
+                displayName: 'Gemini Robotics',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
                 name: 'models/text-embedding-004',
                 displayName: 'Embedding 004',
                 supportedGenerationMethods: ['embedContent'],
@@ -238,8 +253,9 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
     });
 
     const select = within(dialog).getByLabelText(/Chọn model Gemini khả dụng/i) as HTMLSelectElement;
-    // Embedding model should be filtered out
-    expect(Array.from(select.options).some((o) => o.value.includes('embedding'))).toBe(false);
+    // Non-chat/non-voice models (image, tts, robotics, embedding) should be filtered out
+    const optionIds = Array.from(select.options).map((o) => o.value);
+    expect(optionIds).toEqual(['gemini-2.5-flash', 'gemini-2.5-pro']);
 
     fireEvent.change(select, { target: { value: 'gemini-2.5-pro' } });
     expect(getStoredGeminiModel()).toBe('gemini-2.5-pro');

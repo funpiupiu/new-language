@@ -284,7 +284,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
                 className="text-[12.5px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5"
               >
                 <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span>Model Gemini khả dụng</span>
+                <span>Model Gemini Chat & Voice khả dụng</span>
               </label>
               <div className="flex items-center gap-2">
                 <span className="font-mono-meta text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)]">

@@ -257,13 +257,23 @@ function readJsonBody(req) {
   });
 }
 
+const EXCLUDED_MODEL_PATTERN =
+  /(?:image|imagen|veo|video|tts|native-audio|live|embedding|aqa|robotics|computer-use|deep-research|vision|bisect|tuning|customtools)/i;
+
+function isChatAndVoiceGeminiModel(id, methods) {
+  if (!id.startsWith('gemini-')) return false;
+  if (Array.isArray(methods) && !methods.includes('generateContent')) return false;
+  if (EXCLUDED_MODEL_PATTERN.test(id)) return false;
+  return true;
+}
+
 function parseGeminiModelsPayload(data) {
   const raw = Array.isArray(data?.models) ? data.models : [];
   return raw
     .filter((m) => {
-      const name = String(m?.name || '');
+      const id = String(m?.name || '').replace(/^models\//, '').trim();
       const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
-      return name.startsWith('models/gemini-') && methods.includes('generateContent');
+      return isChatAndVoiceGeminiModel(id, methods);
     })
     .map((m) => ({
       id: String(m.name).replace(/^models\//, ''),

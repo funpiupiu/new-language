@@ -123,6 +123,17 @@ function sortGeminiModels(models: GeminiModelOption[]): GeminiModelOption[] {
   });
 }
 
+const EXCLUDED_MODEL_PATTERN =
+  /(?:image|imagen|veo|video|tts|native-audio|live|embedding|aqa|robotics|computer-use|deep-research|vision|bisect|tuning|customtools)/i;
+
+export function isChatAndVoiceGeminiModel(id: string, methods?: string[] | null): boolean {
+  const cleanId = id.replace(/^models\//, '').trim();
+  if (!cleanId.startsWith('gemini-')) return false;
+  if (methods && !methods.includes('generateContent')) return false;
+  if (EXCLUDED_MODEL_PATTERN.test(cleanId)) return false;
+  return true;
+}
+
 function parseRawModelsList(rawList: unknown): GeminiModelOption[] {
   if (!Array.isArray(rawList)) return [];
   const dedup = new Map<string, GeminiModelOption>();
@@ -132,9 +143,8 @@ function parseRawModelsList(rawList: unknown): GeminiModelOption[] {
     const methods = Array.isArray(rec?.supportedGenerationMethods)
       ? (rec.supportedGenerationMethods as string[])
       : null;
-    if (methods && !methods.includes('generateContent')) continue;
     const id = rawName.replace(/^models\//, '').trim();
-    if (!id.startsWith('gemini-')) continue;
+    if (!isChatAndVoiceGeminiModel(id, methods)) continue;
     if (!dedup.has(id)) {
       dedup.set(id, {
         id,
