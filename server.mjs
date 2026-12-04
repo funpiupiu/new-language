@@ -257,6 +257,43 @@ function readJsonBody(req) {
   });
 }
 
+function parseGeminiModelsPayload(data) {
+  const raw = Array.isArray(data?.models) ? data.models : [];
+  return raw
+    .filter((m) => {
+      const name = String(m?.name || '');
+      const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+      return name.startsWith('models/gemini-') && methods.includes('generateContent');
+    })
+    .map((m) => ({
+      id: String(m.name).replace(/^models\//, ''),
+      displayName: String(m.displayName || String(m.name).replace(/^models\//, '')),
+      description: String(m.description || ''),
+      inputTokenLimit: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : undefined,
+      outputTokenLimit: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : undefined,
+    }));
+}
+
+async function handleAiModels(_req, res) {
+  if (!GEMINI_API_KEY) {
+    sendJson(res, 503, { ok: false, error: 'Server LAN chưa cấu hình GEMINI_API_KEY trong file .env.' });
+    return;
+  }
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}&pageSize=100`;
+    const upstream = await fetch(endpoint, { method: 'GET' });
+    const data = await upstream.json();
+    if (!upstream.ok) {
+      const msg = data?.error?.message || `Gemini API HTTP ${upstream.status}`;
+      sendJson(res, upstream.status, { ok: false, error: msg });
+      return;
+    }
+    sendJson(res, 200, { ok: true, models: parseGeminiModelsPayload(data) });
+  } catch {
+    sendJson(res, 502, { ok: false, error: 'Không thể tải danh sách model từ Gemini API.' });
+  }
+}
+
 async function handleAiGenerate(req, res) {
   if (!GEMINI_API_KEY) {
     sendJson(res, 503, { ok: false, error: 'Server LAN chưa cấu hình GEMINI_API_KEY trong file .env.' });
@@ -274,13 +311,15 @@ async function handleAiGenerate(req, res) {
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
   const systemInstruction = typeof body.systemInstruction === 'string' ? body.systemInstruction.trim() : '';
   const responseMimeType = typeof body.responseMimeType === 'string' ? body.responseMimeType : undefined;
+  const requestedModel = typeof body.model === 'string' ? body.model.trim() : '';
+  const activeModel = /^[a-zA-Z0-9._-]{3,80}$/.test(requestedModel) ? requestedModel : GEMINI_MODEL;
 
   if (!prompt) {
     sendJson(res, 400, { ok: false, error: 'Missing prompt' });
     return;
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
   const payload = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
@@ -307,7 +346,7 @@ async function handleAiGenerate(req, res) {
         ?.map((p) => p?.text || '')
         .join('')
         .trim() || '';
-    sendJson(res, 200, { ok: true, text, model: GEMINI_MODEL });
+    sendJson(res, 200, { ok: true, text, model: activeModel });
   } catch {
     sendJson(res, 502, { ok: false, error: 'Không thể kết nối tới Gemini API từ máy chủ LAN.' });
   }
@@ -444,6 +483,10 @@ const server = http.createServer((req, res) => {
   // Hybrid LAN Gemini AI Proxy Endpoints
   if (pathname === '/api/ai/status' && req.method === 'GET') {
     sendJson(res, 200, { available: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+    return;
+  }
+  if (pathname === '/api/ai/models' && req.method === 'GET') {
+    void handleAiModels(req, res);
     return;
   }
   if (pathname === '/api/ai/generate' && req.method === 'POST') {

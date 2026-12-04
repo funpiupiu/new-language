@@ -1,7 +1,39 @@
 export const GEMINI_KEY_STORAGE = 'nl:v1:gemini-api-key';
+export const GEMINI_MODEL_STORAGE = 'nl:v1:gemini-model';
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 export type AiConnectionMode = 'byok' | 'lan-proxy' | 'none';
+
+export interface GeminiModelOption {
+  id: string;
+  displayName: string;
+  description?: string;
+  inputTokenLimit?: number;
+  outputTokenLimit?: number;
+}
+
+export const FALLBACK_GEMINI_MODELS: GeminiModelOption[] = [
+  {
+    id: 'gemini-2.5-flash',
+    displayName: 'Gemini 2.5 Flash (Khuyên dùng)',
+    description: 'Nhanh, thông minh, tiết kiệm hạn mức miễn phí cho hội thoại & chấm nói.',
+  },
+  {
+    id: 'gemini-2.5-pro',
+    displayName: 'Gemini 2.5 Pro',
+    description: 'Phân tích ngữ pháp, diễn đạt chuyên sâu và viết lại câu ở trình độ C1.',
+  },
+  {
+    id: 'gemini-2.0-flash',
+    displayName: 'Gemini 2.0 Flash',
+    description: 'Phản hồi tốc độ cao cho luyện tập nhập vai ngắn.',
+  },
+  {
+    id: 'gemini-1.5-flash',
+    displayName: 'Gemini 1.5 Flash',
+    description: 'Ổn định, tương thích rộng với mọi gói tài khoản cũ.',
+  },
+];
 
 export interface SpeechEvaluationResult {
   bandEstimate: string;
@@ -50,6 +82,144 @@ export function clearStoredGeminiKey(): void {
   window.localStorage.removeItem(GEMINI_KEY_STORAGE);
 }
 
+export function getStoredGeminiModel(): string {
+  if (typeof window === 'undefined') return DEFAULT_GEMINI_MODEL;
+  try {
+    const val = (window.localStorage.getItem(GEMINI_MODEL_STORAGE) ?? '').trim();
+    return /^[a-zA-Z0-9._-]{3,80}$/.test(val) ? val : DEFAULT_GEMINI_MODEL;
+  } catch {
+    return DEFAULT_GEMINI_MODEL;
+  }
+}
+
+export function setStoredGeminiModel(model: string): void {
+  if (typeof window === 'undefined') return;
+  const clean = model.trim().replace(/^models\//, '');
+  if (!clean) {
+    window.localStorage.removeItem(GEMINI_MODEL_STORAGE);
+    return;
+  }
+  window.localStorage.setItem(GEMINI_MODEL_STORAGE, clean);
+}
+
+export function clearStoredGeminiModel(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(GEMINI_MODEL_STORAGE);
+}
+
+function sortGeminiModels(models: GeminiModelOption[]): GeminiModelOption[] {
+  const rank = (id: string) => {
+    if (id === 'gemini-2.5-flash') return 0;
+    if (id === 'gemini-2.5-pro') return 1;
+    if (id.startsWith('gemini-2.5-')) return 2;
+    if (id.startsWith('gemini-2.0-flash')) return 3;
+    if (id.startsWith('gemini-2.0-')) return 4;
+    if (id.startsWith('gemini-1.5-')) return 5;
+    return 6;
+  };
+  return [...models].sort((a, b) => {
+    const diff = rank(a.id) - rank(b.id);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+}
+
+function parseRawModelsList(rawList: unknown): GeminiModelOption[] {
+  if (!Array.isArray(rawList)) return [];
+  const dedup = new Map<string, GeminiModelOption>();
+  for (const item of rawList) {
+    const rec = item as Record<string, unknown>;
+    const rawName = String(rec?.name ?? rec?.id ?? '');
+    const methods = Array.isArray(rec?.supportedGenerationMethods)
+      ? (rec.supportedGenerationMethods as string[])
+      : null;
+    if (methods && !methods.includes('generateContent')) continue;
+    const id = rawName.replace(/^models\//, '').trim();
+    if (!id.startsWith('gemini-')) continue;
+    if (!dedup.has(id)) {
+      dedup.set(id, {
+        id,
+        displayName: String(rec?.displayName || id),
+        description: typeof rec?.description === 'string' ? rec.description : undefined,
+        inputTokenLimit: typeof rec?.inputTokenLimit === 'number' ? rec.inputTokenLimit : undefined,
+        outputTokenLimit: typeof rec?.outputTokenLimit === 'number' ? rec.outputTokenLimit : undefined,
+      });
+    }
+  }
+  return sortGeminiModels(Array.from(dedup.values()));
+}
+
+export async function fetchAvailableGeminiModels(overrideKey?: string): Promise<{
+  models: GeminiModelOption[];
+  source: 'byok' | 'lan-proxy' | 'fallback';
+  error?: string;
+}> {
+  const key = (overrideKey ?? getStoredGeminiKey()).trim();
+
+  if (key) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`;
+      const res = await fetch(endpoint, { method: 'GET' });
+      const data = (await res.json().catch(() => ({}))) as {
+        models?: unknown[];
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        return {
+          models: FALLBACK_GEMINI_MODELS,
+          source: 'fallback',
+          error: data?.error?.message || `Không thể tải model (HTTP ${res.status}).`,
+        };
+      }
+      const parsed = parseRawModelsList(data.models);
+      if (parsed.length === 0) {
+        return {
+          models: FALLBACK_GEMINI_MODELS,
+          source: 'fallback',
+          error: 'Tài khoản không trả về model generateContent nào, đang dùng danh sách mặc định.',
+        };
+      }
+      return { models: parsed, source: 'byok' };
+    } catch {
+      return {
+        models: FALLBACK_GEMINI_MODELS,
+        source: 'fallback',
+        error: 'Lỗi mạng khi gọi Google Gemini Models API.',
+      };
+    }
+  }
+
+  const proxyOk = await checkLanProxyStatus();
+  if (proxyOk) {
+    try {
+      const res = await fetch('/api/ai/models', { method: 'GET' });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        models?: unknown[];
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        const parsed = parseRawModelsList(data.models);
+        if (parsed.length > 0) {
+          return { models: parsed, source: 'lan-proxy' };
+        }
+      }
+      return {
+        models: FALLBACK_GEMINI_MODELS,
+        source: 'fallback',
+        error: data.error || 'Không thể tải danh sách model từ LAN Proxy.',
+      };
+    } catch {
+      return {
+        models: FALLBACK_GEMINI_MODELS,
+        source: 'fallback',
+        error: 'Lỗi kết nối LAN Proxy khi tải model.',
+      };
+    }
+  }
+
+  return { models: FALLBACK_GEMINI_MODELS, source: 'fallback' };
+}
+
 export function resetLanProxyCache(): void {
   lanProxyChecked = false;
   lanProxyAvailable = false;
@@ -89,6 +259,7 @@ interface RawGenerateArgs {
   systemInstruction?: string;
   responseMimeType?: string;
   overrideKey?: string;
+  overrideModel?: string;
 }
 
 async function generateWithGemini({
@@ -96,12 +267,14 @@ async function generateWithGemini({
   systemInstruction,
   responseMimeType,
   overrideKey,
+  overrideModel,
 }: RawGenerateArgs): Promise<string> {
   const key = (overrideKey ?? getStoredGeminiKey()).trim();
+  const activeModel = (overrideModel ?? getStoredGeminiModel()).trim() || DEFAULT_GEMINI_MODEL;
 
   // 1. Prefer user BYOK key when provided (works on GitHub Pages AND LAN)
   if (key) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(key)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -145,7 +318,7 @@ async function generateWithGemini({
   const res = await fetch('/api/ai/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, systemInstruction, responseMimeType }),
+    body: JSON.stringify({ prompt, systemInstruction, responseMimeType, model: activeModel }),
   });
   const data = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; error?: string };
   if (!res.ok || !data.ok || !data.text) {
@@ -162,15 +335,20 @@ function parseJsonFromAi<T>(rawText: string): T {
   return JSON.parse(cleaned) as T;
 }
 
-export async function testGeminiConnection(overrideKey?: string): Promise<{ ok: boolean; message: string }> {
+export async function testGeminiConnection(
+  overrideKey?: string,
+  overrideModel?: string
+): Promise<{ ok: boolean; message: string }> {
+  const activeModel = (overrideModel ?? getStoredGeminiModel()).trim() || DEFAULT_GEMINI_MODEL;
   try {
     const reply = await generateWithGemini({
       prompt: 'Reply with only the word OK.',
       overrideKey,
+      overrideModel: activeModel,
     });
     return {
       ok: true,
-      message: `Kết nối Gemini (${DEFAULT_GEMINI_MODEL}) thành công! (${reply.slice(0, 20)})`,
+      message: `Kết nối Gemini (${activeModel}) thành công! (${reply.slice(0, 20)})`,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Lỗi không xác định';

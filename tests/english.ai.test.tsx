@@ -6,8 +6,10 @@ import { useAppStore } from '@core/stores/useAppStore';
 import { createDefaultAppData } from '@core/repositories/localStorageRepo';
 import {
   clearStoredGeminiKey,
+  clearStoredGeminiModel,
   evaluateEnglishSpeech,
   getAiConnectionMode,
+  getStoredGeminiModel,
   resetLanProxyCache,
   setStoredGeminiKey,
 } from '@core/ai/geminiService';
@@ -35,12 +37,14 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
 
   beforeEach(() => {
     clearStoredGeminiKey();
+    clearStoredGeminiModel();
     resetLanProxyCache();
     resetStore();
   });
 
   afterEach(() => {
     clearStoredGeminiKey();
+    clearStoredGeminiModel();
     resetLanProxyCache();
     globalThis.fetch = originalFetch;
   });
@@ -162,6 +166,87 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
       ).toBeInTheDocument();
       expect(screen.getByText(/Góp ý Gemini:/i)).toBeInTheDocument();
       expect(screen.getByText(/Bản xứ hơn:/i)).toBeInTheDocument();
+    });
+  });
+
+  it('fetches available Gemini models for the user account, allows selecting a model, and uses it on generateContent', async () => {
+    // Also verify Settings entry point is accessible even on Chinese track
+    useAppStore.setState((s) => ({
+      ...s,
+      data: { ...s.data, activeLang: 'zh' },
+    }));
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/v1beta/models?')) {
+        return {
+          ok: true,
+          json: async () => ({
+            models: [
+              {
+                name: 'models/gemini-2.5-pro',
+                displayName: 'Gemini 2.5 Pro',
+                description: 'Best reasoning model',
+                inputTokenLimit: 1048576,
+                outputTokenLimit: 65536,
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/gemini-2.5-flash',
+                displayName: 'Gemini 2.5 Flash',
+                description: 'Fast everyday model',
+                inputTokenLimit: 1048576,
+                outputTokenLimit: 65536,
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/text-embedding-004',
+                displayName: 'Embedding 004',
+                supportedGenerationMethods: ['embedContent'],
+              },
+            ],
+          }),
+        };
+      }
+      if (url.includes('/v1beta/models/gemini-2.5-pro:generateContent')) {
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'OK' }] } }],
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Mở Cài đặt và API Key Gemini/i }));
+    const dialog = await screen.findByRole('dialog', { name: /Cài đặt Gia sư Gemini AI/i });
+
+    fireEvent.change(within(dialog).getByLabelText(/Gemini API Key cá nhân/i), {
+      target: { value: 'AIzaSyModelPickerKey' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Lưu Key/i }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByText(/2 model từ tài khoản/i)).toBeInTheDocument();
+    });
+
+    const select = within(dialog).getByLabelText(/Chọn model Gemini khả dụng/i) as HTMLSelectElement;
+    // Embedding model should be filtered out
+    expect(Array.from(select.options).some((o) => o.value.includes('embedding'))).toBe(false);
+
+    fireEvent.change(select, { target: { value: 'gemini-2.5-pro' } });
+    expect(getStoredGeminiModel()).toBe('gemini-2.5-pro');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Kiểm tra kết nối/i }));
+    await waitFor(() => {
+      expect(within(dialog).getByText(/Kết nối Gemini \(gemini-2.5-pro\) thành công/i)).toBeInTheDocument();
     });
   });
 });

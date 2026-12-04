@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   RotateCw,
   Search,
+  Settings,
   Sparkles,
   User,
   AlertCircle,
@@ -91,11 +92,17 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
   const showSidebar = !zenMode;
 
   useEffect(() => {
-    if (activeLang !== 'en' || isComingSoon) return;
     let active = true;
     void getAiConnectionMode().then((m) => {
       if (active) setAiMode(m);
     });
+    return () => {
+      active = false;
+    };
+  }, [activeLang, isComingSoon]);
+
+  useEffect(() => {
+    if (activeLang !== 'en' || isComingSoon) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -104,7 +111,6 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      active = false;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [activeLang, isComingSoon, setQuickLookupOpen]);
@@ -203,6 +209,23 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
                 <span className="w-2 h-2 rounded-full bg-[var(--semantic-success)] shrink-0" />
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setAiSettingsOpen(true)}
+              aria-label="Mở Cài đặt và API Key Gemini"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Settings className="w-4 h-4 text-[var(--text-tertiary)]" strokeWidth={1.5} />
+                <span>Cài đặt · Gemini AI</span>
+              </span>
+              <span
+                className={cn(
+                  'w-2 h-2 rounded-full shrink-0',
+                  aiMode !== 'none' ? 'bg-[var(--semantic-success)]' : 'bg-[var(--border-strong)]'
+                )}
+              />
+            </button>
             <ThemeToggle />
             <button
               type="button"
@@ -252,38 +275,36 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
           </div>
 
           <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setAiSettingsOpen(true)}
+              aria-label="Cài đặt Gia sư Gemini AI"
+              title="Cài đặt API Key & chọn Model Gemini AI"
+              className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+              <span className="hidden sm:inline">Cài đặt AI</span>
+              <span
+                className={cn(
+                  'w-2 h-2 rounded-full',
+                  aiMode !== 'none' ? 'bg-[var(--semantic-success)]' : 'bg-[var(--border-strong)]'
+                )}
+              />
+            </button>
             {activeLang === 'en' && !isComingSoon && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setAiSettingsOpen(true)}
-                  aria-label="Cài đặt Gia sư Gemini AI"
-                  title="Cấu hình Gemini AI (Chấm nói & Nhập vai tự do)"
-                  className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
-                  <span className="hidden sm:inline">Gemini AI</span>
-                  <span
-                    className={cn(
-                      'w-2 h-2 rounded-full',
-                      aiMode !== 'none' ? 'bg-[var(--semantic-success)]' : 'bg-[var(--border-strong)]'
-                    )}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickLookupOpen(true)}
-                  aria-label="Tra nhanh Từ điển Tiếng Anh"
-                  title="Tra nhanh 8.648 từ CEFR & Phrasal Verbs (Ctrl+K)"
-                  className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                >
-                  <Search className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
-                  <span>Tra từ</span>
-                  <span className="hidden lg:inline font-mono-meta text-[10px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
-                    Ctrl K
-                  </span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => setQuickLookupOpen(true)}
+                aria-label="Tra nhanh Từ điển Tiếng Anh"
+                title="Tra nhanh 8.648 từ CEFR & Phrasal Verbs (Ctrl+K)"
+                className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <Search className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                <span>Tra từ</span>
+                <span className="hidden lg:inline font-mono-meta text-[10px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
+                  Ctrl K
+                </span>
+              </button>
             )}
             {!isComingSoon && topbarControls}
             <button
@@ -377,18 +398,16 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
       <ShortcutsModal />
       <AuthAccountModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      <AiSettingsModal
+        open={aiSettingsOpen}
+        onClose={() => setAiSettingsOpen(false)}
+        onStatusChange={setAiMode}
+      />
       {activeLang === 'en' && (
-        <>
-          <EnglishQuickLookupModal
-            open={quickLookupOpen}
-            onClose={() => setQuickLookupOpen(false)}
-          />
-          <AiSettingsModal
-            open={aiSettingsOpen}
-            onClose={() => setAiSettingsOpen(false)}
-            onStatusChange={setAiMode}
-          />
-        </>
+        <EnglishQuickLookupModal
+          open={quickLookupOpen}
+          onClose={() => setQuickLookupOpen(false)}
+        />
       )}
     </div>
   );

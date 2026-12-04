@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Cpu,
   ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
+  RefreshCw,
+  Settings,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -13,12 +16,16 @@ import {
 } from 'lucide-react';
 import {
   clearStoredGeminiKey,
-  DEFAULT_GEMINI_MODEL,
+  FALLBACK_GEMINI_MODELS,
+  fetchAvailableGeminiModels,
   getAiConnectionMode,
   getStoredGeminiKey,
+  getStoredGeminiModel,
   setStoredGeminiKey,
+  setStoredGeminiModel,
   testGeminiConnection,
   type AiConnectionMode,
+  type GeminiModelOption,
 } from '@core/ai/geminiService';
 import { Badge } from '@ds/primitives/Badge';
 import { Button } from '@ds/primitives/Button';
@@ -33,6 +40,11 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [mode, setMode] = useState<AiConnectionMode>('none');
+  const [selectedModel, setSelectedModel] = useState<string>(() => getStoredGeminiModel());
+  const [models, setModels] = useState<GeminiModelOption[]>(FALLBACK_GEMINI_MODELS);
+  const [modelsSource, setModelsSource] = useState<'byok' | 'lan-proxy' | 'fallback'>('fallback');
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -40,13 +52,46 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     const next = await getAiConnectionMode();
     setMode(next);
     onStatusChange?.(next);
+    return next;
+  };
+
+  const loadModels = async (overrideKey?: string) => {
+    setLoadingModels(true);
+    setModelsError(null);
+    const result = await fetchAvailableGeminiModels(overrideKey);
+    setModels(result.models);
+    setModelsSource(result.source);
+    if (result.error) {
+      setModelsError(result.error);
+    }
+    const current = getStoredGeminiModel();
+    if (result.source !== 'fallback' && result.models.length > 0) {
+      const exists = result.models.some((m) => m.id === current);
+      if (!exists) {
+        const preferred = result.models[0].id;
+        setSelectedModel(preferred);
+        setStoredGeminiModel(preferred);
+      }
+    }
+    setLoadingModels(false);
   };
 
   useEffect(() => {
     if (!open) return;
-    setApiKeyInput(getStoredGeminiKey());
+    const savedKey = getStoredGeminiKey();
+    setApiKeyInput(savedKey);
+    setSelectedModel(getStoredGeminiModel());
     setFeedback(null);
-    void refreshMode();
+    setModelsError(null);
+    void (async () => {
+      const nextMode = await refreshMode();
+      if (nextMode !== 'none') {
+        await loadModels(savedKey || undefined);
+      } else {
+        setModels(FALLBACK_GEMINI_MODELS);
+        setModelsSource('fallback');
+      }
+    })();
   }, [open]);
 
   useEffect(() => {
@@ -65,20 +110,35 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStoredGeminiKey(apiKeyInput);
-    await refreshMode();
+    const trimmed = apiKeyInput.trim();
+    setStoredGeminiKey(trimmed);
+    const nextMode = await refreshMode();
     setFeedback({
       ok: true,
-      text: apiKeyInput.trim()
+      text: trimmed
         ? 'Đã lưu Gemini API Key cục bộ trên trình duyệt này.'
         : 'Đã xóa Key cá nhân.',
     });
+    if (nextMode !== 'none') {
+      await loadModels(trimmed || undefined);
+    } else {
+      setModels(FALLBACK_GEMINI_MODELS);
+      setModelsSource('fallback');
+      setModelsError(null);
+    }
   };
 
   const handleClear = async () => {
     clearStoredGeminiKey();
     setApiKeyInput('');
-    await refreshMode();
+    const nextMode = await refreshMode();
+    if (nextMode === 'lan-proxy') {
+      await loadModels();
+    } else {
+      setModels(FALLBACK_GEMINI_MODELS);
+      setModelsSource('fallback');
+      setModelsError(null);
+    }
     setFeedback({ ok: true, text: 'Đã xóa Gemini API Key khỏi trình duyệt.' });
   };
 
@@ -89,11 +149,25 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     if (trimmed) {
       setStoredGeminiKey(trimmed);
     }
-    const res = await testGeminiConnection(trimmed || undefined);
+    const res = await testGeminiConnection(trimmed || undefined, selectedModel);
     await refreshMode();
     setFeedback({ ok: res.ok, text: res.message });
     setTesting(false);
   };
+
+  const handleModelChange = (nextModel: string) => {
+    setSelectedModel(nextModel);
+    setStoredGeminiModel(nextModel);
+    setFeedback({
+      ok: true,
+      text: `Đã chuyển sang model ${nextModel}.`,
+    });
+  };
+
+  const modelOptions = models.some((m) => m.id === selectedModel)
+    ? models
+    : [{ id: selectedModel, displayName: selectedModel }, ...models];
+  const activeModelMeta = modelOptions.find((m) => m.id === selectedModel);
 
   return (
     <div
@@ -104,12 +178,12 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     >
       <div aria-hidden="true" onClick={onClose} className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
 
-      <div className="relative z-10 w-full max-w-[540px] rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+      <div className="relative z-10 w-full max-w-[560px] max-h-[90dvh] flex flex-col rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] shrink-0">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />
+            <Settings className="w-4 h-4 text-[var(--accent-primary)]" />
             <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
-              Cấu hình Gia sư Gemini AI
+              Cài đặt · Gia sư Gemini AI
             </h2>
           </div>
           <button
@@ -122,12 +196,12 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto">
           {/* Status Banner */}
           <div className="p-3.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <div className="text-[12px] font-semibold text-[var(--text-primary)]">
-                Trạng thái kết nối ({DEFAULT_GEMINI_MODEL})
+            <div className="space-y-0.5 min-w-0 flex-1">
+              <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                Trạng thái kết nối ({selectedModel})
               </div>
               <div className="text-[11.5px] text-[var(--text-secondary)]">
                 {mode === 'byok'
@@ -201,6 +275,78 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
               )}
             </div>
           </form>
+
+          {/* Dynamic Model Selector */}
+          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="gemini-model-select"
+                className="text-[12.5px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5"
+              >
+                <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span>Model Gemini khả dụng</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="font-mono-meta text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                  {modelsSource === 'byok'
+                    ? `${models.length} model từ tài khoản`
+                    : modelsSource === 'lan-proxy'
+                      ? `${models.length} model từ LAN`
+                      : 'Danh sách mặc định'}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={loadingModels}
+                  onClick={() => void loadModels(apiKeyInput.trim() || undefined)}
+                >
+                  {loadingModels ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>Tải model khả dụng</span>
+                </Button>
+              </div>
+            </div>
+
+            <select
+              id="gemini-model-select"
+              aria-label="Chọn model Gemini khả dụng"
+              value={selectedModel}
+              onChange={(e) => handleModelChange(e.target.value)}
+              className="w-full h-10 px-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
+            >
+              {modelOptions.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.displayName !== m.id ? `${m.displayName} (${m.id})` : m.id}
+                </option>
+              ))}
+            </select>
+
+            {activeModelMeta && (
+              <div className="p-2.5 rounded-[7px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[11.5px] text-[var(--text-secondary)] space-y-1">
+                {activeModelMeta.description && (
+                  <p className="leading-relaxed">{activeModelMeta.description}</p>
+                )}
+                {(activeModelMeta.inputTokenLimit || activeModelMeta.outputTokenLimit) && (
+                  <div className="font-mono-meta text-[10.5px] text-[var(--text-tertiary)] flex flex-wrap gap-3">
+                    {activeModelMeta.inputTokenLimit && (
+                      <span>Input tối đa: {activeModelMeta.inputTokenLimit.toLocaleString()} tokens</span>
+                    )}
+                    {activeModelMeta.outputTokenLimit && (
+                      <span>Output tối đa: {activeModelMeta.outputTokenLimit.toLocaleString()} tokens</span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {modelsError && (
+              <p className="text-[11.5px] text-[var(--semantic-warning)]">{modelsError}</p>
+            )}
+          </div>
 
           {feedback && (
             <div
