@@ -6,6 +6,8 @@ import { useAppStore } from '@core/stores/useAppStore';
 import { createDefaultAppData } from '@core/repositories/localStorageRepo';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { EVERYDAY_SCENARIOS } from '@langs/english/data/everydayScenarios';
+import { ENGLISH_LESSONS } from '@langs/english/data/lessons';
+import { getMediaForUnit, parsePublicMediaUrl } from '@langs/english/data/mediaResources';
 
 function toLocalIso(offsetDays: number): string {
   const d = new Date();
@@ -273,6 +275,49 @@ describe('High-Value English Daily Features (Speech Coach, Quick Lookup, Rolepla
     fireEvent.click(screen.getByText('lucid'));
     await waitFor(() => {
       expect(useAppStore.getState().inspectedVocabId).not.toBeNull();
+    });
+  });
+
+  it('validates public YouTube/Vimeo/MP4 embed URLs safely, covers all 12 units, and embeds custom videos in Video Hub', async () => {
+    // 1. Safe URL parsing & XSS rejection
+    const ytWatch = parsePublicMediaUrl('https://www.youtube.com/watch?v=gedoSfZvBgE');
+    expect(ytWatch?.kind).toBe('youtube');
+    expect(ytWatch?.embedUrl).toContain('youtube-nocookie.com/embed/gedoSfZvBgE');
+
+    const ytShort = parsePublicMediaUrl('https://youtu.be/o5qKCEy1gWc?t=10');
+    expect(ytShort?.kind).toBe('youtube');
+    expect(ytShort?.videoId).toBe('o5qKCEy1gWc');
+
+    const mp4 = parsePublicMediaUrl('https://cdn.example.com/lesson-clip.mp4');
+    expect(mp4?.kind).toBe('video');
+
+    expect(parsePublicMediaUrl('javascript:alert(1)')).toBeNull();
+    expect(parsePublicMediaUrl('not-a-url')).toBeNull();
+
+    // 2. Every one of the 12 units has a curated visual/video resource
+    for (const unit of ENGLISH_LESSONS) {
+      expect(getMediaForUnit(unit.id), `Missing video media for ${unit.id}`).not.toBeNull();
+    }
+
+    // 3. Render Video Hub via /reader?mode=video, paste custom YouTube URL, and verify live iframe embed
+    render(
+      <MemoryRouter initialEntries={['/reader?mode=video']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/Nhúng Link YouTube \/ Video & Hình Ảnh Công Khai/i)).toBeInTheDocument();
+
+    const urlInput = screen.getByRole('textbox', { name: /^Link YouTube hoặc video công khai$/i });
+    const titleInput = screen.getByLabelText(/Tiêu đề video tùy chọn/i);
+    fireEvent.change(urlInput, { target: { value: 'https://youtu.be/gedoSfZvBgE' } });
+    fireEvent.change(titleInput, { target: { value: 'TED-Ed Sleep Practice' } });
+    fireEvent.click(screen.getByRole('button', { name: /Nhúng & Xem/i }));
+
+    await waitFor(() => {
+      const iframe = screen.getByTitle('TED-Ed Sleep Practice');
+      expect(iframe.tagName).toBe('IFRAME');
+      expect(iframe.getAttribute('src')).toContain('youtube-nocookie.com/embed/gedoSfZvBgE');
     });
   });
 });

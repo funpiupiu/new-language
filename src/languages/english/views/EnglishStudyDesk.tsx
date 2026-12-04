@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, Flame, Headphones, MessageSquare, Mic, RotateCw, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Flame, Headphones, MessageSquare, Mic, RotateCw, Search, Sparkles, Video } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { useAppStore } from '@core/stores/useAppStore';
 import { isCardDue } from '@core/srs/engine';
@@ -312,6 +312,13 @@ export function EnglishStudyDesk() {
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Nhập vai 8 Tình huống Đời sống</span>
+            </Link>
+            <Link
+              to="/reader?mode=video"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors"
+            >
+              <Video className="w-3.5 h-3.5" />
+              <span>Video YouTube &amp; Nhúng Link</span>
             </Link>
             <button
               type="button"

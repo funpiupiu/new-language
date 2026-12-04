@@ -33,6 +33,8 @@ import type { EnglishVocabEntry } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
 import { TimelineAspectSvg } from '@langs/english/components/TimelineAspectSvg';
 import { UnitDrillLab, UnitSentenceBuilderLab, UnitSpeakingLab } from '@langs/english/components/UnitPracticeLab';
+import { EnglishMediaCard } from '@langs/english/components/EnglishMediaCard';
+import { getMediaForUnit } from '@langs/english/data/mediaResources';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -66,6 +68,7 @@ export function EnglishLessonStudio() {
   }, [unitParam]);
   const accent = prefs.englishAccent ?? 'en-US';
   const lecture = ENGLISH_LECTURE_NOTES[activeLesson.id];
+  const unitMedia = useMemo(() => getMediaForUnit(activeLesson.id), [activeLesson.id]);
   const sentenceBuilders = useMemo(
     () => ENGLISH_SENTENCE_BUILDERS[activeLesson.id] ?? [],
     [activeLesson.id]
@@ -723,6 +726,9 @@ export function EnglishLessonStudio() {
                 )}
               </div>
             )}
+
+            {/* Unit Real-World Video & Visual Immersion Card */}
+            {unitMedia && <EnglishMediaCard key={unitMedia.id} media={unitMedia} />}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <span className="text-[12.5px] text-[var(--text-tertiary)]">

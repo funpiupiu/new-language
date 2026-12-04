@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Search,
   Square,
+  Video,
 } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { StudyToolbarControls } from '@app/shell/StudyToolbarControls';
@@ -31,6 +32,9 @@ import {
 } from '@langs/english/data/loader';
 import type { EnglishGradedText } from '@core/domain/types';
 import { EnglishWordToken } from '@langs/english/components/EnglishWordToken';
+import { EnglishMediaCard } from '@langs/english/components/EnglishMediaCard';
+import { EnglishVideoHub } from '@langs/english/components/EnglishVideoHub';
+import { ENGLISH_MEDIA_CATALOG, getMediaForReading } from '@langs/english/data/mediaResources';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
 import { Badge } from '@ds/primitives/Badge';
@@ -50,6 +54,19 @@ export function EnglishGradedReader() {
   const setHanziFontMode = useAppStore((s) => s.setHanziFontMode);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
   const accent = prefs.englishAccent ?? 'en-US';
+
+  const modeParam = searchParams.get('mode');
+  const [readerMode, setReaderMode] = useState<'reading' | 'video'>(() =>
+    modeParam === 'video' ? 'video' : 'reading'
+  );
+
+  useEffect(() => {
+    if (modeParam === 'video') {
+      setReaderMode('video');
+    } else if (modeParam === 'reading') {
+      setReaderMode('reading');
+    }
+  }, [modeParam]);
 
   const [topicFilter, setTopicFilter] = useState<'all' | 'science' | 'editorial'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | 'A2' | 'B1' | 'B2' | 'C1'>('all');
@@ -139,6 +156,7 @@ export function EnglishGradedReader() {
   );
 
   const fullEssayText = activeText.paragraphs.map((p) => p.fullText).join(' ');
+  const readingMedia = useMemo(() => getMediaForReading(activeText.id), [activeText.id]);
   const isSerif = prefs.hanziFontMode !== 'sans';
 
   const retellPhrases = useMemo(() => {
@@ -256,10 +274,53 @@ export function EnglishGradedReader() {
 
   return (
     <AppShell
-      breadcrumb={`Phòng đọc / ${activeText.code}`}
+      breadcrumb={readerMode === 'video' ? 'Phòng đọc / Video & Nhúng YouTube' : `Phòng đọc / ${activeText.code}`}
       topbarControls={<StudyToolbarControls />}
     >
-      <div className="mx-auto max-w-[740px] px-3.5 py-5 sm:px-6 md:px-10 md:py-10">
+      <div className={cn('mx-auto px-3.5 py-5 sm:px-6 md:px-10 md:py-10', readerMode === 'video' ? 'max-w-[960px]' : 'max-w-[740px]')}>
+        {/* Top Mode Switcher: Reading Library vs Live Video & Custom YouTube Embed */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--border-subtle)]">
+          <div className="inline-flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+            <button
+              type="button"
+              onClick={() => {
+                setReaderMode('reading');
+                setSearchParams(activeText ? { text: activeText.id } : {});
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12.5px] font-semibold transition-colors cursor-pointer',
+                readerMode === 'reading'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Bài đọc Phân tầng ({allTexts.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopReadAlong();
+                setReaderMode('video');
+                setSearchParams({ mode: 'video' });
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12.5px] font-semibold transition-colors cursor-pointer',
+                readerMode === 'video'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <Video className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <span>Video Trực tiếp &amp; Nhúng YouTube ({ENGLISH_MEDIA_CATALOG.length}+)</span>
+            </button>
+          </div>
+        </div>
+
+        {readerMode === 'video' ? (
+          <EnglishVideoHub />
+        ) : (
+          <>
         {/* Topic Filter Pills */}
         <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 mb-3 pb-1">
           {(
@@ -522,6 +583,13 @@ export function EnglishGradedReader() {
             <p className="mt-2.5 text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
               {activeText.introVi}
             </p>
+
+            {/* Curated Visual & YouTube Video Match for this Reading */}
+            {readingMedia && (
+              <div className="mt-4">
+                <EnglishMediaCard key={readingMedia.id} media={readingMedia} compact />
+              </div>
+            )}
 
             {/* Prose Style Switcher */}
             <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-[12px]">
@@ -829,6 +897,8 @@ export function EnglishGradedReader() {
             )}
           </footer>
         </article>
+          </>
+        )}
       </div>
     </AppShell>
   );
