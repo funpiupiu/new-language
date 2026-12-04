@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   BookA,
@@ -9,15 +9,18 @@ import {
   LayoutGrid,
   RotateCw,
   Search,
+  Sparkles,
   AlertCircle,
   X,
 } from 'lucide-react';
 import { useAppStore } from '@core/stores/useAppStore';
 import { getLanguagePlugin } from '@langs/registry';
 import { isCardDue } from '@core/srs/engine';
+import { getAiConnectionMode, type AiConnectionMode } from '@core/ai/geminiService';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { ShortcutsModal } from './ShortcutsModal';
+import { AiSettingsModal } from './AiSettingsModal';
 import { ComingSoonPreview } from './ComingSoonPreview';
 import { InspectorSlot } from './InspectorSlot';
 import { EnglishQuickLookupModal } from '@langs/english/components/EnglishQuickLookupModal';
@@ -58,6 +61,9 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
   const setShortcutsOpen = useAppStore((s) => s.setShortcutsOpen);
   const quickLookupOpen = useAppStore((s) => s.quickLookupOpen);
   const setQuickLookupOpen = useAppStore((s) => s.setQuickLookupOpen);
+  const aiSettingsOpen = useAppStore((s) => s.aiSettingsOpen);
+  const setAiSettingsOpen = useAppStore((s) => s.setAiSettingsOpen);
+  const [aiMode, setAiMode] = useState<AiConnectionMode>('none');
   const speechFallbackNotice = useAppStore((s) => s.speechFallbackNotice);
   const setSpeechFallbackNotice = useAppStore((s) => s.setSpeechFallbackNotice);
   const storageWarning = useAppStore((s) => s.storageWarning);
@@ -81,6 +87,10 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
   useEffect(() => {
     if (activeLang !== 'en' || isComingSoon) return;
+    let active = true;
+    void getAiConnectionMode().then((m) => {
+      if (active) setAiMode(m);
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -88,7 +98,10 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      active = false;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [activeLang, isComingSoon, setQuickLookupOpen]);
 
   return (
@@ -217,19 +230,37 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
           <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end overflow-x-auto no-scrollbar">
             {activeLang === 'en' && !isComingSoon && (
-              <button
-                type="button"
-                onClick={() => setQuickLookupOpen(true)}
-                aria-label="Tra nhanh Từ điển Tiếng Anh"
-                title="Tra nhanh 8.648 từ CEFR & Phrasal Verbs (Ctrl+K)"
-                className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                <Search className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
-                <span>Tra từ</span>
-                <span className="hidden lg:inline font-mono-meta text-[10px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
-                  Ctrl K
-                </span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAiSettingsOpen(true)}
+                  aria-label="Cài đặt Gia sư Gemini AI"
+                  title="Cấu hình Gemini AI (Chấm nói & Nhập vai tự do)"
+                  className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                  <span className="hidden sm:inline">Gemini AI</span>
+                  <span
+                    className={cn(
+                      'w-2 h-2 rounded-full',
+                      aiMode !== 'none' ? 'bg-[var(--semantic-success)]' : 'bg-[var(--border-strong)]'
+                    )}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickLookupOpen(true)}
+                  aria-label="Tra nhanh Từ điển Tiếng Anh"
+                  title="Tra nhanh 8.648 từ CEFR & Phrasal Verbs (Ctrl+K)"
+                  className="tactile-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Search className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.7} />
+                  <span>Tra từ</span>
+                  <span className="hidden lg:inline font-mono-meta text-[10px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)]">
+                    Ctrl K
+                  </span>
+                </button>
+              </>
             )}
             {!isComingSoon && topbarControls}
           </div>
@@ -310,10 +341,17 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
 
       <ShortcutsModal />
       {activeLang === 'en' && (
-        <EnglishQuickLookupModal
-          open={quickLookupOpen}
-          onClose={() => setQuickLookupOpen(false)}
-        />
+        <>
+          <EnglishQuickLookupModal
+            open={quickLookupOpen}
+            onClose={() => setQuickLookupOpen(false)}
+          />
+          <AiSettingsModal
+            open={aiSettingsOpen}
+            onClose={() => setAiSettingsOpen(false)}
+            onStatusChange={setAiMode}
+          />
+        </>
       )}
     </div>
   );

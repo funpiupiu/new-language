@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Mic, RotateCcw, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, Mic, RotateCcw, Sparkles, Square, Trash2 } from 'lucide-react';
+import { evaluateEnglishSpeech, type SpeechEvaluationResult } from '@core/ai/geminiService';
+import { useAppStore } from '@core/stores/useAppStore';
+import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { cn } from '@shared/cn';
 
 interface SpeechRecognitionAlternativeLike {
@@ -56,8 +59,10 @@ export interface VoiceRecorderProps {
   compact?: boolean;
   className?: string;
   locale?: string;
+  contextPrompt?: string;
   targetPhrases?: string[];
   onPhraseMatched?: (phrase: string) => void;
+  onTranscriptChange?: (transcript: string) => void;
 }
 
 /**
@@ -71,8 +76,10 @@ export function VoiceRecorder({
   compact = false,
   className,
   locale = 'en-US',
+  contextPrompt,
   targetPhrases,
   onPhraseMatched,
+  onTranscriptChange,
 }: VoiceRecorderProps) {
   const [status, setStatus] = useState<'idle' | 'recording' | 'recorded'>('idle');
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -80,6 +87,9 @@ export function VoiceRecorder({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [finalTranscript, setFinalTranscript] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<SpeechEvaluationResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -89,9 +99,17 @@ export function VoiceRecorder({
   const notifiedPhrasesRef = useRef<Set<string>>(new Set());
   const onPhraseMatchedRef = useRef(onPhraseMatched);
   onPhraseMatchedRef.current = onPhraseMatched;
+  const onTranscriptChangeRef = useRef(onTranscriptChange);
+  onTranscriptChangeRef.current = onTranscriptChange;
 
   const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
   const fullTranscript = `${finalTranscript} ${interimTranscript}`.trim();
+
+  useEffect(() => {
+    if (fullTranscript) {
+      onTranscriptChangeRef.current?.(fullTranscript);
+    }
+  }, [fullTranscript]);
 
   const matchedPhrases = useMemo(() => {
     if (!targetPhrases || targetPhrases.length === 0 || !fullTranscript) return [];
@@ -203,6 +221,8 @@ export function VoiceRecorder({
       chunksRef.current = [];
       setFinalTranscript('');
       setInterimTranscript('');
+      setAiResult(null);
+      setAiError(null);
       notifiedPhrasesRef.current.clear();
 
       const recorder = new MediaRecorder(stream);
@@ -259,9 +279,35 @@ export function VoiceRecorder({
     setElapsedSec(0);
     setFinalTranscript('');
     setInterimTranscript('');
+    setAiResult(null);
+    setAiError(null);
     notifiedPhrasesRef.current.clear();
     setStatus('idle');
     setErrorMsg(null);
+  };
+
+  const handleEvaluateWithGemini = async () => {
+    if (!fullTranscript) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const result = await evaluateEnglishSpeech({
+        transcript: fullTranscript,
+        contextPrompt: contextPrompt || label,
+        targetPhrases,
+      });
+      setAiResult(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Không thể gọi Gemini AI.';
+      if (msg === 'NO_GEMINI_CONFIG') {
+        useAppStore.getState().setAiSettingsOpen(true);
+        setAiError('Hãy nhập Gemini API Key miễn phí (hoặc bật .env trên LAN) để chấm bài nói.');
+      } else {
+        setAiError(msg);
+      }
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const formatTime = (sec: number) =>
@@ -388,6 +434,74 @@ export function VoiceRecorder({
                   <span>{p}</span>
                 </span>
               ))}
+            </div>
+          )}
+
+          {/* Gemini AI Speech Coach Action */}
+          <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => void handleEvaluateWithGemini()}
+              className="tactile-press inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-[6px] border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[12px] font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              <span>{aiLoading ? 'Gemini đang phân tích...' : 'Nhờ Gemini chấm & nâng cấp'}</span>
+            </button>
+            {aiError && <span className="text-[11.5px] text-[var(--semantic-danger)]">{aiError}</span>}
+          </div>
+
+          {aiResult && (
+            <div className="mt-2 p-3 rounded-[7px] border border-[var(--accent-border)] bg-[var(--bg-surface)] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--accent-primary)]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Nhận xét từ Gia sư Gemini AI</span>
+                </span>
+                <div className="flex items-center gap-1.5 font-mono-meta text-[11.5px]">
+                  <span className="px-2 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--accent-primary)] font-semibold">
+                    Band {aiResult.bandEstimate}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[var(--semantic-success-tint)] text-[var(--semantic-success)] font-semibold">
+                    Tự nhiên {aiResult.naturalnessScore}/100
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                <strong className="text-[var(--text-primary)]">Điểm tốt:</strong> {aiResult.strengthsVi}
+              </p>
+
+              {aiResult.corrections && aiResult.corrections.length > 0 && (
+                <div className="space-y-1.5">
+                  {aiResult.corrections.map((c, idx) => (
+                    <div
+                      key={`${c.original}-${idx}`}
+                      className="p-2 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[12px] space-y-0.5"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5" lang="en">
+                        <span className="line-through text-[var(--semantic-danger)]">{c.original}</span>
+                        <ArrowRight className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" />
+                        <span className="font-semibold text-[var(--semantic-success)]">{c.better}</span>
+                      </div>
+                      <p className="text-[var(--text-secondary)]">{c.reasonVi}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="p-2.5 rounded-[7px] bg-[var(--accent-tint)]/35 border border-[var(--accent-border)] space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)]">
+                    Phiên bản nâng cấp chuẩn bản xứ
+                  </span>
+                  <AudioTrigger text={aiResult.upgradedVersionEn} locale={locale} compact />
+                </div>
+                <p lang="en" className="font-editorial text-[14.5px] text-[var(--text-primary)] leading-relaxed">
+                  &ldquo;{aiResult.upgradedVersionEn}&rdquo;
+                </p>
+                <p className="text-[12px] text-[var(--text-secondary)]">{aiResult.upgradedVersionVi}</p>
+              </div>
             </div>
           )}
         </div>

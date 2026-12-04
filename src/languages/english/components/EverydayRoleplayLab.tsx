@@ -8,10 +8,15 @@ import {
   ChevronUp,
   Eye,
   Lightbulb,
+  Loader2,
   MessageSquare,
+  RotateCcw,
+  Send,
   Sparkles,
 } from 'lucide-react';
 import type { EnglishAccent } from '@core/domain/types';
+import { continueRoleplayWithAi } from '@core/ai/geminiService';
+import { useAppStore } from '@core/stores/useAppStore';
 import { EVERYDAY_SCENARIOS } from '@langs/english/data/everydayScenarios';
 import { AudioTrigger } from '@ds/patterns/AudioTrigger';
 import { VoiceRecorder } from '@ds/patterns/VoiceRecorder';
@@ -23,13 +28,29 @@ interface EverydayRoleplayLabProps {
   accent: EnglishAccent;
 }
 
+interface AiChatMessage {
+  id: string;
+  role: 'partner' | 'user';
+  textEn: string;
+  textVi?: string;
+  quickFeedbackVi?: string;
+  nativeUpgradeEn?: string;
+}
+
 export function EverydayRoleplayLab({ accent }: EverydayRoleplayLabProps) {
   const [scenarioId, setScenarioId] = useState(EVERYDAY_SCENARIOS[0].id);
+  const [roleplayMode, setRoleplayMode] = useState<'guided' | 'ai'>('guided');
   const [turnIdx, setTurnIdx] = useState(0);
   const [showPartnerVi, setShowPartnerVi] = useState(false);
   const [showModel, setShowModel] = useState(false);
   const [checkedPhrases, setCheckedPhrases] = useState<Record<string, boolean>>({});
   const [completedScenarios, setCompletedScenarios] = useState<Record<string, boolean>>({});
+
+  // Dynamic AI Roleplay chat state
+  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
+  const [aiInput, setAiInput] = useState('');
+  const [aiSending, setAiSending] = useState(false);
+  const [aiChatError, setAiChatError] = useState<string | null>(null);
 
   const scenarioIdx = EVERYDAY_SCENARIOS.findIndex((s) => s.id === scenarioId);
   const scenario = EVERYDAY_SCENARIOS[scenarioIdx >= 0 ? scenarioIdx : 0];
@@ -41,7 +62,66 @@ export function EverydayRoleplayLab({ accent }: EverydayRoleplayLabProps) {
     setShowPartnerVi(false);
     setShowModel(false);
     setCheckedPhrases({});
-  }, [scenarioId]);
+    const opening = scenario.turns[0];
+    setAiMessages([
+      {
+        id: `${scenario.id}-open`,
+        role: 'partner',
+        textEn: opening.partnerLineEn,
+        textVi: opening.partnerLineVi,
+      },
+    ]);
+    setAiInput('');
+    setAiChatError(null);
+  }, [scenarioId, scenario]);
+
+  const handleSendAiReply = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const userText = aiInput.trim();
+    if (!userText || aiSending) return;
+
+    setAiSending(true);
+    setAiChatError(null);
+    const history = aiMessages.map((m) => ({ role: m.role, text: m.textEn }));
+
+    try {
+      const reply = await continueRoleplayWithAi({
+        scenarioTitleEn: scenario.titleEn,
+        scenarioSettingVi: scenario.settingVi,
+        partnerRole: scenario.turns[0].partnerSpeaker,
+        history,
+        userMessage: userText,
+      });
+
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `u-${Date.now()}`,
+          role: 'user',
+          textEn: userText,
+          quickFeedbackVi: reply.quickFeedbackVi,
+          nativeUpgradeEn: reply.nativeUpgradeEn,
+        },
+        {
+          id: `p-${Date.now() + 1}`,
+          role: 'partner',
+          textEn: reply.partnerReplyEn,
+          textVi: reply.partnerReplyVi,
+        },
+      ]);
+      setAiInput('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Không thể kết nối Gemini AI.';
+      if (msg === 'NO_GEMINI_CONFIG') {
+        useAppStore.getState().setAiSettingsOpen(true);
+        setAiChatError('Hãy nhập Gemini API Key miễn phí (hoặc bật .env LAN) để đối thoại tự do.');
+      } else {
+        setAiChatError(msg);
+      }
+    } finally {
+      setAiSending(false);
+    }
+  };
 
   useEffect(() => {
     setShowPartnerVi(false);
@@ -148,8 +228,139 @@ export function EverydayRoleplayLab({ accent }: EverydayRoleplayLabProps) {
           <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
             <strong>Bối cảnh:</strong> {scenario.settingVi}
           </p>
+
+          {/* Mode Toggle: Guided 3-Turn Script vs Free-Form Gemini AI Roleplay */}
+          <div className="pt-2 flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1 p-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+              <button
+                type="button"
+                onClick={() => setRoleplayMode('guided')}
+                className={cn(
+                  'px-3 py-1 rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer',
+                  roleplayMode === 'guided'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                Kịch bản 3 lượt (Cố định)
+              </button>
+              <button
+                type="button"
+                onClick={() => setRoleplayMode('ai')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer',
+                  roleplayMode === 'ai'
+                    ? 'bg-[var(--accent-primary)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Hội thoại Tự do với Gemini AI</span>
+              </button>
+            </div>
+          </div>
         </header>
 
+        {roleplayMode === 'ai' ? (
+          <div className="space-y-4">
+            {/* Dynamic AI Conversation Thread */}
+            <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {aiMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={cn(
+                    'p-3.5 rounded-[10px] border space-y-2',
+                    msg.role === 'partner'
+                      ? 'bg-[var(--bg-canvas)] border-[var(--border-subtle)]'
+                      : 'bg-[var(--accent-tint)]/35 border-[var(--accent-border)]'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-meta text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-primary)]">
+                      {msg.role === 'partner' ? scenario.turns[0].partnerSpeaker : 'BẠN (YOU)'}
+                    </span>
+                    <AudioTrigger text={msg.textEn} locale={accent} compact />
+                  </div>
+                  <p lang="en" className="font-editorial text-[16.5px] text-[var(--text-primary)] leading-relaxed">
+                    {msg.textEn}
+                  </p>
+                  {msg.textVi && (
+                    <p className="text-[12.5px] text-[var(--text-secondary)] pt-1.5 border-t border-[var(--border-subtle)]">
+                      {msg.textVi}
+                    </p>
+                  )}
+                  {msg.quickFeedbackVi && (
+                    <div className="pt-2 border-t border-[var(--accent-border)]/50 space-y-1 text-[12px]">
+                      <div className="text-[var(--text-secondary)]">
+                        <strong className="text-[var(--accent-primary)]">Góp ý Gemini:</strong> {msg.quickFeedbackVi}
+                      </div>
+                      {msg.nativeUpgradeEn && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                          <span lang="en" className="text-[12.5px] font-medium text-[var(--semantic-success)]">
+                            Bản xứ hơn: &ldquo;{msg.nativeUpgradeEn}&rdquo;
+                          </span>
+                          <AudioTrigger text={msg.nativeUpgradeEn} locale={accent} compact />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Voice or Text Reply Input */}
+            <VoiceRecorder
+              key={`${scenario.id}-ai-voice`}
+              compact
+              label="Nói câu trả lời (tự điền vào ô gửi bên dưới)"
+              locale={accent}
+              contextPrompt={`Roleplay: ${scenario.titleEn}`}
+              onTranscriptChange={(txt) => setAiInput(txt)}
+            />
+
+            <form onSubmit={(e) => void handleSendAiReply(e)} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={aiInput}
+                onChange={(e) => setAiInput(e.target.value)}
+                placeholder="Gõ hoặc thu âm câu trả lời Tiếng Anh của bạn..."
+                aria-label="Nhập câu đối thoại Tiếng Anh với Gemini AI"
+                className="flex-1 h-10 px-3 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)]"
+              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button type="submit" variant="primary" size="sm" disabled={aiSending || !aiInput.trim()} className="h-10">
+                  {aiSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  <span>{aiSending ? 'Đang phản hồi...' : 'Gửi'}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-10"
+                  onClick={() => {
+                    const opening = scenario.turns[0];
+                    setAiMessages([
+                      {
+                        id: `${scenario.id}-open-${Date.now()}`,
+                        role: 'partner',
+                        textEn: opening.partnerLineEn,
+                        textVi: opening.partnerLineVi,
+                      },
+                    ]);
+                    setAiChatError(null);
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </form>
+
+            {aiChatError && (
+              <p className="text-[12.5px] text-[var(--semantic-danger)] font-medium">{aiChatError}</p>
+            )}
+          </div>
+        ) : (
+          <>
         {/* Partner Line Bubble */}
         <section className="p-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,6 +536,8 @@ export function EverydayRoleplayLab({ accent }: EverydayRoleplayLabProps) {
             </Button>
           )}
         </div>
+          </>
+        )}
       </article>
     </div>
   );

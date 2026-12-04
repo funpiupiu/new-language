@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { AppRoutes } from '@app/App';
+import { useAppStore } from '@core/stores/useAppStore';
+import { createDefaultAppData } from '@core/repositories/localStorageRepo';
+import {
+  clearStoredGeminiKey,
+  evaluateEnglishSpeech,
+  getAiConnectionMode,
+  resetLanProxyCache,
+  setStoredGeminiKey,
+} from '@core/ai/geminiService';
+
+function resetStore() {
+  const data = createDefaultAppData('2026-12-04');
+  data.activeLang = 'en';
+  document.documentElement.setAttribute('data-lang', 'en');
+  useAppStore.setState({
+    initialized: true,
+    data,
+    inspectedVocabId: null,
+    zenMode: false,
+    shortcutsOpen: false,
+    quickLookupOpen: false,
+    aiSettingsOpen: false,
+    storageWarning: null,
+    speechFallbackNotice: null,
+    toast: null,
+  });
+}
+
+describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coach)', () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    clearStoredGeminiKey();
+    resetLanProxyCache();
+    resetStore();
+  });
+
+  afterEach(() => {
+    clearStoredGeminiKey();
+    resetLanProxyCache();
+    globalThis.fetch = originalFetch;
+  });
+
+  it('supports BYOK speech evaluation and LAN proxy fallback cleanly', async () => {
+    setStoredGeminiKey('AIzaSyTestKey123456');
+    expect(await getAiConnectionMode()).toBe('byok');
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    bandEstimate: 'B2',
+                    naturalnessScore: 88,
+                    strengthsVi: 'Ý mạch lạc và đúng thì Hiện tại Đơn.',
+                    corrections: [
+                      {
+                        original: 'do a decision',
+                        better: 'make a decision',
+                        reasonVi: 'Dùng collocation tự nhiên make a decision.',
+                      },
+                    ],
+                    upgradedVersionEn: 'Usually we make product decisions on Fridays.',
+                    upgradedVersionVi: 'Thường thì chúng tôi ra quyết định sản phẩm vào thứ Sáu.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const result = await evaluateEnglishSpeech({
+      transcript: 'Usually we do a decision on Fridays.',
+      targetPhrases: ['make a decision'],
+    });
+
+    expect(result.bandEstimate).toBe('B2');
+    expect(result.naturalnessScore).toBe(88);
+    expect(result.corrections[0].better).toBe('make a decision');
+  });
+
+  it('saves and clears Gemini API Key via AiSettingsModal opened from Topbar', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: async () => ({}),
+    }) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Cài đặt Gia sư Gemini AI/i }));
+    const dialog = await screen.findByRole('dialog', { name: /Cài đặt Gia sư Gemini AI/i });
+
+    const input = within(dialog).getByLabelText(/Gemini API Key cá nhân/i);
+    fireEvent.change(input, { target: { value: 'AIzaSyDemoKey999' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Lưu Key/i }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByText(/Đã kết nối · BYOK/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Xóa Key/i }));
+    await waitFor(() => {
+      expect(within(dialog).getByText(/^Chưa cấu hình$/i)).toBeInTheDocument();
+    });
+  });
+
+  it('runs dynamic free-form Gemini AI Roleplay turn with instant coach feedback', async () => {
+    setStoredGeminiKey('AIzaSyRoleplayKey');
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    partnerReplyEn: 'Sure thing! Would you like oat milk or regular milk with that?',
+                    partnerReplyVi: 'Được ngay! Bạn muốn dùng sữa yến mạch hay sữa thường?',
+                    quickFeedbackVi: 'Câu gọi món rất lịch sự, nên thêm "please" ở cuối câu.',
+                    nativeUpgradeEn: 'Could I get a medium iced latte with less sugar, please?',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/foundations?tab=roleplay']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Hội thoại Tự do với Gemini AI/i }));
+
+    const input = await screen.findByLabelText(/Nhập câu đối thoại Tiếng Anh với Gemini AI/i);
+    fireEvent.change(input, { target: { value: 'Could I get a medium iced latte less sugar' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Gửi$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Would you like oat milk or regular milk with that/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Góp ý Gemini:/i)).toBeInTheDocument();
+      expect(screen.getByText(/Bản xứ hơn:/i)).toBeInTheDocument();
+    });
+  });
+});
