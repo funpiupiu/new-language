@@ -42,6 +42,7 @@ const NAV_ITEMS_BASE = [
   { to: '/lessons', label: 'Bài học', icon: Layers },
   { to: '/reader', label: 'Phòng đọc', icon: BookOpen },
   { to: '/review', label: 'Ôn tập', icon: RotateCw },
+  { to: '/ai', label: 'Gia sư AI', icon: Sparkles },
 ];
 
 const NAV_ITEMS_EN = [
@@ -51,6 +52,7 @@ const NAV_ITEMS_EN = [
   { to: '/reader', label: 'Phòng đọc', icon: BookOpen },
   { to: '/dictionary', label: 'Từ điển', icon: BookA },
   { to: '/review', label: 'Ôn tập', icon: RotateCw },
+  { to: '/ai', label: 'Gia sư AI', icon: Sparkles },
 ];
 
 const EMPTY_SRS_CARDS: never[] = [];
@@ -360,7 +362,7 @@ export function AppShell({ children, topbarControls, breadcrumb }: AppShellProps
           aria-label="Điều hướng di động"
           className={cn(
             'md:hidden fixed inset-x-0 bottom-0 z-20 min-h-[58px] pb-[env(safe-area-inset-bottom)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 grid',
-            navItems.length === 6 ? 'grid-cols-6' : 'grid-cols-5'
+            navItems.length === 7 ? 'grid-cols-7' : navItems.length === 6 ? 'grid-cols-6' : 'grid-cols-5'
           )}
         >
           {navItems.map(({ to, label, icon: Icon }) => (

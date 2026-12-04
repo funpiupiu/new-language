@@ -265,4 +265,51 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
       expect(within(dialog).getByText(/Kết nối Gemini \(gemini-2.5-pro\) thành công/i)).toBeInTheDocument();
     });
   });
+
+  it('opens the dedicated AI Tutor menu (/ai) and conducts interactive chat with coaching feedback', async () => {
+    setStoredGeminiKey('AIzaSyTutorChatKey');
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    replyTarget: 'Great! What part of your daily routine do you enjoy the most?',
+                    replyVi: 'Tuyệt vời! Bạn thích phần nào nhất trong lịch trình hằng ngày của mình?',
+                    coachTipVi: 'Câu của bạn rõ ý, thêm "my" trước "daily routine" sẽ tự nhiên hơn.',
+                    betterPhrasing: 'I would love to practice talking about my daily routine.',
+                    followUpPrompt: 'I usually start my morning with a cup of black coffee.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const aiNavLinks = screen.getAllByRole('link', { name: /Gia sư AI/i });
+    fireEvent.click(aiNavLinks[0]);
+
+    const input = await screen.findByLabelText(/Nhập tin nhắn trò chuyện với Gia sư AI/i);
+    fireEvent.change(input, { target: { value: 'I want practice talk about daily routine.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Gửi tin nhắn AI/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/What part of your daily routine do you enjoy the most/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Bản xứ hơn:/i)).toBeInTheDocument();
+      expect(screen.getByText(/Gợi ý tiếp:/i)).toBeInTheDocument();
+    });
+  });
 });

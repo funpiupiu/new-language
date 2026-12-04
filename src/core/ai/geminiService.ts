@@ -55,6 +55,16 @@ export interface RoleplayAiTurnResult {
   nativeUpgradeEn: string;
 }
 
+export type AiTutorMode = 'free_chat' | 'sentence_coach' | 'grammar_tutor' | 'work_interview';
+
+export interface AiTutorReply {
+  replyTarget: string;
+  replyVi: string;
+  coachTipVi?: string;
+  betterPhrasing?: string;
+  followUpPrompt?: string;
+}
+
 let lanProxyChecked = false;
 let lanProxyAvailable = false;
 let activeAccountId: string | null = null;
@@ -539,4 +549,55 @@ Return ONLY valid JSON:
     responseMimeType: 'application/json',
   });
   return parseJsonFromAi<RoleplayAiTurnResult>(raw);
+}
+
+export async function chatWithAiTutor(args: {
+  language: 'en' | 'zh';
+  mode: AiTutorMode;
+  history: Array<{ role: 'user' | 'assistant'; text: string }>;
+  userMessage: string;
+}): Promise<AiTutorReply> {
+  const langLabel = args.language === 'en' ? 'English (CEFR A2–C1)' : 'Mandarin Chinese (HSK 1–4, include Pinyin in parentheses when helpful)';
+  const modeInstructions: Record<AiTutorMode, string> = {
+    free_chat:
+      'Engage in natural, friendly conversation in the target language (2-4 sentences). Gently point out any unnatural phrasing in coachTipVi + betterPhrasing if the learner wrote in the target language.',
+    sentence_coach:
+      'Analyze the learner’s sentence carefully. In replyTarget, give the clearest natural rewrite(s). In replyVi, explain why. Put the single best native upgrade in betterPhrasing and a concise tip in coachTipVi.',
+    grammar_tutor:
+      'Explain the grammar point, collocation, or vocabulary question clearly with 2 practical real-life example sentences in replyTarget, and a concise Vietnamese breakdown in replyVi.',
+    work_interview:
+      'Act as an international interviewer or senior colleague. Respond professionally in character in replyTarget (2-3 sentences), ask one focused follow-up question, and give a brief Vietnamese speaking/phrasing upgrade in coachTipVi + betterPhrasing.',
+  };
+
+  const systemInstruction =
+    `You are an expert, warm, practical ${langLabel} AI Tutor for Vietnamese learners. ` +
+    `${modeInstructions[args.mode]} ` +
+    'Return ONLY valid JSON matching the exact requested schema.';
+
+  const recentHistory = args.history
+    .slice(-8)
+    .map((m) => `${m.role === 'user' ? 'LEARNER' : 'TUTOR'}: ${m.text}`)
+    .join('\n');
+
+  const prompt = `Language: ${langLabel}
+Mode: ${args.mode}
+Recent conversation:
+${recentHistory || '(New conversation)'}
+LEARNER: ${args.userMessage}
+
+Return ONLY valid JSON:
+{
+  "replyTarget": "Your main response in ${args.language === 'en' ? 'English' : 'Chinese (with Pinyin if helpful)'} (2-4 natural sentences)",
+  "replyVi": "Clear, natural Vietnamese translation or concise Vietnamese explanation",
+  "coachTipVi": "Optional 1-sentence Vietnamese feedback on grammar/collocation/tone (omit or empty string if not applicable)",
+  "betterPhrasing": "Optional natural native rewrite of the learner's message in the target language (omit or empty string if learner asked a Vietnamese question)",
+  "followUpPrompt": "Optional short suggested next reply or question in the target language so the learner can continue easily"
+}`;
+
+  const raw = await generateWithGemini({
+    prompt,
+    systemInstruction,
+    responseMimeType: 'application/json',
+  });
+  return parseJsonFromAi<AiTutorReply>(raw);
 }
