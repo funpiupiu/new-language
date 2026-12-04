@@ -1,4 +1,8 @@
-import { PersistedAppDataSchema, type PersistedAppData } from '@core/domain/types';
+import {
+  PersistedAppDataSchema,
+  type AiAccountSettings,
+  type PersistedAppData,
+} from '@core/domain/types';
 import {
   CURRENT_SCHEMA_VERSION,
   STORAGE_KEY,
@@ -173,15 +177,34 @@ export async function loadProgressForSession(session: StoredSession | null): Pro
         headers: { Authorization: `Bearer ${session.token}` },
       });
       if (res.ok) {
-        const json = (await res.json()) as { ok?: boolean; data?: unknown };
+        const json = (await res.json()) as {
+          ok?: boolean;
+          data?: unknown;
+          aiSettings?: AiAccountSettings;
+        };
         if (json.ok && json.data) {
           const parsed = PersistedAppDataSchema.safeParse(json.data);
           if (parsed.success) {
             const migrated = migratePersistedData(parsed.data);
+            if (json.aiSettings) {
+              migrated.aiSettings = {
+                geminiApiKey: json.aiSettings.geminiApiKey || undefined,
+                geminiModel: json.aiSettings.geminiModel || migrated.aiSettings?.geminiModel,
+              };
+            }
             // Mirror locally
             window.localStorage.setItem(localKey, JSON.stringify(migrated));
             return migrated;
           }
+        }
+        if (json.ok && json.aiSettings) {
+          const base = localData ?? createDefaultAppData();
+          base.aiSettings = {
+            geminiApiKey: json.aiSettings.geminiApiKey || undefined,
+            geminiModel: json.aiSettings.geminiModel || base.aiSettings?.geminiModel,
+          };
+          window.localStorage.setItem(localKey, JSON.stringify(base));
+          return base;
         }
       }
     } catch {
@@ -229,6 +252,52 @@ export async function saveProgressForSession(
   }
 
   return { ok: true };
+}
+
+export async function saveAccountAiSettingsToDb(
+  session: StoredSession | null,
+  aiSettings: AiAccountSettings
+): Promise<{ ok: boolean; savedToDatabase: boolean }> {
+  if (!session || session.mode !== 'lan-server' || !session.token) {
+    return { ok: true, savedToDatabase: false };
+  }
+  try {
+    const res = await fetch('/api/user/ai-settings', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.token}`,
+      },
+      body: JSON.stringify({
+        geminiApiKey: aiSettings.geminiApiKey ?? '',
+        geminiModel: aiSettings.geminiModel ?? '',
+      }),
+    });
+    if (!res.ok) return { ok: false, savedToDatabase: false };
+    return { ok: true, savedToDatabase: true };
+  } catch {
+    return { ok: false, savedToDatabase: false };
+  }
+}
+
+export async function deleteAccountAiKeyFromDb(
+  session: StoredSession | null
+): Promise<{ ok: boolean; deletedFromDatabase: boolean }> {
+  if (!session || session.mode !== 'lan-server' || !session.token) {
+    return { ok: true, deletedFromDatabase: false };
+  }
+  try {
+    const res = await fetch('/api/user/ai-settings', {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${session.token}`,
+      },
+    });
+    if (!res.ok) return { ok: false, deletedFromDatabase: false };
+    return { ok: true, deletedFromDatabase: true };
+  } catch {
+    return { ok: false, deletedFromDatabase: false };
+  }
 }
 
 export async function registerAccountService(args: {

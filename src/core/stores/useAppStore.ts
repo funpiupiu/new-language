@@ -25,12 +25,14 @@ import {
   ensureLangPrefs,
 } from '@core/repositories/localStorageRepo';
 import {
+  deleteAccountAiKeyFromDb,
   detectAuthBackendMode,
   getActiveSession,
   loadProgressForSession,
   loginAccountService,
   logoutAccountService,
   registerAccountService,
+  saveAccountAiSettingsToDb,
   saveProgressForSession,
   updateLocalDisplayName,
   type AuthBackendMode,
@@ -94,7 +96,8 @@ interface AppStoreState {
   logoutAccount: () => Promise<void>;
   updateAccountDisplayName: (displayName: string) => void;
   syncAccountProgress: () => Promise<boolean>;
-  updateAiSettings: (patch: Partial<AiAccountSettings>) => void;
+  updateAiSettings: (patch: Partial<AiAccountSettings>) => Promise<{ savedToDatabase: boolean }>;
+  clearAccountAiKey: () => Promise<{ deletedFromDatabase: boolean }>;
 
   inspectVocab: (vocabId: string | null, context?: InspectedContext | null) => void;
   saveVocabToSrs: (vocabId: string, lang?: LanguageCode) => boolean;
@@ -331,7 +334,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     }
   },
 
-  updateAiSettings: (patch) => {
+  updateAiSettings: async (patch) => {
     const { data } = get();
     const nextAiSettings: AiAccountSettings = {
       geminiApiKey:
@@ -356,6 +359,26 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     };
     set({ data: next });
     persistData(next, set);
+    const dbRes = await saveAccountAiSettingsToDb(getActiveSession(), nextAiSettings);
+    return { savedToDatabase: dbRes.savedToDatabase };
+  },
+
+  clearAccountAiKey: async () => {
+    const { data } = get();
+    setStoredGeminiKey('');
+    const nextAiSettings: AiAccountSettings = {
+      geminiApiKey: undefined,
+      geminiModel: data.aiSettings?.geminiModel ?? getStoredGeminiModel(),
+    };
+    const next: PersistedAppData = {
+      ...data,
+      aiSettings: nextAiSettings,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ data: next });
+    persistData(next, set);
+    const dbRes = await deleteAccountAiKeyFromDb(getActiveSession());
+    return { deletedFromDatabase: dbRes.deletedFromDatabase };
   },
 
   syncAccountProgress: async () => {

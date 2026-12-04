@@ -37,7 +37,9 @@ interface AiSettingsModalProps {
 
 export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsModalProps) {
   const currentUser = useAppStore((s) => s.currentUser);
+  const authBackendMode = useAppStore((s) => s.authBackendMode);
   const updateAiSettings = useAppStore((s) => s.updateAiSettings);
+  const clearAccountAiKey = useAppStore((s) => s.clearAccountAiKey);
   const setAuthModalOpen = useAppStore((s) => s.setAuthModalOpen);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
@@ -113,13 +115,15 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = apiKeyInput.trim();
-    updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
+    const res = await updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
     const nextMode = await refreshMode();
     setFeedback({
       ok: true,
       text: trimmed
         ? currentUser
-          ? `Đã lưu Gemini API Key riêng cho tài khoản @${currentUser.username}.`
+          ? res.savedToDatabase
+            ? `Đã lưu Gemini API Key vào CSDL SQLite cho @${currentUser.username} (sẽ tự động điền khi đăng nhập).`
+            : `Đã lưu Gemini API Key riêng cho tài khoản @${currentUser.username}.`
           : 'Đã lưu Gemini API Key cục bộ cho chế độ Khách.'
         : 'Đã xóa Key cá nhân.',
     });
@@ -133,7 +137,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
   };
 
   const handleClear = async () => {
-    updateAiSettings({ geminiApiKey: '' });
+    const res = await clearAccountAiKey();
     setApiKeyInput('');
     const nextMode = await refreshMode();
     if (nextMode === 'lan-proxy') {
@@ -146,7 +150,9 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     setFeedback({
       ok: true,
       text: currentUser
-        ? `Đã xóa Gemini API Key khỏi tài khoản @${currentUser.username}.`
+        ? res.deletedFromDatabase
+          ? `Đã xóa Gemini API Key khỏi CSDL SQLite của tài khoản @${currentUser.username}.`
+          : `Đã xóa Gemini API Key khỏi tài khoản @${currentUser.username}.`
         : 'Đã xóa Gemini API Key khỏi trình duyệt.',
     });
   };
@@ -156,7 +162,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
     setFeedback(null);
     const trimmed = apiKeyInput.trim();
     if (trimmed) {
-      updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
+      await updateAiSettings({ geminiApiKey: trimmed, geminiModel: selectedModel });
     }
     const res = await testGeminiConnection(trimmed || undefined, selectedModel);
     await refreshMode();
@@ -166,7 +172,7 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
 
   const handleModelChange = (nextModel: string) => {
     setSelectedModel(nextModel);
-    updateAiSettings({ geminiModel: nextModel });
+    void updateAiSettings({ geminiModel: nextModel });
     setFeedback({
       ok: true,
       text: currentUser
@@ -214,7 +220,8 @@ export function AiSettingsModal({ open, onClose, onStatusChange }: AiSettingsMod
               <User className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
               {currentUser ? (
                 <span className="text-[var(--text-primary)] truncate">
-                  Lưu theo tài khoản: <strong>{currentUser.displayName}</strong>{' '}
+                  {authBackendMode === 'lan-server' ? 'Lưu trong CSDL SQLite:' : 'Lưu theo tài khoản:'}{' '}
+                  <strong>{currentUser.displayName}</strong>{' '}
                   <span className="font-mono-meta text-[11px] text-[var(--text-tertiary)]">
                     @{currentUser.username}
                   </span>

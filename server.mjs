@@ -4,6 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,32 +42,113 @@ const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
 const MAX_AI_BODY_BYTES = 64 * 1024;
 const MAX_PROGRESS_BODY_BYTES = 2 * 1024 * 1024; // 2 MB max user progress JSON
 
-// Local LAN Multi-User Storage (gitignored in server-data/)
+// Local LAN Multi-User SQLite Database (gitignored in server-data/)
 const SERVER_DATA_DIR = path.resolve(__dirname, 'server-data');
-const USERS_FILE = path.join(SERVER_DATA_DIR, 'users.json');
-const PROGRESS_DIR = path.join(SERVER_DATA_DIR, 'progress');
-const SESSIONS = new Map(); // token -> { userId, username, displayName, createdAt }
+const LEGACY_USERS_FILE = path.join(SERVER_DATA_DIR, 'users.json');
+const LEGACY_PROGRESS_DIR = path.join(SERVER_DATA_DIR, 'progress');
+const SQLITE_DB_FILE = path.join(SERVER_DATA_DIR, 'new-language.db');
 
 function ensureServerDataDirs() {
   if (!fs.existsSync(SERVER_DATA_DIR)) fs.mkdirSync(SERVER_DATA_DIR, { recursive: true });
-  if (!fs.existsSync(PROGRESS_DIR)) fs.mkdirSync(PROGRESS_DIR, { recursive: true });
 }
 
-function loadUsersDb() {
+function initDatabase() {
   ensureServerDataDirs();
-  if (!fs.existsSync(USERS_FILE)) return [];
-  try {
-    const parsed = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const db = new DatabaseSync(SQLITE_DB_FILE);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      display_name TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS user_ai_settings (
+      user_id TEXT PRIMARY KEY,
+      gemini_api_key TEXT NOT NULL DEFAULT '',
+      gemini_model TEXT NOT NULL DEFAULT 'gemini-2.5-flash',
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS user_progress (
+      user_id TEXT PRIMARY KEY,
+      data_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+  `);
+
+  // One-time non-destructive migration from legacy JSON files if present
+  if (fs.existsSync(LEGACY_USERS_FILE)) {
+    try {
+      const legacyUsers = JSON.parse(fs.readFileSync(LEGACY_USERS_FILE, 'utf8'));
+      if (Array.isArray(legacyUsers)) {
+        const insertUser = db.prepare(
+          `INSERT OR IGNORE INTO users (id, username, display_name, salt, password_hash, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        );
+        const insertProgress = db.prepare(
+          `INSERT OR IGNORE INTO user_progress (user_id, data_json, updated_at)
+           VALUES (?, ?, ?)`
+        );
+        const insertAi = db.prepare(
+          `INSERT OR IGNORE INTO user_ai_settings (user_id, gemini_api_key, gemini_model, updated_at)
+           VALUES (?, ?, ?, ?)`
+        );
+        for (const u of legacyUsers) {
+          if (!u?.id || !u?.username || !u?.salt || !u?.passwordHash) continue;
+          insertUser.run(
+            String(u.id),
+            String(u.username).toLowerCase(),
+            String(u.displayName || u.username),
+            String(u.salt),
+            String(u.passwordHash),
+            String(u.createdAt || new Date().toISOString())
+          );
+          const safeId = String(u.id).replace(/[^a-zA-Z0-9_-]/g, '');
+          const legacyProgressPath = path.join(LEGACY_PROGRESS_DIR, `${safeId}.json`);
+          if (fs.existsSync(legacyProgressPath)) {
+            try {
+              const rawProgress = fs.readFileSync(legacyProgressPath, 'utf8');
+              const parsedProgress = JSON.parse(rawProgress);
+              const nowIso = new Date().toISOString();
+              insertProgress.run(String(u.id), rawProgress, nowIso);
+              if (parsedProgress?.aiSettings?.geminiApiKey || parsedProgress?.aiSettings?.geminiModel) {
+                insertAi.run(
+                  String(u.id),
+                  String(parsedProgress.aiSettings.geminiApiKey || '').trim(),
+                  String(parsedProgress.aiSettings.geminiModel || GEMINI_MODEL).trim(),
+                  nowIso
+                );
+              }
+            } catch {
+              // Ignore malformed legacy progress file
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed legacy users.json
+    }
   }
+
+  return db;
 }
 
-function saveUsersDb(users) {
-  ensureServerDataDirs();
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
-}
+const db = initDatabase();
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -80,16 +162,72 @@ function verifyPassword(password, salt, expectedHash) {
   return crypto.timingSafeEqual(derived, expected);
 }
 
+function getUserAiSettingsFromDb(userId) {
+  const row = db
+    .prepare(
+      `SELECT gemini_api_key, gemini_model, updated_at FROM user_ai_settings WHERE user_id = ?`
+    )
+    .get(userId);
+  if (!row) {
+    return { geminiApiKey: '', geminiModel: GEMINI_MODEL, updatedAt: null };
+  }
+  return {
+    geminiApiKey: String(row.gemini_api_key || ''),
+    geminiModel: String(row.gemini_model || GEMINI_MODEL),
+    updatedAt: row.updated_at ? String(row.updated_at) : null,
+  };
+}
+
+function upsertUserAiSettingsInDb(userId, geminiApiKey, geminiModel) {
+  const nowIso = new Date().toISOString();
+  const cleanKey = String(geminiApiKey || '').trim();
+  const cleanModel = /^[a-zA-Z0-9._-]{3,80}$/.test(String(geminiModel || '').trim())
+    ? String(geminiModel).trim()
+    : GEMINI_MODEL;
+  db.prepare(
+    `INSERT INTO user_ai_settings (user_id, gemini_api_key, gemini_model, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       gemini_api_key = excluded.gemini_api_key,
+       gemini_model = excluded.gemini_model,
+       updated_at = excluded.updated_at`
+  ).run(userId, cleanKey, cleanModel, nowIso);
+  return { geminiApiKey: cleanKey, geminiModel: cleanModel, updatedAt: nowIso };
+}
+
+function deleteUserAiKeyInDb(userId) {
+  const existing = getUserAiSettingsFromDb(userId);
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO user_ai_settings (user_id, gemini_api_key, gemini_model, updated_at)
+     VALUES (?, '', ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       gemini_api_key = '',
+       updated_at = excluded.updated_at`
+  ).run(userId, existing.geminiModel || GEMINI_MODEL, nowIso);
+  return { geminiApiKey: '', geminiModel: existing.geminiModel || GEMINI_MODEL, updatedAt: nowIso };
+}
+
 function getBearerSession(req) {
   const auth = String(req.headers.authorization || '');
   if (!auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7).trim();
-  return SESSIONS.get(token) || null;
-}
-
-function progressPathForUser(userId) {
-  const safeId = String(userId).replace(/[^a-zA-Z0-9_-]/g, '');
-  return path.join(PROGRESS_DIR, `${safeId}.json`);
+  if (!token) return null;
+  const row = db
+    .prepare(
+      `SELECT u.id, u.username, u.display_name, u.created_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token = ?`
+    )
+    .get(token);
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    username: String(row.username),
+    displayName: String(row.display_name),
+    createdAt: String(row.created_at),
+  };
 }
 
 function readJsonBodyWithLimit(req, limitBytes = MAX_AI_BODY_BYTES) {
@@ -139,28 +277,32 @@ async function handleAuthRegister(req, res) {
     return;
   }
 
-  const users = loadUsersDb();
-  if (users.some((u) => u.username === username)) {
+  const existing = db.prepare(`SELECT id FROM users WHERE username = ?`).get(username);
+  if (existing) {
     sendJson(res, 409, { ok: false, error: 'Tên đăng nhập này đã tồn tại.' });
     return;
   }
 
   const { salt, hash } = hashPassword(password);
-  const user = {
-    id: `usr_${crypto.randomBytes(8).toString('hex')}`,
-    username,
-    displayName: displayName.slice(0, 48),
-    salt,
-    passwordHash: hash,
-    createdAt: new Date().toISOString(),
-  };
-  users.push(user);
-  saveUsersDb(users);
+  const createdAt = new Date().toISOString();
+  const userId = `usr_${crypto.randomBytes(8).toString('hex')}`;
+  const cleanDisplayName = displayName.slice(0, 48);
+
+  db.prepare(
+    `INSERT INTO users (id, username, display_name, salt, password_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(userId, username, cleanDisplayName, salt, hash, createdAt);
 
   const token = crypto.randomBytes(32).toString('hex');
-  const publicUser = { id: user.id, username: user.username, displayName: user.displayName, createdAt: user.createdAt };
-  SESSIONS.set(token, publicUser);
-  sendJson(res, 201, { ok: true, token, user: publicUser });
+  db.prepare(`INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)`).run(
+    token,
+    userId,
+    createdAt
+  );
+
+  const publicUser = { id: userId, username, displayName: cleanDisplayName, createdAt };
+  const aiSettings = getUserAiSettingsFromDb(userId);
+  sendJson(res, 201, { ok: true, token, user: publicUser, aiSettings });
 }
 
 async function handleAuthLogin(req, res) {
@@ -174,18 +316,34 @@ async function handleAuthLogin(req, res) {
 
   const username = String(body.username || '').trim().toLowerCase();
   const password = String(body.password || '');
-  const users = loadUsersDb();
-  const found = users.find((u) => u.username === username);
+  const found = db
+    .prepare(
+      `SELECT id, username, display_name, salt, password_hash, created_at
+       FROM users WHERE username = ?`
+    )
+    .get(username);
 
-  if (!found || !verifyPassword(password, found.salt, found.passwordHash)) {
+  if (!found || !verifyPassword(password, String(found.salt), String(found.password_hash))) {
     sendJson(res, 401, { ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' });
     return;
   }
 
   const token = crypto.randomBytes(32).toString('hex');
-  const publicUser = { id: found.id, username: found.username, displayName: found.displayName, createdAt: found.createdAt };
-  SESSIONS.set(token, publicUser);
-  sendJson(res, 200, { ok: true, token, user: publicUser });
+  const nowIso = new Date().toISOString();
+  db.prepare(`INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)`).run(
+    token,
+    String(found.id),
+    nowIso
+  );
+
+  const publicUser = {
+    id: String(found.id),
+    username: String(found.username),
+    displayName: String(found.display_name),
+    createdAt: String(found.created_at),
+  };
+  const aiSettings = getUserAiSettingsFromDb(publicUser.id);
+  sendJson(res, 200, { ok: true, token, user: publicUser, aiSettings });
 }
 
 async function handleProgressGet(req, res) {
@@ -194,16 +352,25 @@ async function handleProgressGet(req, res) {
     sendJson(res, 401, { ok: false, error: 'Unauthorized' });
     return;
   }
-  const filePath = progressPathForUser(session.id);
-  if (!fs.existsSync(filePath)) {
-    sendJson(res, 200, { ok: true, data: null });
+  const row = db
+    .prepare(`SELECT data_json FROM user_progress WHERE user_id = ?`)
+    .get(session.id);
+  const aiSettings = getUserAiSettingsFromDb(session.id);
+  if (!row) {
+    sendJson(res, 200, { ok: true, data: null, aiSettings });
     return;
   }
   try {
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    sendJson(res, 200, { ok: true, data });
+    const data = JSON.parse(String(row.data_json));
+    if (aiSettings.geminiApiKey || aiSettings.geminiModel) {
+      data.aiSettings = {
+        geminiApiKey: aiSettings.geminiApiKey || undefined,
+        geminiModel: aiSettings.geminiModel || GEMINI_MODEL,
+      };
+    }
+    sendJson(res, 200, { ok: true, data, aiSettings });
   } catch {
-    sendJson(res, 200, { ok: true, data: null });
+    sendJson(res, 200, { ok: true, data: null, aiSettings });
   }
 }
 
@@ -215,12 +382,68 @@ async function handleProgressPut(req, res) {
   }
   try {
     const body = await readJsonBodyWithLimit(req, MAX_PROGRESS_BODY_BYTES);
-    ensureServerDataDirs();
-    fs.writeFileSync(progressPathForUser(session.id), JSON.stringify(body.data ?? body), 'utf8');
-    sendJson(res, 200, { ok: true, savedAt: new Date().toISOString() });
+    const payload = body.data ?? body;
+    const nowIso = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO user_progress (user_id, data_json, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         data_json = excluded.data_json,
+         updated_at = excluded.updated_at`
+    ).run(session.id, JSON.stringify(payload), nowIso);
+
+    if (payload && typeof payload === 'object' && payload.aiSettings) {
+      upsertUserAiSettingsInDb(
+        session.id,
+        payload.aiSettings.geminiApiKey ?? '',
+        payload.aiSettings.geminiModel ?? GEMINI_MODEL
+      );
+    }
+
+    sendJson(res, 200, { ok: true, savedAt: nowIso });
   } catch (err) {
     sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad Request' });
   }
+}
+
+async function handleAiSettingsGet(req, res) {
+  const session = getBearerSession(req);
+  if (!session) {
+    sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+    return;
+  }
+  const aiSettings = getUserAiSettingsFromDb(session.id);
+  sendJson(res, 200, { ok: true, aiSettings });
+}
+
+async function handleAiSettingsPut(req, res) {
+  const session = getBearerSession(req);
+  if (!session) {
+    sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+    return;
+  }
+  try {
+    const body = await readJsonBodyWithLimit(req, 16 * 1024);
+    const existing = getUserAiSettingsFromDb(session.id);
+    const nextKey =
+      body.geminiApiKey !== undefined ? String(body.geminiApiKey || '').trim() : existing.geminiApiKey;
+    const nextModel =
+      body.geminiModel !== undefined ? String(body.geminiModel || '').trim() : existing.geminiModel;
+    const saved = upsertUserAiSettingsInDb(session.id, nextKey, nextModel);
+    sendJson(res, 200, { ok: true, aiSettings: saved, savedToDatabase: true });
+  } catch (err) {
+    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad Request' });
+  }
+}
+
+async function handleAiSettingsDelete(req, res) {
+  const session = getBearerSession(req);
+  if (!session) {
+    sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+    return;
+  }
+  const updated = deleteUserAiKeyInDb(session.id);
+  sendJson(res, 200, { ok: true, aiSettings: updated, deletedFromDatabase: true });
 }
 
 function sendJson(res, statusCode, payload) {
@@ -453,9 +676,9 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Hybrid LAN Auth & Per-User Progress Sync Endpoints
+  // Hybrid LAN Auth & Per-User SQLite Database Endpoints
   if (pathname === '/api/auth/status' && req.method === 'GET') {
-    sendJson(res, 200, { available: true, mode: 'lan-server' });
+    sendJson(res, 200, { available: true, mode: 'lan-server', database: 'sqlite' });
     return;
   }
   if (pathname === '/api/auth/register' && req.method === 'POST') {
@@ -472,13 +695,27 @@ const server = http.createServer((req, res) => {
       sendJson(res, 401, { ok: false, error: 'Unauthorized' });
       return;
     }
-    sendJson(res, 200, { ok: true, user: session });
+    sendJson(res, 200, { ok: true, user: session, aiSettings: getUserAiSettingsFromDb(session.id) });
     return;
   }
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
     const auth = String(req.headers.authorization || '');
-    if (auth.startsWith('Bearer ')) SESSIONS.delete(auth.slice(7).trim());
+    if (auth.startsWith('Bearer ')) {
+      db.prepare(`DELETE FROM sessions WHERE token = ?`).run(auth.slice(7).trim());
+    }
     sendJson(res, 200, { ok: true });
+    return;
+  }
+  if (pathname === '/api/user/ai-settings' && req.method === 'GET') {
+    void handleAiSettingsGet(req, res);
+    return;
+  }
+  if (pathname === '/api/user/ai-settings' && req.method === 'PUT') {
+    void handleAiSettingsPut(req, res);
+    return;
+  }
+  if (pathname === '/api/user/ai-settings' && req.method === 'DELETE') {
+    void handleAiSettingsDelete(req, res);
     return;
   }
   if (pathname === '/api/user/progress' && req.method === 'GET') {
