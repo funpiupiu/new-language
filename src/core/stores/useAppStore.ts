@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type {
   AiAccountSettings,
   AudioRate,
+  CustomVocabDeck,
+  DailyMissionProgress,
   EnglishAccent,
   HanziFontMode,
   LanguageCode,
@@ -38,7 +40,13 @@ import {
   type AuthBackendMode,
   type AuthUser,
 } from '@core/auth/authService';
-import { createInitialSrsCard, isCardDue, reviewSrsCard } from '@core/srs/engine';
+import { createInitialSrsCard, getStudyDateString, isCardDue, reviewSrsCard } from '@core/srs/engine';
+
+export const DEFAULT_CUSTOM_DECKS_EN: CustomVocabDeck[] = [
+  { id: 'deck_work', name: 'Công việc & Họp hành', vocabIds: [], createdAt: '2026-01-01T00:00:00.000Z' },
+  { id: 'deck_daily', name: 'Giao tiếp Đời sống', vocabIds: [], createdAt: '2026-01-01T00:00:00.000Z' },
+  { id: 'deck_travel', name: 'Du lịch & Sân bay', vocabIds: [], createdAt: '2026-01-01T00:00:00.000Z' },
+];
 
 export interface ToastNotice {
   id: number;
@@ -109,6 +117,10 @@ interface AppStoreState {
   markLessonCompleted: (lessonId: string, scorePercent: number) => void;
   recordReadingCompleted: (readingId: string, wpm: number) => void;
   toggleInterestedTrack: (lang: LanguageCode) => void;
+  createCustomDeckEn: (name: string) => string | null;
+  deleteCustomDeckEn: (deckId: string) => void;
+  toggleVocabInCustomDeckEn: (deckId: string, vocabId: string) => boolean;
+  markDailyMissionStep: (step: keyof DailyMissionProgress) => void;
 
   exportBackupJson: () => string;
   importBackupJson: (raw: string) => { ok: boolean; error?: string };
@@ -462,6 +474,8 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     const updatedCards = [...cards];
     updatedCards[idx] = outcome.card;
 
+    const todayKey = getStudyDateString();
+    const prevMission = data.dailyMissionByDate?.[todayKey] ?? {};
     const next: PersistedAppData = {
       ...data,
       srsByLang: {
@@ -469,6 +483,14 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         [lang]: updatedCards,
       },
       activityByDate: bumpActivityToday(data, 1),
+      ...(lang === 'en'
+        ? {
+            dailyMissionByDate: {
+              ...(data.dailyMissionByDate ?? {}),
+              [todayKey]: { ...prevMission, srsDone: true },
+            },
+          }
+        : {}),
     };
     set({ data: next });
     persistData(next, set);
@@ -555,6 +577,105 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       exists ? 'Đã bỏ đánh dấu quan tâm lộ trình.' : 'Đã ghi nhận quan tâm cho lộ trình Giai đoạn 2.',
       'neutral'
     );
+  },
+
+  createCustomDeckEn: (name) => {
+    const clean = name.trim().slice(0, 40);
+    if (!clean) return null;
+    const { data, showToast } = get();
+    const baseDecks = data.customDecksEn ?? DEFAULT_CUSTOM_DECKS_EN;
+    if (baseDecks.some((d) => d.name.toLowerCase() === clean.toLowerCase())) {
+      showToast('Tên bộ từ này đã tồn tại.', 'warning');
+      return null;
+    }
+    const newDeck: CustomVocabDeck = {
+      id: `deck_${Date.now().toString(36)}`,
+      name: clean,
+      vocabIds: [],
+      createdAt: new Date().toISOString(),
+    };
+    const next: PersistedAppData = {
+      ...data,
+      customDecksEn: [...baseDecks, newDeck],
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(`Đã tạo bộ từ cá nhân "${clean}".`, 'success');
+    return newDeck.id;
+  },
+
+  deleteCustomDeckEn: (deckId) => {
+    const { data, showToast } = get();
+    const baseDecks = data.customDecksEn ?? DEFAULT_CUSTOM_DECKS_EN;
+    const target = baseDecks.find((d) => d.id === deckId);
+    if (!target) return;
+    const next: PersistedAppData = {
+      ...data,
+      customDecksEn: baseDecks.filter((d) => d.id !== deckId),
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(`Đã xóa bộ từ "${target.name}".`, 'neutral');
+  },
+
+  toggleVocabInCustomDeckEn: (deckId, vocabId) => {
+    const { data, showToast } = get();
+    const baseDecks = data.customDecksEn ?? DEFAULT_CUSTOM_DECKS_EN;
+    const deck = baseDecks.find((d) => d.id === deckId);
+    if (!deck) return false;
+
+    const alreadyIn = deck.vocabIds.includes(vocabId);
+    const updatedDecks = baseDecks.map((d) => {
+      if (d.id !== deckId) return d;
+      return {
+        ...d,
+        vocabIds: alreadyIn
+          ? d.vocabIds.filter((id) => id !== vocabId)
+          : [vocabId, ...d.vocabIds],
+      };
+    });
+
+    const existingSrs = data.srsByLang.en ?? [];
+    const shouldAddSrs = !alreadyIn && !existingSrs.some((c) => c.vocabId === vocabId);
+    const nextSrs = shouldAddSrs
+      ? [createInitialSrsCard('en', vocabId), ...existingSrs]
+      : existingSrs;
+
+    const next: PersistedAppData = {
+      ...data,
+      customDecksEn: updatedDecks,
+      srsByLang: {
+        ...data.srsByLang,
+        en: nextSrs,
+      },
+      ...(shouldAddSrs ? { activityByDate: bumpActivityToday(data, 1) } : {}),
+    };
+    set({ data: next });
+    persistData(next, set);
+    showToast(
+      alreadyIn
+        ? `Đã bỏ khỏi bộ "${deck.name}".`
+        : `Đã thêm vào bộ "${deck.name}"${shouldAddSrs ? ' & lưu SRS' : ''}.`,
+      alreadyIn ? 'neutral' : 'success'
+    );
+    return !alreadyIn;
+  },
+
+  markDailyMissionStep: (step) => {
+    const { data } = get();
+    const todayKey = getStudyDateString();
+    const prev = data.dailyMissionByDate?.[todayKey] ?? {};
+    const already = Boolean(prev[step]);
+    const next: PersistedAppData = {
+      ...data,
+      dailyMissionByDate: {
+        ...(data.dailyMissionByDate ?? {}),
+        [todayKey]: { ...prev, [step]: true },
+      },
+      ...(already ? {} : { activityByDate: bumpActivityToday(data, 1) }),
+    };
+    set({ data: next });
+    persistData(next, set);
   },
 
   exportBackupJson: () => appRepository.exportJson(get().data),

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, Flame, Headphones, MessageSquare, Mic, RotateCw, Search, Sparkles, Video } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Flame, Headphones, MessageSquare, Mic, PenLine, RotateCw, Search, Sparkles, Timer, Video } from 'lucide-react';
 import { AppShell } from '@app/shell/AppShell';
 import { useAppStore } from '@core/stores/useAppStore';
-import { isCardDue } from '@core/srs/engine';
+import { getStudyDateString, isCardDue } from '@core/srs/engine';
 import { ENGLISH_CLUSTERS, ENGLISH_LESSONS } from '@langs/english/data/lessons';
 import { ENGLISH_GRADED_TEXTS } from '@langs/english/data/readings';
 import { ENGLISH_CHECKPOINT_EXAMS } from '@langs/english/data/checkpointExam';
@@ -69,8 +69,10 @@ export function EnglishStudyDesk() {
   const quizScores = useAppStore((s) => s.data.quizScoresByLang.en);
   const rawActivityByDate = useAppStore((s) => s.data.activityByDate);
   const rawReadReadings = useAppStore((s) => s.data.readReadingsByLang?.en);
+  const rawDailyMissionByDate = useAppStore((s) => s.data.dailyMissionByDate);
   const activityByDate = rawActivityByDate ?? EMPTY_RECORD;
   const readReadings = rawReadReadings ?? EMPTY_RECORD;
+  const todayMission = rawDailyMissionByDate?.[getStudyDateString()];
   const inspectVocab = useAppStore((s) => s.inspectVocab);
   const setQuickLookupOpen = useAppStore((s) => s.setQuickLookupOpen);
 
@@ -98,6 +100,46 @@ export function EnglishStudyDesk() {
   const availableLessonsCount = ENGLISH_LESSONS.filter((l) => l.status === 'available').length;
   const completedUnitCount = ENGLISH_LESSONS.filter((l) => completedLessons.includes(l.id)).length;
   const completedPercent = Math.round((completedUnitCount / ENGLISH_LESSONS.length) * 100);
+
+  // Daily 10-Min Guided Mission (Zero-Friction Entry Point)
+  const missionSteps = [
+    {
+      id: 'srs',
+      index: 1,
+      minutes: '3 phút',
+      title: dueCards.length > 0 ? `Ôn ${dueCards.length} thẻ SRS đến hạn` : 'Ôn thẻ SRS hôm nay',
+      subtitle: dueCards.length > 0 ? 'Khóa chặt từ vựng trước khi rơi vào đường cong quên.' : 'Hàng đợi SRS hôm nay đã sạch bóng!',
+      to: '/review',
+      cta: 'Ôn ngay',
+      done: Boolean(todayMission?.srsDone || dueCards.length === 0),
+      icon: RotateCw,
+    },
+    {
+      id: 'active_vocab',
+      index: 2,
+      minutes: '3 phút',
+      title: `Đặt 1 câu với "${wordOfDay.word}"`,
+      subtitle: 'Biến từ mục tiêu hôm nay thành vốn nói chủ động + AI chấm bản xứ.',
+      to: `/dictionary?practice=${encodeURIComponent(wordOfDay.id)}`,
+      cta: 'Đặt câu',
+      done: Boolean(todayMission?.activeVocabDone),
+      icon: PenLine,
+    },
+    {
+      id: 'speaking',
+      index: 3,
+      minutes: '4 phút',
+      title: 'Phản xạ Hội thoại Gia sư AI',
+      subtitle: 'Nói hoặc chat 2–3 lượt tự nhiên, nhận sửa diễn đạt tức thì.',
+      to: '/ai',
+      cta: 'Vào chat AI',
+      done: Boolean(todayMission?.speakingDone),
+      icon: Sparkles,
+    },
+  ];
+  const completedMissionCount = missionSteps.filter((s) => s.done).length;
+  const missionPercent = Math.round((completedMissionCount / missionSteps.length) * 100);
+  const nextMissionStep = missionSteps.find((s) => !s.done) ?? null;
 
   return (
     <AppShell breadcrumb="Bàn học">
@@ -159,6 +201,92 @@ export function EnglishStudyDesk() {
             </div>
           </div>
         </header>
+
+        {/* Daily 10-Minute Guided Session (Zero-Friction Routine) */}
+        <section
+          aria-label="Phiên học 10 phút hôm nay"
+          className="p-5 sm:p-6 rounded-[12px] border border-[var(--accent-border)] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--accent-tint)]/35 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="accent">
+                  <Timer className="w-3 h-3 inline mr-1" />
+                  Phiên học 10 phút hôm nay
+                </Badge>
+                <span className="font-mono-meta text-[12px] font-semibold text-[var(--text-secondary)]">
+                  {completedMissionCount}/3 chặng hoàn tất ({missionPercent}%)
+                </span>
+              </div>
+              <h2 className="font-editorial text-[20px] sm:text-[22px] font-medium text-[var(--text-primary)] leading-snug">
+                {nextMissionStep
+                  ? 'Không cần nghĩ hôm nay học gì — đi trọn 3 chặng ngắn này là đủ tiến bộ.'
+                  : 'Tuyệt vời! Bạn đã hoàn thành trọn vẹn Phiên học 10 phút hôm nay.'}
+              </h2>
+            </div>
+
+            <Link
+              to={nextMissionStep ? nextMissionStep.to : `/lessons?unit=${activeLesson.id}`}
+              className="shrink-0"
+            >
+              <Button variant="primary" size="md">
+                <span>{nextMissionStep ? `Bắt đầu Chặng ${nextMissionStep.index}` : 'Học tiếp Bài chính'}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="h-[4px] w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+            <div
+              className="h-full bg-[var(--accent-primary)] transition-all duration-300"
+              style={{ width: `${Math.max(6, missionPercent)}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {missionSteps.map((step) => {
+              const Icon = step.icon;
+              return (
+                <Link
+                  key={step.id}
+                  to={step.to}
+                  className={cn(
+                    'group p-3.5 rounded-[9px] border transition-colors flex flex-col justify-between gap-2.5',
+                    step.done
+                      ? 'bg-[var(--semantic-success-tint)]/55 border-[var(--semantic-success)]/35'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--accent-primary)]'
+                  )}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
+                        {step.done ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--semantic-success)]" />
+                        ) : (
+                          <Icon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        )}
+                        <span>Chặng {step.index} · {step.minutes}</span>
+                      </span>
+                      {step.done && (
+                        <span className="text-[11px] font-semibold text-[var(--semantic-success)]">Xong</span>
+                      )}
+                    </div>
+                    <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                      {step.title}
+                    </h3>
+                    <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                      {step.subtitle}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-primary)]">
+                    <span>{step.done ? 'Làm thêm' : step.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
         {/* Hero Focus Row (7:3 Architectural Split) */}
         <section aria-label="Tiêu điểm hôm nay" className="grid grid-cols-1 lg:grid-cols-10 gap-4">

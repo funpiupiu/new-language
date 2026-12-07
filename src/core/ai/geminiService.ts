@@ -65,6 +65,16 @@ export interface AiTutorReply {
   followUpPrompt?: string;
 }
 
+export interface DictionarySentenceFeedback {
+  isCorrectUsage: boolean;
+  score: number;
+  verdictVi: string;
+  naturalUpgradeEn: string;
+  naturalUpgradeVi: string;
+  collocations: string[];
+  usedAi: boolean;
+}
+
 let lanProxyChecked = false;
 let lanProxyAvailable = false;
 let activeAccountId: string | null = null;
@@ -600,4 +610,72 @@ Return ONLY valid JSON:
     responseMimeType: 'application/json',
   });
   return parseJsonFromAi<AiTutorReply>(raw);
+}
+
+export async function evaluateDictionarySentence(args: {
+  word: string;
+  meaningVi?: string;
+  partOfSpeech?: string;
+  userSentence: string;
+}): Promise<DictionarySentenceFeedback> {
+  const systemInstruction =
+    'You are a practical, encouraging English Speaking & Writing Coach for Vietnamese learners. ' +
+    'Evaluate whether the learner used the target English word/phrase naturally in a real-life sentence. ' +
+    'Return ONLY valid JSON matching the exact schema.';
+
+  const prompt = `Target word/phrase: "${args.word}" (${args.partOfSpeech || 'vocabulary'})
+Vietnamese meaning: ${args.meaningVi || 'N/A'}
+Learner's sentence: "${args.userSentence}"
+
+Return ONLY valid JSON:
+{
+  "isCorrectUsage": true,
+  "score": 86,
+  "verdictVi": "1-2 short sentences in Vietnamese praising what works and pointing out any grammar/collocation fix",
+  "naturalUpgradeEn": "How a native speaker would say this exact idea naturally using '${args.word}'",
+  "naturalUpgradeVi": "Natural Vietnamese translation of naturalUpgradeEn",
+  "collocations": ["3 short real-life collocations/phrases using '${args.word}'"]
+}`;
+
+  try {
+    const raw = await generateWithGemini({
+      prompt,
+      systemInstruction,
+      responseMimeType: 'application/json',
+    });
+    const parsed = parseJsonFromAi<Omit<DictionarySentenceFeedback, 'usedAi'>>(raw);
+    return {
+      isCorrectUsage: Boolean(parsed.isCorrectUsage),
+      score: Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 75))),
+      verdictVi: parsed.verdictVi || 'Câu của bạn đã truyền tải đúng ý.',
+      naturalUpgradeEn: parsed.naturalUpgradeEn || args.userSentence,
+      naturalUpgradeVi: parsed.naturalUpgradeVi || '',
+      collocations: Array.isArray(parsed.collocations) ? parsed.collocations.slice(0, 4) : [],
+      usedAi: true,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message === 'NO_GEMINI_CONFIG') {
+      // Helpful offline check when user has not connected Gemini API Key yet
+      const normalized = args.userSentence.toLowerCase();
+      const stem = args.word.toLowerCase().split(/\s+/)[0].replace(/(?:e|y|ing|ed)$/, '');
+      const containsWord =
+        normalized.includes(args.word.toLowerCase()) || (stem.length >= 3 && normalized.includes(stem));
+      const wordCount = args.userSentence.trim().split(/\s+/).filter(Boolean).length;
+      const isGood = containsWord && wordCount >= 4;
+      return {
+        isCorrectUsage: isGood,
+        score: isGood ? 78 : containsWord ? 60 : 40,
+        verdictVi: isGood
+          ? `Bạn đã đưa "${args.word}" vào câu hoàn chỉnh (${wordCount} từ). Kết nối Gemini API Key trong Cài đặt AI để được chấm ngữ pháp & nâng cấp chuẩn bản xứ.`
+          : containsWord
+            ? `Câu còn hơi ngắn (${wordCount} từ) — hãy thêm ngữ cảnh cụ thể (ai, khi nào, ở đâu) để nhớ từ sâu hơn.`
+            : `Chưa thấy từ "${args.word}" trong câu của bạn — hãy thử dùng trực tiếp từ này trong một tình huống thật.`,
+        naturalUpgradeEn: args.userSentence.trim(),
+        naturalUpgradeVi: 'Gắn Gemini API Key trong mục Cài đặt AI để xem phiên bản viết lại chuẩn bản xứ.',
+        collocations: [`use "${args.word}" in context`],
+        usedAi: false,
+      };
+    }
+    throw err;
+  }
 }

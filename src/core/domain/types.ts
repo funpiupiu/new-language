@@ -417,6 +417,23 @@ export const AiAccountSettingsSchema = z.object({
 
 export type AiAccountSettings = z.infer<typeof AiAccountSettingsSchema>;
 
+export const CustomVocabDeckSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  vocabIds: z.array(z.string()),
+  createdAt: z.string(),
+});
+
+export type CustomVocabDeck = z.infer<typeof CustomVocabDeckSchema>;
+
+export const DailyMissionProgressSchema = z.object({
+  srsDone: z.boolean().optional(),
+  activeVocabDone: z.boolean().optional(),
+  speakingDone: z.boolean().optional(),
+});
+
+export type DailyMissionProgress = z.infer<typeof DailyMissionProgressSchema>;
+
 export const PersistedAppDataSchema = z.object({
   schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   updatedAt: z.string(),
@@ -429,6 +446,8 @@ export const PersistedAppDataSchema = z.object({
   activityByDate: z.record(z.string(), z.number()).optional(),
   readReadingsByLang: createByLangSchema(z.record(z.string(), z.number())).optional(),
   aiSettings: AiAccountSettingsSchema.optional(),
+  customDecksEn: z.array(CustomVocabDeckSchema).optional(),
+  dailyMissionByDate: z.record(z.string(), DailyMissionProgressSchema).optional(),
 });
 
 export type PersistedAppData = z.infer<typeof PersistedAppDataSchema>;

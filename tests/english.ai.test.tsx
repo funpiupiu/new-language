@@ -312,4 +312,75 @@ describe('Hybrid Gemini AI Integration (BYOK + LAN Proxy + Roleplay + Speech Coa
       expect(screen.getByText(/Gợi ý tiếp:/i)).toBeInTheDocument();
     });
   });
+
+  it('supports Daily 10-Min Mission deep-link, Active Dictionary Sentence AI Coach, and Personal Custom Decks', async () => {
+    setStoredGeminiKey('AIzaSyActiveDictKey');
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        isCorrectUsage: true,
+                        score: 92,
+                        verdictVi: 'Bạn dùng từ "lucid" rất tự nhiên trong ngữ cảnh giải thích vấn đề.',
+                        naturalUpgradeEn: 'She gave a lucid explanation of the quarterly strategy.',
+                        naturalUpgradeVi: 'Cô ấy đã đưa ra một lời giải thích mạch lạc về chiến lược quý.',
+                        collocations: ['a lucid explanation', 'lucid writing', 'stay lucid'],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    }) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/dictionary?practice=en_lucid']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: /Luyện đặt câu thực chiến với lucid/i,
+    });
+
+    // Tag word into personal deck "Công việc & Họp hành"
+    fireEvent.click(within(dialog).getByRole('button', { name: /Công việc & Họp hành/i }));
+
+    // Submit an active sentence for AI evaluation
+    const sentenceInput = within(dialog).getByLabelText(/Đặt 1 câu đời sống dùng/i);
+    fireEvent.change(sentenceInput, {
+      target: { value: 'She gave a very lucid explanation of the strategy.' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Chấm câu & Nâng cấp/i }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByText(/Điểm tự nhiên: 92\/100/i)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/She gave a lucid explanation of the quarterly strategy/i)
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText('a lucid explanation')).toBeInTheDocument();
+    });
+
+    // Close modal and verify custom deck creation & listing in Bộ từ của tôi
+    fireEvent.click(within(dialog).getByRole('button', { name: /Đóng luyện đặt câu/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Bộ từ của tôi/i }));
+    const deckInput = await screen.findByLabelText(/Tên bộ từ cá nhân mới/i);
+    fireEvent.change(deckInput, { target: { value: 'Phỏng vấn IT' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Tạo bộ$/i }));
+
+    expect(await screen.findByRole('button', { name: /Phỏng vấn IT \(0\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Công việc & Họp hành \(1\)/i })).toBeInTheDocument();
+  });
 });

@@ -171,6 +171,7 @@ export function AiTutorPage() {
   const data = useAppStore((s) => s.data);
   const currentUser = useAppStore((s) => s.currentUser);
   const setAiSettingsOpen = useAppStore((s) => s.setAiSettingsOpen);
+  const markDailyMissionStep = useAppStore((s) => s.markDailyMissionStep);
   const aiSettingsKey = useAppStore((s) => s.data.aiSettings?.geminiApiKey ?? '');
   const aiSettingsModel = useAppStore((s) => s.data.aiSettings?.geminiModel ?? '');
 
@@ -265,6 +266,9 @@ export function AiTutorPage() {
       const updated = [...nextWithUser, assistantMsg];
       setMessages(updated);
       saveChatHistory(currentUser?.id ?? null, chatLang, updated);
+      if (chatLang === 'en') {
+        markDailyMissionStep('speakingDone');
+      }
 
       if (autoSpeak && reply.replyTarget) {
         speakText(reply.replyTarget);
